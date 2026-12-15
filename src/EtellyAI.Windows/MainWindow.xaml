@@ -3,15 +3,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="EtellyAI HUD"
-        Width="660"
-        Height="560"
+        Width="740"
+        Height="590"
+        MinWidth="460"
+        MinHeight="320"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         Topmost="True"
         ShowInTaskbar="False"
-        ResizeMode="CanResizeWithGrip">
+        ResizeMode="NoResize">
     <Grid Background="Transparent">
         <wv2:WebView2 x:Name="HudWebView"
                       DefaultBackgroundColor="Transparent" />

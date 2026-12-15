@@ -4,21 +4,70 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtellyAI HUD</title>
-  <link rel="stylesheet" href="hud.css" />
+  <link rel="stylesheet" href="hud.css?v=9" />
 </head>
 <body>
   <div id="hud-root" class="hud-root">
+    <!-- TOP BAR: Etelly Brand + CV / Resume Context Bar -->
+    <section id="cv-bar" class="hud-surface cv-bar">
+      <div class="brand-logo" title="EtellyAI">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="etellyGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#34C759" />
+              <stop offset="100%" stop-color="#0EA5E9" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#etellyGrad)" />
+          <path d="M7.5 8h9M7.5 12h6.5M7.5 16h9" stroke="#0B0F14" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <span class="brand-name">Etelly</span>
+      </div>
+
+      <div class="cv-bar-info">
+        <svg class="feather-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+          <polyline points="10 9 9 9 8 9" />
+        </svg>
+        <span class="cv-bar-label">CV:</span>
+        <span id="cv-bar-status" class="cv-bar-status">No CV uploaded</span>
+      </div>
+      <div class="cv-bar-actions">
+        <button id="btn-top-upload-cv" class="pill-btn compact" title="Upload CV / Resume (PDF, DOCX, TXT, MD)">
+          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>Upload CV</span>
+        </button>
+        <button id="btn-top-clear-cv" class="mini-btn subtle hidden" title="Remove uploaded CV">Clear</button>
+      </div>
+    </section>
+
     <!-- TIER 1: Top Action Toolbar -->
     <header id="tier-1" class="hud-surface tier-1">
       <div class="status-cluster">
-        <div class="status-icon" title="Screen Context Active">
-          <span class="win-icon">&#xE7F4;</span>
-          <span class="live-dot pulse"></span>
-        </div>
-        <div class="status-icon" title="Microphone Capture Active">
-          <span class="win-icon">&#xE720;</span>
-          <span class="live-dot"></span>
-        </div>
+        <button id="btn-toggle-screen" class="status-icon status-btn" title="Toggle Screen Context">
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          <span id="dot-screen" class="live-dot pulse"></span>
+        </button>
+        <button id="btn-toggle-mic" class="status-icon status-btn" title="Toggle Microphone">
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+          <span id="dot-mic" class="live-dot"></span>
+        </button>
       </div>
 
       <div class="action-cluster">
@@ -38,14 +87,30 @@
 
       <div class="window-cluster">
         <button id="btn-drag" class="icon-btn drag-handle" title="Move Overlay">
-          <span class="win-icon">&#xE7C2;</span>
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="5 9 2 12 5 15" />
+            <polyline points="9 5 12 2 15 5" />
+            <polyline points="15 19 12 22 9 19" />
+            <polyline points="19 9 22 12 19 15" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <line x1="12" y1="2" x2="12" y2="22" />
+          </svg>
         </button>
         <button id="btn-collapse" class="icon-btn" title="Collapse / Expand HUD">
-          <span id="collapse-icon" class="win-icon">&#xE73F;</span>
+          <svg id="collapse-icon" class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 14 10 14 10 20" />
+            <polyline points="20 10 14 10 14 4" />
+            <line x1="14" y1="10" x2="21" y2="3" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
         </button>
         <div class="menu-wrapper">
           <button id="btn-menu" class="icon-btn" title="Prompt Profiles, CV & Settings">
-            <span class="win-icon">&#xE712;</span>
+            <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="1" />
+              <circle cx="12" cy="5" r="1" />
+              <circle cx="12" cy="19" r="1" />
+            </svg>
           </button>
           <div id="overflow-menu" class="overflow-menu hidden">
             <div class="menu-section">
@@ -67,10 +132,10 @@
             <div class="menu-section">
               <div class="menu-row">
                 <span class="menu-label">Opacity</span>
-                <input id="opacity-slider" type="range" min="35" max="100" value="95" />
+                <input id="opacity-slider" type="range" min="35" max="100" value="85" />
               </div>
               <button id="btn-clickthrough" class="menu-toggle">
-                <span>Click-Through (Ctrl+Shift+T)</span>
+                <span>Click-Through (Ctrl+Alt+T)</span>
                 <span id="clickthrough-badge" class="badge">OFF</span>
               </button>
             </div>
@@ -97,7 +162,12 @@
           <kbd class="keycap">Ctrl+Shift+&#x232B;</kbd>
         </button>
         <button id="btn-expand-transcript" class="icon-btn compact" title="Expand Transcript">
-          <span class="win-icon">&#xE740;</span>
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
         </button>
       </div>
     </section>
@@ -116,7 +186,12 @@
             <kbd class="keycap">Ctrl+&#x232B;</kbd>
           </button>
           <button id="btn-expand-pane" class="icon-btn compact" title="Expand Answer Pane">
-            <span class="win-icon">&#xE740;</span>
+            <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
           </button>
         </div>
       </div>
@@ -131,7 +206,11 @@
       <!-- Optional Follow-up Chat Input -->
       <form id="chat-form" class="chat-form hidden">
         <input id="chat-input" type="text" placeholder="Ask a follow-up (uses CV + screenshot context)..." autocomplete="off" />
-        <button type="submit" class="mini-btn">Send</button>
+        <button type="submit" class="pill-btn compact">
+          <span>Send</span>
+          <kbd class="keycap">&#x21B5;</kbd>
+        </button>
+        <button id="btn-clear-chat" type="button" class="mini-btn subtle">Clear</button>
       </form>
 
       <!-- Inner Teleprompter Response Card -->
@@ -139,11 +218,16 @@
         <div id="response-body" class="response-body">
           <div class="question-row">
             <div class="question-echo">
-              <span class="win-icon small">&#xE8BD;</span>
+              <svg class="feather-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
               <span id="question-text">How do you handle state in a distributed system?</span>
             </div>
             <button id="btn-copy" class="icon-btn subtle" title="Copy Answer">
-              <span class="win-icon small">&#xE8C8;</span>
+              <svg class="feather-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
             </button>
           </div>
 
@@ -168,13 +252,21 @@
 
         <footer class="card-footer">
           <span id="answer-timestamp">Answer &bull; 18:15</span>
-          <button class="feedback-btn" title="Helpful"><span class="win-icon tiny">&#xE8E1;</span></button>
-          <button class="feedback-btn" title="Not helpful"><span class="win-icon tiny">&#xE8E0;</span></button>
+          <button id="btn-thumb-up" class="feedback-btn" title="Helpful">
+            <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+            </svg>
+          </button>
+          <button id="btn-thumb-down" class="feedback-btn" title="Not helpful">
+            <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" />
+            </svg>
+          </button>
         </footer>
       </div>
     </main>
   </div>
 
-  <script src="hud.js"></script>
+  <script src="hud.js?v=3"></script>
 </body>
 </html>

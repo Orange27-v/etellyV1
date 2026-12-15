@@ -1,3 +1,5 @@
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
 namespace EtellyAI.Windows.Services;
@@ -20,7 +22,7 @@ public sealed class GlobalHotkeyService : IDisposable
     private const uint VkBack = 0x08;
     private const uint VkLeft = 0x25;
     private const uint VkRight = 0x27;
-    private const uint VkF = 0x46;
+    private const uint VkE = 0x45;
     private const uint VkT = 0x54;
 
     private IntPtr _hWnd;
@@ -36,15 +38,31 @@ public sealed class GlobalHotkeyService : IDisposable
 
         var ctrl = Win32Interop.MOD_CONTROL | Win32Interop.MOD_NOREPEAT;
         var ctrlShift = Win32Interop.MOD_CONTROL | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT;
+        var ctrlAlt = Win32Interop.MOD_CONTROL | Win32Interop.MOD_ALT | Win32Interop.MOD_NOREPEAT;
 
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.Answer, ctrl, VkReturn);
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.Screenshot, ctrlShift, VkReturn);
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.ClearTranscript, ctrlShift, VkBack);
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.ClearAnswer, ctrl, VkBack);
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.HistoryPrev, ctrl, VkLeft);
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.HistoryNext, ctrl, VkRight);
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.ToggleClickThrough, ctrlShift, VkT);
-        Win32Interop.RegisterHotKey(hWnd, (int)HudHotkeyAction.FocusHud, ctrlShift, VkF);
+        Register(hWnd, HudHotkeyAction.Answer, ctrl, VkReturn, "Ctrl+Enter");
+        Register(hWnd, HudHotkeyAction.Screenshot, ctrlShift, VkReturn, "Ctrl+Shift+Enter");
+        Register(hWnd, HudHotkeyAction.ClearTranscript, ctrlShift, VkBack, "Ctrl+Shift+Backspace");
+        Register(hWnd, HudHotkeyAction.ClearAnswer, ctrl, VkBack, "Ctrl+Backspace");
+        Register(hWnd, HudHotkeyAction.HistoryPrev, ctrl, VkLeft, "Ctrl+Left");
+        Register(hWnd, HudHotkeyAction.HistoryNext, ctrl, VkRight, "Ctrl+Right");
+        Register(hWnd, HudHotkeyAction.ToggleClickThrough, ctrlAlt, VkT, "Ctrl+Alt+T");
+        Register(hWnd, HudHotkeyAction.FocusHud, ctrlAlt, VkE, "Ctrl+Alt+E");
+    }
+
+    private static void Register(IntPtr hWnd, HudHotkeyAction action, uint mods, uint vk, string label)
+    {
+        var ok = Win32Interop.RegisterHotKey(hWnd, (int)action, mods, vk);
+        if (!ok)
+        {
+            var err = Marshal.GetLastWin32Error();
+            var logPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "EtellyAI",
+                "hotkey.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+            File.AppendAllText(logPath, $"[{DateTimeOffset.Now:O}] Failed {label}: Win32Error={err}\n");
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

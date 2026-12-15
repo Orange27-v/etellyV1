@@ -1,9 +1,9 @@
 :root {
-  --bg-hud-primary: rgba(28, 28, 30, 0.90);
-  --bg-hud-elevated: rgba(44, 44, 46, 0.88);
-  --bg-hud-hover: rgba(63, 63, 70, 0.94);
-  --bg-card-inner: rgba(38, 38, 41, 0.72);
-  --border-hairline: rgba(255, 255, 255, 0.14);
+  --bg-hud-primary: rgba(24, 24, 27, 0.72);
+  --bg-hud-elevated: rgba(44, 44, 46, 0.70);
+  --bg-hud-hover: rgba(63, 63, 70, 0.82);
+  --bg-card-inner: rgba(34, 34, 38, 0.58);
+  --border-hairline: rgba(255, 255, 255, 0.16);
   --border-dashed: rgba(255, 255, 255, 0.30);
   --text-primary: #f4f4f5;
   --text-secondary: #d4d4d8;
@@ -12,7 +12,7 @@
   --accent-danger-hover: #dc2626;
   --accent-live-red: #ff3b30;
   --accent-live-green: #34c759;
-  --shadow-hud: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.30);
+  --shadow-hud: none;
 }
 
 * {
@@ -31,17 +31,18 @@ html, body {
   overflow: hidden;
 }
 
-.win-icon {
-  font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
-  font-size: 14px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.win-icon, .fluent-icon, .feather-icon {
+  width: 15px;
+  height: 15px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  flex-shrink: 0;
+  pointer-events: none;
 }
 
-.win-icon.small { font-size: 13px; }
-.win-icon.tiny { font-size: 12px; }
+.win-icon.small, .fluent-icon.small, .feather-icon.small { width: 14px; height: 14px; }
+.win-icon.tiny, .fluent-icon.tiny, .feather-icon.tiny { width: 13px; height: 13px; }
 
 .hud-root {
   display: flex;
@@ -50,6 +51,8 @@ html, body {
   gap: 6px;
   padding: 6px;
   width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .hud-surface {
@@ -57,29 +60,117 @@ html, body {
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-hud);
   transition: border-color 0.25s ease;
+  max-width: 100%;
 }
 
 .hud-root.click-through-flash .hud-surface {
   border-color: rgba(52, 199, 89, 0.55);
 }
 
+.hud-root.cursor-locked .hud-surface {
+  border-color: rgba(14, 165, 233, 0.55);
+}
+
+/* Top Brand + CV Upload Bar */
+.cv-bar {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  padding: 4px 10px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.cv-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.cv-bar-label {
+  color: var(--text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.cv-bar-status {
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Tier 1 */
 .tier-1 {
   height: 44px;
-  min-width: 520px;
+  width: 100%;
   max-width: 100%;
-  border-radius: 14px;
-  padding: 6px 8px;
+  border-radius: 8px;
+  padding: 5px 8px;
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
+  overflow: visible;
 }
 
-.status-cluster, .action-cluster, .window-cluster {
+.status-cluster, .window-cluster {
   display: flex;
   align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.action-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .status-icon {
@@ -90,6 +181,16 @@ html, body {
   place-items: center;
   color: #e4e4e7;
 }
+
+.status-btn {
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.status-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.status-btn.muted { opacity: 0.45; }
+.live-dot.off { display: none; }
 
 .live-dot {
   position: absolute;
@@ -111,17 +212,22 @@ html, body {
 }
 
 .pill-btn {
+  height: 28px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 0 10px;
   border-radius: 8px;
   background: var(--bg-hud-elevated);
   border: 1px solid rgba(255, 255, 255, 0.10);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
   cursor: pointer;
 }
 
@@ -131,7 +237,7 @@ html, body {
   background: var(--bg-hud-hover);
   border-color: rgba(255, 255, 255, 0.55);
 }
-.pill-btn.compact { font-size: 12px; padding: 3px 8px; }
+.pill-btn.compact { height: 26px; font-size: 12px; padding: 0 8px; }
 
 .keycap {
   font-family: "JetBrains Mono", "Cascadia Code", monospace;
@@ -161,7 +267,7 @@ html, body {
 .drag-handle { cursor: move; }
 
 .end-btn {
-  height: 30px;
+  height: 28px;
   padding: 0 14px;
   border-radius: 8px;
   border: none;
@@ -211,8 +317,9 @@ html, body {
 .cv-status { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-actions { display: flex; gap: 4px; }
 .mini-btn {
-  padding: 3px 8px;
-  border-radius: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
   border: 1px solid rgba(255,255,255,0.16);
   background: var(--bg-hud-elevated);
   color: var(--text-primary);
@@ -242,21 +349,22 @@ html, body {
 
 /* Tier 2 */
 .tier-2 {
-  width: 540px;
-  max-width: 100%;
-  min-height: 40px;
-  border-radius: 14px;
-  padding: 6px 8px;
+  width: 100%;
+  height: 40px;
+  border-radius: 8px;
+  padding: 5px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
 .eq-badge {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: #1c2e22;
   border: 1px solid rgba(52, 199, 89, 0.25);
   display: flex;
@@ -312,19 +420,59 @@ html, body {
   flex-shrink: 0;
 }
 
+.tier-2.expanded {
+  height: auto;
+  min-height: 40px;
+}
+
+.tier-2.expanded .transcript-pills {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
 /* Tier 3 */
 .tier-3 {
-  width: 600px;
-  max-width: 100%;
-  min-height: 320px;
-  max-height: 440px;
-  border-radius: 18px;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 180px;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .tier-3.expanded {
-  max-height: 520px;
+  width: min(820px, 100%);
+}
+
+@media (max-width: 710px) {
+  .pill-btn .keycap {
+    font-size: 9px;
+    padding: 1px 3px;
+  }
+  .pill-btn {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 460px) {
+  .pill-btn .keycap {
+    display: none;
+  }
+  .pill-btn {
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+  .icon-btn {
+    width: 24px;
+    height: 24px;
+  }
+  .end-btn {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
 }
 
 .pane-header {
@@ -344,7 +492,7 @@ html, body {
 .nav-btn {
   height: 26px;
   padding: 0 9px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: var(--bg-hud-elevated);
   color: var(--text-secondary);
@@ -393,7 +541,7 @@ html, body {
   flex: 1;
   margin: 0 8px 8px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--bg-card-inner);
   border: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
@@ -473,11 +621,19 @@ html, body {
 }
 
 .feedback-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
 }
 .feedback-btn:hover { color: var(--text-primary); }
+.feedback-btn.active { color: var(--accent-live-green); }
+.icon-btn.copied { color: var(--accent-live-green); }
 
 .hidden { display: none !important; }

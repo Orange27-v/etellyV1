@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private string _currentTranscript = "How do you handle state in a distributed system?";
     private byte[]? _pendingScreenshotPng;
     private bool _isClickThrough;
+    private bool _isCursorLocked;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -34,17 +35,35 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        var hWnd = new WindowInteropHelper(this).Handle;
-        Win32Interop.ApplyStealthWindowStyles(hWnd, excludeFromCapture: true, clickThrough: false);
+        try
+        {
+            var workArea = SystemParameters.WorkArea;
+            if (Width > workArea.Width) Width = workArea.Width;
+            if (Height > workArea.Height) Height = workArea.Height;
+            Left = Math.Clamp(Left, workArea.Left, Math.Max(workArea.Left, workArea.Right - Width));
+            Top = Math.Clamp(Top, workArea.Top, Math.Max(workArea.Top, workArea.Bottom - Height));
 
-        _hotkeyService.Attach(hWnd);
-        _hotkeyService.OnHotkeyPressed += OnHotkeyPressed;
+            var hWnd = new WindowInteropHelper(this).Handle;
+            Win32Interop.ApplyStealthWindowStyles(hWnd, excludeFromCapture: true, clickThrough: false);
 
-        await _localStore.InitializeAsync();
-        await _cvService.GetSavedProfileAsync();
+            _hotkeyService.Attach(hWnd);
+            _hotkeyService.OnHotkeyPressed += OnHotkeyPressed;
 
-        await InitializeWebViewAsync();
-        BringToFocus();
+            await _localStore.InitializeAsync();
+            await _cvService.GetSavedProfileAsync();
+
+            await InitializeWebViewAsync();
+            BringToFocus();
+        }
+        catch (Exception ex)
+        {
+            var logPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "EtellyAI",
+                "startup.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+            File.AppendAllText(logPath, $"[{DateTimeOffset.Now:O}] OnLoaded: {ex}\n");
+        }
     }
 
     private async Task InitializeWebViewAsync()
@@ -61,6 +80,7 @@ public partial class MainWindow : Window
 
         HudWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
         HudWebView.CoreWebView2.Settings.AreDevToolsEnabled = true;
+        await HudWebView.CoreWebView2.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
         HudWebView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
         HudWebView.CoreWebView2.NavigationCompleted += async (_, _) => await PushInitialStateAsync();
 
@@ -103,12 +123,28 @@ public partial class MainWindow : Window
                 PostToHud("HISTORY_NAV", new { direction = 1 });
                 break;
             case HudHotkeyAction.ToggleClickThrough:
+                ReleaseCursorLock();
                 ToggleClickThrough();
                 break;
             case HudHotkeyAction.FocusHud:
-                BringToFocus();
+                if (_isCursorLocked)
+                    ReleaseCursorLock();
+                else
+                    await BringToFocusAndLockAsync();
                 break;
         }
+    }
+
+    private async Task BringToFocusAndLockAsync()
+    {
+        BringToFocus();
+        await Task.Delay(80);
+        var hWnd = new WindowInteropHelper(this).Handle;
+        Win32Interop.ForceForegroundWindow(hWnd);
+        HudWebView.Focus();
+        Win32Interop.LockCursorToWindow(hWnd);
+        _isCursorLocked = true;
+        PostToHud("CURSOR_LOCK_CHANGED", new { locked = true });
     }
 
     private void BringToFocus()
@@ -127,8 +163,17 @@ public partial class MainWindow : Window
         Show();
         Activate();
         var hWnd = new WindowInteropHelper(this).Handle;
-        Win32Interop.SetForegroundWindow(hWnd);
+        Win32Interop.ForceForegroundWindow(hWnd);
         HudWebView.Focus();
+        _ = HudWebView.CoreWebView2?.ExecuteScriptAsync("window.focus();");
+    }
+
+    private void ReleaseCursorLock()
+    {
+        if (!_isCursorLocked) return;
+        _isCursorLocked = false;
+        Win32Interop.ReleaseCursorLock();
+        PostToHud("CURSOR_LOCK_CHANGED", new { locked = false });
     }
 
     private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -142,10 +187,16 @@ public partial class MainWindow : Window
 
             switch (action)
             {
+                case "MOVE_WINDOW":
+                    if (payload.TryGetProperty("dx", out var dxProp) && payload.TryGetProperty("dy", out var dyProp))
+                    {
+                        Left += dxProp.GetDouble();
+                        Top += dyProp.GetDouble();
+                    }
+                    break;
+
                 case "DRAG_WINDOW":
-                    var hWnd = new WindowInteropHelper(this).Handle;
-                    Win32Interop.ReleaseCapture();
-                    Win32Interop.SendMessage(hWnd, Win32Interop.WM_NCLBUTTONDOWN, new IntPtr(Win32Interop.HTCAPTION), IntPtr.Zero);
+                    try { DragMove(); } catch { }
                     break;
 
                 case "TRIGGER_ANSWER":
@@ -153,6 +204,10 @@ public partial class MainWindow : Window
                         ? qProp.GetString() ?? _currentTranscript
                         : _currentTranscript;
                     await TriggerAnswerAsync(q, _pendingScreenshotPng);
+                    break;
+
+                case "CLEAR_TRANSCRIPT":
+                    _currentTranscript = string.Empty;
                     break;
 
                 case "TRIGGER_SCREENSHOT":
@@ -187,6 +242,10 @@ public partial class MainWindow : Window
                     ToggleClickThrough();
                     break;
 
+                case "RELEASE_CURSOR_LOCK":
+                    ReleaseCursorLock();
+                    break;
+
                 case "SET_OPACITY":
                     if (payload.TryGetProperty("opacity", out var opProp))
                         Opacity = Math.Clamp(opProp.GetDouble(), 0.35, 1.0);
@@ -197,9 +256,14 @@ public partial class MainWindow : Window
                     break;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignore malformed bridge messages.
+            var logPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "EtellyAI",
+                "startup.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+            File.AppendAllText(logPath, $"[{DateTimeOffset.Now:O}] WebMessage: {ex}\n");
         }
     }
 
@@ -215,7 +279,6 @@ public partial class MainWindow : Window
             sizeKb = png.Length / 1024
         });
 
-        // Submit captured screenshot directly to AI vision input.
         await TriggerAnswerAsync(_currentTranscript, png);
         _pendingScreenshotPng = null;
     }
@@ -230,6 +293,7 @@ public partial class MainWindow : Window
 
     private async Task UploadCvAsync()
     {
+        BringToFocus();
         var dialog = new OpenFileDialog
         {
             Title = "Upload CV / Resume for EtellyAI",
@@ -259,6 +323,8 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        ReleaseCursorLock();
         _hotkeyService.Dispose();
+        Application.Current.Shutdown();
     }
 }

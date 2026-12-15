@@ -34,17 +34,24 @@
     btnAnswer: document.getElementById("btn-answer"),
     btnScreenshot: document.getElementById("btn-screenshot"),
     btnChat: document.getElementById("btn-chat"),
+    btnToggleScreen: document.getElementById("btn-toggle-screen"),
+    dotScreen: document.getElementById("dot-screen"),
+    btnToggleMic: document.getElementById("btn-toggle-mic"),
+    dotMic: document.getElementById("dot-mic"),
     btnDrag: document.getElementById("btn-drag"),
     btnCollapse: document.getElementById("btn-collapse"),
     btnMenu: document.getElementById("btn-menu"),
     overflowMenu: document.getElementById("overflow-menu"),
     btnEnd: document.getElementById("btn-end"),
     btnClearTranscript: document.getElementById("btn-clear-transcript"),
+    btnExpandTranscript: document.getElementById("btn-expand-transcript"),
     btnPrev: document.getElementById("btn-prev"),
     btnNext: document.getElementById("btn-next"),
     btnClearAnswer: document.getElementById("btn-clear-answer"),
     btnExpandPane: document.getElementById("btn-expand-pane"),
     btnCopy: document.getElementById("btn-copy"),
+    btnThumbUp: document.getElementById("btn-thumb-up"),
+    btnThumbDown: document.getElementById("btn-thumb-down"),
     responseCard: document.querySelector(".response-card"),
     responseBody: document.getElementById("response-body"),
     emptyState: document.getElementById("empty-state"),
@@ -59,14 +66,26 @@
     btnClearScreenshot: document.getElementById("btn-clear-screenshot"),
     chatForm: document.getElementById("chat-form"),
     chatInput: document.getElementById("chat-input"),
+    btnClearChat: document.getElementById("btn-clear-chat"),
     profileList: document.getElementById("profile-list"),
     cvStatus: document.getElementById("cv-status"),
     btnUploadCv: document.getElementById("btn-upload-cv"),
     btnClearCv: document.getElementById("btn-clear-cv"),
+    cvBarStatus: document.getElementById("cv-bar-status"),
+    btnTopUploadCv: document.getElementById("btn-top-upload-cv"),
+    btnTopClearCv: document.getElementById("btn-top-clear-cv"),
     opacitySlider: document.getElementById("opacity-slider"),
     btnClickThrough: document.getElementById("btn-clickthrough"),
     clickThroughBadge: document.getElementById("clickthrough-badge")
   };
+
+  function updateCvDisplay(fileName) {
+    const label = fileName || "No CV uploaded";
+    el.cvStatus.textContent = label;
+    el.cvBarStatus.textContent = label;
+    el.btnClearCv.classList.toggle("hidden", !fileName);
+    el.btnTopClearCv.classList.toggle("hidden", !fileName);
+  }
 
   function renderTranscript() {
     el.pills.innerHTML = "";
@@ -132,7 +151,39 @@
     el.chatForm.classList.toggle("hidden", !state.chatOpen);
     if (state.chatOpen) el.chatInput.focus();
   };
-  el.btnDrag.onmousedown = () => postToHost("DRAG_WINDOW");
+  el.btnToggleScreen.onclick = () => {
+    const off = el.dotScreen.classList.toggle("off");
+    el.btnToggleScreen.classList.toggle("muted", off);
+  };
+  el.btnToggleMic.onclick = () => {
+    const off = el.dotMic.classList.toggle("off");
+    el.btnToggleMic.classList.toggle("muted", off);
+  };
+
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+  el.btnDrag.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    lastX = e.screenX;
+    lastY = e.screenY;
+    el.btnDrag.setPointerCapture(e.pointerId);
+  });
+  el.btnDrag.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.screenX - lastX;
+    const dy = e.screenY - lastY;
+    if (dx !== 0 || dy !== 0) {
+      lastX = e.screenX;
+      lastY = e.screenY;
+      postToHost("MOVE_WINDOW", { dx, dy });
+    }
+  });
+  el.btnDrag.addEventListener("pointerup", (e) => {
+    dragging = false;
+    el.btnDrag.releasePointerCapture(e.pointerId);
+  });
+
   el.btnCollapse.onclick = () => {
     state.collapsed = !state.collapsed;
     el.tier2.classList.toggle("hidden", state.collapsed);
@@ -144,7 +195,9 @@
   el.btnClearTranscript.onclick = () => {
     state.transcriptChunks = [];
     renderTranscript();
+    postToHost("CLEAR_TRANSCRIPT");
   };
+  el.btnExpandTranscript.onclick = () => el.tier2.classList.toggle("expanded");
   el.btnPrev.onclick = () => {
     if (state.activeIndex > 0) { state.activeIndex--; renderAnswer(); }
   };
@@ -162,6 +215,16 @@
     if (!turn) return;
     const text = [turn.leadThesis, ...(turn.bullets || []).map((b) => `\u2022 ${b.label}: ${b.detail}`), turn.closingCue].join("\n");
     navigator.clipboard?.writeText(text);
+    el.btnCopy.classList.add("copied");
+    setTimeout(() => el.btnCopy.classList.remove("copied"), 1200);
+  };
+  el.btnThumbUp.onclick = () => {
+    el.btnThumbUp.classList.toggle("active");
+    el.btnThumbDown.classList.remove("active");
+  };
+  el.btnThumbDown.onclick = () => {
+    el.btnThumbDown.classList.toggle("active");
+    el.btnThumbUp.classList.remove("active");
   };
 
   el.btnClearScreenshot.onclick = () => {
@@ -176,9 +239,15 @@
     el.chatInput.value = "";
     postToHost("SUBMIT_CHAT", { text });
   };
+  el.btnClearChat.onclick = () => {
+    el.chatInput.value = "";
+    el.chatInput.focus();
+  };
 
   el.btnUploadCv.onclick = () => postToHost("UPLOAD_CV");
   el.btnClearCv.onclick = () => postToHost("CLEAR_CV");
+  el.btnTopUploadCv.onclick = () => postToHost("UPLOAD_CV");
+  el.btnTopClearCv.onclick = () => postToHost("CLEAR_CV");
   el.opacitySlider.oninput = (e) => postToHost("SET_OPACITY", { opacity: Number(e.target.value) / 100 });
   el.btnClickThrough.onclick = () => postToHost("TOGGLE_CLICK_THROUGH");
 
@@ -187,7 +256,11 @@
     const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 
     if (e.key === "Escape") {
-      el.overflowMenu.classList.add("hidden");
+      if (!el.overflowMenu.classList.contains("hidden")) {
+        el.overflowMenu.classList.add("hidden");
+      } else {
+        postToHost("RELEASE_CURSOR_LOCK");
+      }
       return;
     }
 
@@ -227,10 +300,7 @@
         state.profiles = data.profiles || [];
         state.activeProfileId = data.activeProfileId || state.activeProfileId;
         renderProfiles();
-        if (data.cvFileName) {
-          el.cvStatus.textContent = data.cvFileName;
-          el.btnClearCv.classList.remove("hidden");
-        }
+        updateCvDisplay(data.cvFileName);
         break;
       case "TRANSCRIPT_CHUNK":
         state.transcriptChunks = [...state.transcriptChunks.slice(-4), data.text];
@@ -263,8 +333,7 @@
         el.screenshotBar.classList.remove("hidden");
         break;
       case "CV_UPDATED":
-        el.cvStatus.textContent = data.fileName || "No CV uploaded";
-        el.btnClearCv.classList.toggle("hidden", !data.fileName);
+        updateCvDisplay(data.fileName);
         break;
       case "PROFILE_UPDATED":
         state.activeProfileId = data.activeProfileId;
@@ -274,6 +343,9 @@
         el.clickThroughBadge.textContent = data.enabled ? "ON" : "OFF";
         el.root.classList.add("click-through-flash");
         setTimeout(() => el.root.classList.remove("click-through-flash"), 800);
+        break;
+      case "CURSOR_LOCK_CHANGED":
+        el.root.classList.toggle("cursor-locked", !!data.locked);
         break;
     }
   });
