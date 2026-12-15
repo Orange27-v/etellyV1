@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtellyAI HUD</title>
-  <link rel="stylesheet" href="hud.css?v=9" />
+  <link rel="stylesheet" href="hud.css?v=13" />
 </head>
 <body>
   <div id="hud-root" class="hud-root">
@@ -73,15 +73,15 @@
       <div class="action-cluster">
         <button id="btn-answer" class="pill-btn" title="Generate Answer (Ctrl+Enter)">
           <span>Answer</span>
-          <kbd class="keycap">Ctrl+&#x21B5;</kbd>
+          <kbd class="keycap"><span>Ctrl+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg></kbd>
         </button>
         <button id="btn-screenshot" class="pill-btn" title="Capture Screenshot & Submit to AI (Ctrl+Shift+Enter)">
           <span>Screenshot</span>
-          <kbd class="keycap">Ctrl+Shift+&#x21B5;</kbd>
+          <kbd class="keycap"><span>Ctrl+Shift+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg></kbd>
         </button>
         <button id="btn-chat" class="pill-btn dashed" title="Toggle Follow-up Chat">
           <span>Chat</span>
-          <kbd class="keycap">Ctrl+Shift+&#x232B;</kbd>
+          <kbd class="keycap"><span>Ctrl+Shift+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" /><line x1="18" y1="9" x2="12" y2="15" /><line x1="12" y1="9" x2="18" y2="15" /></svg></kbd>
         </button>
       </div>
 
@@ -106,10 +106,10 @@
         </button>
         <div class="menu-wrapper">
           <button id="btn-menu" class="icon-btn" title="Prompt Profiles, CV & Settings">
-            <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="1" />
-              <circle cx="12" cy="5" r="1" />
-              <circle cx="12" cy="19" r="1" />
+            <svg class="feather-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="1.5" />
+              <circle cx="12" cy="5" r="1.5" />
+              <circle cx="12" cy="19" r="1.5" />
             </svg>
           </button>
           <div id="overflow-menu" class="overflow-menu hidden">
@@ -159,7 +159,7 @@
       <div class="transcript-controls">
         <button id="btn-clear-transcript" class="pill-btn compact" title="Clear Transcript (Ctrl+Shift+Backspace)">
           <span>Clear</span>
-          <kbd class="keycap">Ctrl+Shift+&#x232B;</kbd>
+          <kbd class="keycap"><span>Ctrl+Shift+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" /><line x1="18" y1="9" x2="12" y2="15" /><line x1="12" y1="9" x2="18" y2="15" /></svg></kbd>
         </button>
         <button id="btn-expand-transcript" class="icon-btn compact" title="Expand Transcript">
           <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -176,14 +176,24 @@
     <main id="tier-3" class="hud-surface tier-3">
       <div class="pane-header">
         <div class="history-nav">
-          <button id="btn-prev" class="nav-btn" title="Previous Answer (Ctrl+Left)">Ctrl+&#x2190;</button>
-          <button id="btn-next" class="nav-btn" title="Next Answer (Ctrl+Right)">Ctrl+&#x2192;</button>
+          <button id="btn-prev" class="nav-btn" title="Previous Answer (Ctrl+Left)">
+            <span>Ctrl+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+          </button>
+          <button id="btn-next" class="nav-btn" title="Next Answer (Ctrl+Right)">
+            <span>Ctrl+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+          </button>
         </div>
 
         <div class="pane-actions">
+          <div id="credit-badge" class="credit-badge" title="Remaining Tokens">
+            <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            <span id="credit-count">15,000 tokens</span>
+          </div>
           <button id="btn-clear-answer" class="pill-btn compact" title="Clear Answer (Ctrl+Backspace)">
             <span>Clear</span>
-            <kbd class="keycap">Ctrl+&#x232B;</kbd>
+            <kbd class="keycap"><span>Ctrl+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" /><line x1="18" y1="9" x2="12" y2="15" /><line x1="12" y1="9" x2="18" y2="15" /></svg></kbd>
           </button>
           <button id="btn-expand-pane" class="icon-btn compact" title="Expand Answer Pane">
             <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -208,7 +218,7 @@
         <input id="chat-input" type="text" placeholder="Ask a follow-up (uses CV + screenshot context)..." autocomplete="off" />
         <button type="submit" class="pill-btn compact">
           <span>Send</span>
-          <kbd class="keycap">&#x21B5;</kbd>
+          <kbd class="keycap"><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg></kbd>
         </button>
         <button id="btn-clear-chat" type="button" class="mini-btn subtle">Clear</button>
       </form>
@@ -221,7 +231,7 @@
               <svg class="feather-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
-              <span id="question-text">How do you handle state in a distributed system?</span>
+              <span id="question-text">How to use EtellyAI (Setup &amp; Shortcuts)</span>
             </div>
             <button id="btn-copy" class="icon-btn subtle" title="Copy Answer">
               <svg class="feather-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -232,17 +242,17 @@
           </div>
 
           <p id="lead-thesis" class="lead-thesis">
-            Push state to the edges and make writes idempotent.
+            Upload your CV at the top bar, choose a Prompt Profile in &#x22EE;, and control EtellyAI with these shortcuts:
           </p>
 
           <ul id="bullet-list" class="bullet-list">
-            <li><strong>Stateless services:</strong> keep durable state in one system of record.</li>
-            <li><strong>Idempotency keys:</strong> on every mutation, so retries are safe.</li>
-            <li><strong>Event sourcing:</strong> only where you actually need the audit trail.</li>
+            <li><strong>Setup:</strong> Click <em>Upload CV</em> (PDF/DOCX/TXT/MD) at the top bar, pick your mode in &#x22EE;, and drag the HUD with the move icon.</li>
+            <li><strong>AI &amp; Focus:</strong> <code>Ctrl+Enter</code> (Answer), <code>Ctrl+Shift+Enter</code> (Screenshot to AI), <code>Chat</code> (follow-up), <code>Ctrl+Alt+E</code> (Focus &amp; lock cursor), <code>Ctrl+Alt+T</code> (Click-through).</li>
+            <li><strong>History &amp; Clear:</strong> <code>&#x2190;</code> / <code>&#x2192;</code> or <code>Ctrl+&#x2190;</code> / <code>&#x2192;</code> (history), <code>&#x2191;</code> / <code>&#x2193;</code> (scroll), <code>Ctrl+Backspace</code> (clear answer), <code>Ctrl+Shift+Backspace</code> (clear transcript), <code>Esc</code> (release cursor), <code>End</code> (close).</li>
           </ul>
 
           <p id="closing-cue" class="closing-cue">
-            Be explicit about the consistency model you are choosing, and why.
+            Click Answer or press Ctrl+Enter anytime to generate a response.
           </p>
         </div>
 
@@ -267,6 +277,6 @@
     </main>
   </div>
 
-  <script src="hud.js?v=3"></script>
+  <script src="hud.js?v=13"></script>
 </body>
 </html>

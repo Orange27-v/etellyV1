@@ -183,6 +183,7 @@ html, body {
 }
 
 .status-btn {
+  padding: 0;
   border: none;
   background: transparent;
   border-radius: 8px;
@@ -240,7 +241,10 @@ html, body {
 .pill-btn.compact { height: 26px; font-size: 12px; padding: 0 8px; }
 
 .keycap {
-  font-family: "JetBrains Mono", "Cascadia Code", monospace;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: "Cascadia Code", "Consolas", monospace;
   font-size: 10.5px;
   font-weight: 500;
   color: var(--text-muted);
@@ -249,9 +253,19 @@ html, body {
   border-radius: 4px;
 }
 
+.keycap-icon {
+  width: 11px;
+  height: 11px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
 .icon-btn {
   width: 28px;
   height: 28px;
+  padding: 0;
   border-radius: 8px;
   border: 1px solid transparent;
   background: var(--bg-hud-elevated);
@@ -492,13 +506,30 @@ html, body {
 .nav-btn {
   height: 26px;
   padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: var(--bg-hud-elevated);
   color: var(--text-secondary);
-  font-family: "JetBrains Mono", "Cascadia Code", monospace;
+  font-family: "Cascadia Code", "Consolas", monospace;
   font-size: 11px;
   cursor: pointer;
+}
+
+.credit-badge {
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 .nav-btn:disabled { opacity: 0.35; cursor: default; }
 .nav-btn:not(:disabled):hover { background: var(--bg-hud-hover); }
@@ -623,6 +654,7 @@ html, body {
 .feedback-btn {
   width: 22px;
   height: 22px;
+  padding: 0;
   border-radius: 8px;
   display: inline-flex;
   align-items: center;

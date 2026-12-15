@@ -10,20 +10,21 @@
     history: [
       {
         id: "seed-1",
-        question: "How do you handle state in a distributed system?",
-        leadThesis: "Push state to the edges and make writes idempotent.",
+        question: "How to use EtellyAI (Setup & Shortcuts)",
+        leadThesis: "Upload your CV at the top bar, choose a Prompt Profile in \u22EE, and control EtellyAI with these shortcuts:",
         bullets: [
-          { label: "Stateless services", detail: "keep durable state in one system of record." },
-          { label: "Idempotency keys", detail: "on every mutation, so retries are safe." },
-          { label: "Event sourcing", detail: "only where you actually need the audit trail." }
+          { label: "Setup", detail: "Click Upload CV (PDF/DOCX/TXT/MD) at the top bar, pick your mode in \u22EE, and drag the HUD with the move icon." },
+          { label: "AI & Focus", detail: "Ctrl+Enter (Answer), Ctrl+Shift+Enter (Screenshot to AI), Chat (follow-up), Ctrl+Alt+E (Focus & lock cursor), Ctrl+Alt+T (Click-through)." },
+          { label: "History & Clear", detail: "\u2190 / \u2192 or Ctrl+\u2190 / \u2192 (history), \u2191 / \u2193 (scroll), Ctrl+Backspace (clear answer), Ctrl+Shift+Backspace (clear transcript), Esc (release cursor), End (close)." }
         ],
-        closingCue: "Be explicit about the consistency model you are choosing, and why.",
-        timestamp: "18:15"
+        closingCue: "Click Answer or press Ctrl+Enter anytime to generate a response.",
+        timestamp: "Guide"
       }
     ],
     activeIndex: 0,
     profiles: [],
-    activeProfileId: "mercor-resume"
+    activeProfileId: "mercor-resume",
+    credits: 15000
   };
 
   const el = {
@@ -48,6 +49,7 @@
     btnPrev: document.getElementById("btn-prev"),
     btnNext: document.getElementById("btn-next"),
     btnClearAnswer: document.getElementById("btn-clear-answer"),
+    creditCount: document.getElementById("credit-count"),
     btnExpandPane: document.getElementById("btn-expand-pane"),
     btnCopy: document.getElementById("btn-copy"),
     btnThumbUp: document.getElementById("btn-thumb-up"),
@@ -315,6 +317,8 @@
           state.history.push(data.turn);
           state.activeIndex = state.history.length - 1;
           renderAnswer();
+          state.credits = Math.max(0, state.credits - 10);
+          if (el.creditCount) el.creditCount.textContent = `${state.credits.toLocaleString()} tokens`;
         }
         break;
       case "CLEAR_ANSWER":
