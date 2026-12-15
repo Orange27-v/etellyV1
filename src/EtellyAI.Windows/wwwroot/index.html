@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EtellyAI HUD</title>
+  <link rel="stylesheet" href="hud.css" />
+</head>
+<body>
+  <div id="hud-root" class="hud-root">
+    <!-- TIER 1: Top Action Toolbar -->
+    <header id="tier-1" class="hud-surface tier-1">
+      <div class="status-cluster">
+        <div class="status-icon" title="Screen Context Active">
+          <span class="win-icon">&#xE7F4;</span>
+          <span class="live-dot pulse"></span>
+        </div>
+        <div class="status-icon" title="Microphone Capture Active">
+          <span class="win-icon">&#xE720;</span>
+          <span class="live-dot"></span>
+        </div>
+      </div>
+
+      <div class="action-cluster">
+        <button id="btn-answer" class="pill-btn" title="Generate Answer (Ctrl+Enter)">
+          <span>Answer</span>
+          <kbd class="keycap">Ctrl+&#x21B5;</kbd>
+        </button>
+        <button id="btn-screenshot" class="pill-btn" title="Capture Screenshot & Submit to AI (Ctrl+Shift+Enter)">
+          <span>Screenshot</span>
+          <kbd class="keycap">Ctrl+Shift+&#x21B5;</kbd>
+        </button>
+        <button id="btn-chat" class="pill-btn dashed" title="Toggle Follow-up Chat">
+          <span>Chat</span>
+          <kbd class="keycap">Ctrl+Shift+&#x232B;</kbd>
+        </button>
+      </div>
+
+      <div class="window-cluster">
+        <button id="btn-drag" class="icon-btn drag-handle" title="Move Overlay">
+          <span class="win-icon">&#xE7C2;</span>
+        </button>
+        <button id="btn-collapse" class="icon-btn" title="Collapse / Expand HUD">
+          <span id="collapse-icon" class="win-icon">&#xE73F;</span>
+        </button>
+        <div class="menu-wrapper">
+          <button id="btn-menu" class="icon-btn" title="Prompt Profiles, CV & Settings">
+            <span class="win-icon">&#xE712;</span>
+          </button>
+          <div id="overflow-menu" class="overflow-menu hidden">
+            <div class="menu-section">
+              <div class="menu-label">Prompt Profile</div>
+              <div id="profile-list" class="profile-list"></div>
+            </div>
+            <div class="menu-divider"></div>
+            <div class="menu-section">
+              <div class="menu-label">CV / Resume Context</div>
+              <div class="cv-row">
+                <span id="cv-status" class="cv-status">No CV uploaded</span>
+                <div class="cv-actions">
+                  <button id="btn-upload-cv" class="mini-btn">Upload</button>
+                  <button id="btn-clear-cv" class="mini-btn subtle hidden">Clear</button>
+                </div>
+              </div>
+            </div>
+            <div class="menu-divider"></div>
+            <div class="menu-section">
+              <div class="menu-row">
+                <span class="menu-label">Opacity</span>
+                <input id="opacity-slider" type="range" min="35" max="100" value="95" />
+              </div>
+              <button id="btn-clickthrough" class="menu-toggle">
+                <span>Click-Through (Ctrl+Shift+T)</span>
+                <span id="clickthrough-badge" class="badge">OFF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button id="btn-end" class="end-btn" title="End Session">End</button>
+      </div>
+    </header>
+
+    <!-- TIER 2: Live Transcription Strip -->
+    <section id="tier-2" class="hud-surface tier-2">
+      <div class="eq-badge" title="Voice Activity">
+        <span class="eq-bar b1"></span>
+        <span class="eq-bar b2"></span>
+        <span class="eq-bar b3"></span>
+        <span class="eq-bar b4"></span>
+      </div>
+
+      <div id="transcript-pills" class="transcript-pills"></div>
+
+      <div class="transcript-controls">
+        <button id="btn-clear-transcript" class="pill-btn compact" title="Clear Transcript (Ctrl+Shift+Backspace)">
+          <span>Clear</span>
+          <kbd class="keycap">Ctrl+Shift+&#x232B;</kbd>
+        </button>
+        <button id="btn-expand-transcript" class="icon-btn compact" title="Expand Transcript">
+          <span class="win-icon">&#xE740;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TIER 3: Main Answer Display Pane -->
+    <main id="tier-3" class="hud-surface tier-3">
+      <div class="pane-header">
+        <div class="history-nav">
+          <button id="btn-prev" class="nav-btn" title="Previous Answer (Ctrl+Left)">Ctrl+&#x2190;</button>
+          <button id="btn-next" class="nav-btn" title="Next Answer (Ctrl+Right)">Ctrl+&#x2192;</button>
+        </div>
+
+        <div class="pane-actions">
+          <button id="btn-clear-answer" class="pill-btn compact" title="Clear Answer (Ctrl+Backspace)">
+            <span>Clear</span>
+            <kbd class="keycap">Ctrl+&#x232B;</kbd>
+          </button>
+          <button id="btn-expand-pane" class="icon-btn compact" title="Expand Answer Pane">
+            <span class="win-icon">&#xE740;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Screenshot Attachment Preview -->
+      <div id="screenshot-bar" class="screenshot-bar hidden">
+        <img id="screenshot-thumb" class="screenshot-thumb" alt="Captured screenshot" />
+        <span id="screenshot-meta" class="screenshot-meta">Screenshot attached to AI input</span>
+        <button id="btn-clear-screenshot" class="mini-btn subtle">Remove</button>
+      </div>
+
+      <!-- Optional Follow-up Chat Input -->
+      <form id="chat-form" class="chat-form hidden">
+        <input id="chat-input" type="text" placeholder="Ask a follow-up (uses CV + screenshot context)..." autocomplete="off" />
+        <button type="submit" class="mini-btn">Send</button>
+      </form>
+
+      <!-- Inner Teleprompter Response Card -->
+      <div class="response-card">
+        <div id="response-body" class="response-body">
+          <div class="question-row">
+            <div class="question-echo">
+              <span class="win-icon small">&#xE8BD;</span>
+              <span id="question-text">How do you handle state in a distributed system?</span>
+            </div>
+            <button id="btn-copy" class="icon-btn subtle" title="Copy Answer">
+              <span class="win-icon small">&#xE8C8;</span>
+            </button>
+          </div>
+
+          <p id="lead-thesis" class="lead-thesis">
+            Push state to the edges and make writes idempotent.
+          </p>
+
+          <ul id="bullet-list" class="bullet-list">
+            <li><strong>Stateless services:</strong> keep durable state in one system of record.</li>
+            <li><strong>Idempotency keys:</strong> on every mutation, so retries are safe.</li>
+            <li><strong>Event sourcing:</strong> only where you actually need the audit trail.</li>
+          </ul>
+
+          <p id="closing-cue" class="closing-cue">
+            Be explicit about the consistency model you are choosing, and why.
+          </p>
+        </div>
+
+        <div id="empty-state" class="empty-state hidden">
+          Listening for interviewer prompt...
+        </div>
+
+        <footer class="card-footer">
+          <span id="answer-timestamp">Answer &bull; 18:15</span>
+          <button class="feedback-btn" title="Helpful"><span class="win-icon tiny">&#xE8E1;</span></button>
+          <button class="feedback-btn" title="Not helpful"><span class="win-icon tiny">&#xE8E0;</span></button>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script src="hud.js"></script>
+</body>
+</html>

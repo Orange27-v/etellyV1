@@ -1,0 +1,283 @@
+(() => {
+  const postToHost = (action, payload = {}) => {
+    window.chrome?.webview?.postMessage({ action, payload });
+  };
+
+  const state = {
+    collapsed: false,
+    chatOpen: false,
+    transcriptChunks: ["How do you", "handle state in", "a distributed system?"],
+    history: [
+      {
+        id: "seed-1",
+        question: "How do you handle state in a distributed system?",
+        leadThesis: "Push state to the edges and make writes idempotent.",
+        bullets: [
+          { label: "Stateless services", detail: "keep durable state in one system of record." },
+          { label: "Idempotency keys", detail: "on every mutation, so retries are safe." },
+          { label: "Event sourcing", detail: "only where you actually need the audit trail." }
+        ],
+        closingCue: "Be explicit about the consistency model you are choosing, and why.",
+        timestamp: "18:15"
+      }
+    ],
+    activeIndex: 0,
+    profiles: [],
+    activeProfileId: "mercor-resume"
+  };
+
+  const el = {
+    root: document.getElementById("hud-root"),
+    tier2: document.getElementById("tier-2"),
+    tier3: document.getElementById("tier-3"),
+    pills: document.getElementById("transcript-pills"),
+    btnAnswer: document.getElementById("btn-answer"),
+    btnScreenshot: document.getElementById("btn-screenshot"),
+    btnChat: document.getElementById("btn-chat"),
+    btnDrag: document.getElementById("btn-drag"),
+    btnCollapse: document.getElementById("btn-collapse"),
+    btnMenu: document.getElementById("btn-menu"),
+    overflowMenu: document.getElementById("overflow-menu"),
+    btnEnd: document.getElementById("btn-end"),
+    btnClearTranscript: document.getElementById("btn-clear-transcript"),
+    btnPrev: document.getElementById("btn-prev"),
+    btnNext: document.getElementById("btn-next"),
+    btnClearAnswer: document.getElementById("btn-clear-answer"),
+    btnExpandPane: document.getElementById("btn-expand-pane"),
+    btnCopy: document.getElementById("btn-copy"),
+    responseCard: document.querySelector(".response-card"),
+    responseBody: document.getElementById("response-body"),
+    emptyState: document.getElementById("empty-state"),
+    questionText: document.getElementById("question-text"),
+    leadThesis: document.getElementById("lead-thesis"),
+    bulletList: document.getElementById("bullet-list"),
+    closingCue: document.getElementById("closing-cue"),
+    answerTimestamp: document.getElementById("answer-timestamp"),
+    screenshotBar: document.getElementById("screenshot-bar"),
+    screenshotThumb: document.getElementById("screenshot-thumb"),
+    screenshotMeta: document.getElementById("screenshot-meta"),
+    btnClearScreenshot: document.getElementById("btn-clear-screenshot"),
+    chatForm: document.getElementById("chat-form"),
+    chatInput: document.getElementById("chat-input"),
+    profileList: document.getElementById("profile-list"),
+    cvStatus: document.getElementById("cv-status"),
+    btnUploadCv: document.getElementById("btn-upload-cv"),
+    btnClearCv: document.getElementById("btn-clear-cv"),
+    opacitySlider: document.getElementById("opacity-slider"),
+    btnClickThrough: document.getElementById("btn-clickthrough"),
+    clickThroughBadge: document.getElementById("clickthrough-badge")
+  };
+
+  function renderTranscript() {
+    el.pills.innerHTML = "";
+    state.transcriptChunks.forEach((chunk) => {
+      const span = document.createElement("span");
+      span.className = "phrase-pill";
+      span.textContent = chunk;
+      el.pills.appendChild(span);
+    });
+  }
+
+  function renderAnswer() {
+    const turn = state.history[state.activeIndex];
+    el.btnPrev.disabled = state.activeIndex <= 0;
+    el.btnNext.disabled = state.activeIndex >= state.history.length - 1;
+
+    if (!turn) {
+      el.responseBody.classList.add("hidden");
+      el.emptyState.classList.remove("hidden");
+      el.answerTimestamp.textContent = "Answer \u2022 --:--";
+      return;
+    }
+
+    el.responseBody.classList.remove("hidden");
+    el.emptyState.classList.add("hidden");
+    el.questionText.textContent = turn.question;
+    el.leadThesis.textContent = turn.leadThesis;
+    el.closingCue.textContent = turn.closingCue;
+    el.answerTimestamp.textContent = `Answer \u2022 ${turn.timestamp}`;
+
+    el.bulletList.innerHTML = "";
+    (turn.bullets || []).forEach((b) => {
+      const li = document.createElement("li");
+      const strong = document.createElement("strong");
+      strong.textContent = `${b.label}: `;
+      li.appendChild(strong);
+      li.appendChild(document.createTextNode(b.detail));
+      el.bulletList.appendChild(li);
+    });
+  }
+
+  function renderProfiles() {
+    el.profileList.innerHTML = "";
+    state.profiles.forEach((p) => {
+      const btn = document.createElement("button");
+      btn.className = `profile-item${p.id === state.activeProfileId ? " active" : ""}`;
+      btn.textContent = p.name;
+      btn.onclick = () => {
+        state.activeProfileId = p.id;
+        renderProfiles();
+        postToHost("SELECT_PROFILE", { profileId: p.id });
+      };
+      el.profileList.appendChild(btn);
+    });
+  }
+
+  // Host actions
+  el.btnAnswer.onclick = () => postToHost("TRIGGER_ANSWER", { question: state.transcriptChunks.join(" ") });
+  el.btnScreenshot.onclick = () => postToHost("TRIGGER_SCREENSHOT");
+  el.btnChat.onclick = () => {
+    state.chatOpen = !state.chatOpen;
+    el.btnChat.classList.toggle("active", state.chatOpen);
+    el.chatForm.classList.toggle("hidden", !state.chatOpen);
+    if (state.chatOpen) el.chatInput.focus();
+  };
+  el.btnDrag.onmousedown = () => postToHost("DRAG_WINDOW");
+  el.btnCollapse.onclick = () => {
+    state.collapsed = !state.collapsed;
+    el.tier2.classList.toggle("hidden", state.collapsed);
+    el.tier3.classList.toggle("hidden", state.collapsed);
+  };
+  el.btnMenu.onclick = () => el.overflowMenu.classList.toggle("hidden");
+  el.btnEnd.onclick = () => postToHost("END_SESSION");
+
+  el.btnClearTranscript.onclick = () => {
+    state.transcriptChunks = [];
+    renderTranscript();
+  };
+  el.btnPrev.onclick = () => {
+    if (state.activeIndex > 0) { state.activeIndex--; renderAnswer(); }
+  };
+  el.btnNext.onclick = () => {
+    if (state.activeIndex < state.history.length - 1) { state.activeIndex++; renderAnswer(); }
+  };
+  el.btnClearAnswer.onclick = () => {
+    state.history = [];
+    state.activeIndex = -1;
+    renderAnswer();
+  };
+  el.btnExpandPane.onclick = () => el.tier3.classList.toggle("expanded");
+  el.btnCopy.onclick = () => {
+    const turn = state.history[state.activeIndex];
+    if (!turn) return;
+    const text = [turn.leadThesis, ...(turn.bullets || []).map((b) => `\u2022 ${b.label}: ${b.detail}`), turn.closingCue].join("\n");
+    navigator.clipboard?.writeText(text);
+  };
+
+  el.btnClearScreenshot.onclick = () => {
+    el.screenshotBar.classList.add("hidden");
+    postToHost("CLEAR_SCREENSHOT");
+  };
+
+  el.chatForm.onsubmit = (e) => {
+    e.preventDefault();
+    const text = el.chatInput.value.trim();
+    if (!text) return;
+    el.chatInput.value = "";
+    postToHost("SUBMIT_CHAT", { text });
+  };
+
+  el.btnUploadCv.onclick = () => postToHost("UPLOAD_CV");
+  el.btnClearCv.onclick = () => postToHost("CLEAR_CV");
+  el.opacitySlider.oninput = (e) => postToHost("SET_OPACITY", { opacity: Number(e.target.value) / 100 });
+  el.btnClickThrough.onclick = () => postToHost("TOGGLE_CLICK_THROUGH");
+
+  document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement?.tagName;
+    const isTyping = tag === "INPUT" || tag === "TEXTAREA";
+
+    if (e.key === "Escape") {
+      el.overflowMenu.classList.add("hidden");
+      return;
+    }
+
+    if (isTyping) return;
+
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (state.activeIndex > 0) { state.activeIndex--; renderAnswer(); }
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      if (state.activeIndex < state.history.length - 1) { state.activeIndex++; renderAnswer(); }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      el.responseCard?.scrollBy({ top: -60, behavior: "smooth" });
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      el.responseCard?.scrollBy({ top: 60, behavior: "smooth" });
+    }
+  });
+
+  document.addEventListener("mousedown", (e) => {
+    if (!el.overflowMenu.classList.contains("hidden") &&
+        !el.overflowMenu.contains(e.target) &&
+        !el.btnMenu.contains(e.target)) {
+      el.overflowMenu.classList.add("hidden");
+    }
+  });
+
+  // WebView2 host listener
+  window.chrome?.webview?.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (!msg) return;
+    const { type, data } = msg;
+
+    switch (type) {
+      case "INIT_STATE":
+        state.profiles = data.profiles || [];
+        state.activeProfileId = data.activeProfileId || state.activeProfileId;
+        renderProfiles();
+        if (data.cvFileName) {
+          el.cvStatus.textContent = data.cvFileName;
+          el.btnClearCv.classList.remove("hidden");
+        }
+        break;
+      case "TRANSCRIPT_CHUNK":
+        state.transcriptChunks = [...state.transcriptChunks.slice(-4), data.text];
+        renderTranscript();
+        break;
+      case "CLEAR_TRANSCRIPT":
+        state.transcriptChunks = [];
+        renderTranscript();
+        break;
+      case "NEW_ANSWER":
+        if (data.turn) {
+          state.history.push(data.turn);
+          state.activeIndex = state.history.length - 1;
+          renderAnswer();
+        }
+        break;
+      case "CLEAR_ANSWER":
+        state.history = [];
+        state.activeIndex = -1;
+        renderAnswer();
+        break;
+      case "HISTORY_NAV":
+        if (data.direction < 0 && state.activeIndex > 0) state.activeIndex--;
+        if (data.direction > 0 && state.activeIndex < state.history.length - 1) state.activeIndex++;
+        renderAnswer();
+        break;
+      case "SCREENSHOT_CAPTURED":
+        el.screenshotThumb.src = data.previewDataUrl;
+        el.screenshotMeta.textContent = `Screenshot (${data.sizeKb} KB) submitted to AI input`;
+        el.screenshotBar.classList.remove("hidden");
+        break;
+      case "CV_UPDATED":
+        el.cvStatus.textContent = data.fileName || "No CV uploaded";
+        el.btnClearCv.classList.toggle("hidden", !data.fileName);
+        break;
+      case "PROFILE_UPDATED":
+        state.activeProfileId = data.activeProfileId;
+        renderProfiles();
+        break;
+      case "CLICK_THROUGH_CHANGED":
+        el.clickThroughBadge.textContent = data.enabled ? "ON" : "OFF";
+        el.root.classList.add("click-through-flash");
+        setTimeout(() => el.root.classList.remove("click-through-flash"), 800);
+        break;
+    }
+  });
+
+  renderTranscript();
+  renderAnswer();
+})();

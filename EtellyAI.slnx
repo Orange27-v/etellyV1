@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EtellyAI.Core/EtellyAI.Core.csproj" />
+    <Project Path="src/EtellyAI.Windows/EtellyAI.Windows.csproj" />
+  </Folder>
+</Solution>
