@@ -1,0 +1,458 @@
+# Etelly AI — Complete UI Specification & Design System
+
+## 1. Visual Philosophy & Spatial Architecture
+
+The Etelly AI desktop overlay is a **modular, dark-glassmorphic Heads-Up Display (HUD)** engineered for peripheral glanceability during live video interviews. Rather than a single monolithic window, the interface stacks three detached, horizontally centered floating surfaces with tight vertical gaps (`6px`), allowing the underlying screen to remain visible between tiers while isolating controls from live transcripts and generated answers.
+
+### Surface Hierarchy & Windows Rendering Note
+
+* **Important Windows WebView2 Note:** When a WPF + WebView2 window uses a transparent background (`Alpha = 0`), CSS `backdrop-filter: blur()` cannot sample pixels from the desktop behind the WebView2 surface. To achieve authentic frosted translucency on Windows 10/11 without sacrificing readability over white browser backgrounds, pair a high-opacity dark tint (`rgba(24, 24, 27, 0.86)` to `0.90`) with subtle inner catch-light borders (`1px solid rgba(255, 255, 255, 0.12)`), or apply Win32 DWM Acrylic/blur-behind on the host `HWND`.
+
+---
+
+## 2. Design Tokens (Colors, Typography & Elevation)
+
+### Color Palette
+
+| Token | Hex / RGBA | Usage |
+| --- | --- | --- |
+| `--bg-hud-primary` | `rgba(28, 28, 30, 0.88)` | Outer shell of Top Toolbar, Transcript Bar, and Answer Pane |
+| `--bg-hud-elevated` | `rgba(44, 44, 46, 0.85)` | Action pills (`Answer`, `Screenshot`, `Chat`), transcript word chips, and inner response card |
+| `--bg-hud-hover` | `rgba(58, 58, 60, 0.92)` | Button hover state and active navigation arrows |
+| `--border-hairline` | `rgba(255, 255, 255, 0.12)` | `1px` outer container catch-light border |
+| `--border-dashed` | `rgba(255, 255, 255, 0.28)` | `1px dashed` active/toggle state border (e.g., `Chat` pill) |
+| `--text-primary` | `#F4F4F5` | Lead thesis statement, bold bullet headers, active button labels |
+| `--text-secondary` | `#D4D4D8` | Body bullet descriptions, closing prompt cues, transcript chips |
+| `--text-muted` | `#8E8E93` | Question echo header, `Answer • HH:MM` timestamp, disabled nav arrows, keycap hints |
+| `--accent-danger` | `#EF4444` (`#DC2626` hover) | `End` session button fill |
+| `--accent-live-red` | `#FF3B30` | Active capture badge dots on Screen & Mic icons |
+| `--accent-live-green` | `#34C759` | Real-time voice activity equalizer bars |
+
+### Typography Scale
+
+* **Primary UI & Teleprompter Font:** `Inter`, `Segoe UI Variable`, sans-serif (optimized for fast horizontal scanning on Windows ClearType).
+* **Monospace / Keycap Font:** `JetBrains Mono`, `Cascadia Code`, monospace.
+* **Type Scale:**
+* **Toolbar Action Labels:** `13px` / `500` (Medium), tracking `-0.01em`
+* **Keycap Badges:** `11px` / `500`, inside `rgba(255,255,255,0.08)` rounded pills (`4px` radius)
+* **Live Transcript Chips:** `12.5px` / `400`, line-height `1.2`
+* **Question Echo Header:** `13px` / `400`, color `--text-muted`
+* **Answer Lead Thesis:** `15px` / `500`, line-height `1.45`, color `--text-primary`
+* **Answer Bullet Items:** `14px` / `400` (with `600` SemiBold lead-in phrases), line-height `1.5`
+* **Footer Metadata (`Answer • 18:15`):** `11.5px` / `400`, tabular numerals (`font-variant-numeric: tabular-nums`)
+
+
+
+### Elevation & Radii
+
+* **Top Toolbar & Transcript Bar Radius:** `14px` (`rounded-[14px]`)
+* **Bottom Answer Container Radius:** `18px` (`rounded-[18px]`), housing an inner response surface with `14px` radius
+* **Action & Transcript Pills Radius:** `8px` (`rounded-lg`) for toolbar buttons; `9999px` (`rounded-full`) for segmented speech-to-text phrase pills
+* **Ambient Drop Shadow:** `0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.30)`
+
+---
+
+## 3. Component Breakdown & Dimensions
+
+### Tier 1: Top Action Toolbar (`Height: 44px`, `Width: ~520px`, Centered)
+
+A compact horizontal control bar aligned above the transcript strip with `8px` internal padding and `6px` element gaps.
+
+1. **Audio & Screen Capture Status Cluster (Left):**
+* **Screen Capture Icon (`28x28px`):** Monitor-with-arrow icon (`#E4E4E7`) with a `6px` solid `#FF3B30` status dot pinned to the top-right corner when system audio/screen context is active.
+* **Microphone Icon (`28x28px`):** Mic glyph (`#E4E4E7`) with a matching `6px` `#FF3B30` live indicator dot.
+
+
+2. **Primary Action Triggers (Center):**
+* **Answer Button:** Label `Answer` + OS-aware shortcut badge (`Ctrl+↵` on Windows / `⌘ ↵` on macOS). Triggers immediate LLM inference on the locked transcript buffer.
+* **Screenshot Button:** Label `Screenshot` + shortcut badge (`Ctrl+Shift+↵` / `⌘ ⇧ ↵`). Captures active coding prompt/MCQ region for multimodal vision analysis.
+* **Chat Button:** Label `Chat` + shortcut badge (`Ctrl+Shift+⌫` / `⌘ ⇧ ⌫`) styled with a `1px dashed` border to indicate toggleable free-text follow-up mode.
+
+
+3. **Window & Session Controls (Right):**
+* **4-Way Drag Handle (`28x28px`):** Allows repositioning the entire HUD stack without activating the window.
+* **Collapse/Minimize Button (`28x28px`):** Collapses Tiers 2 and 3 into a stealth mini-pill.
+* **Overflow Menu (`28x28px`, `⋮`):** Opens prompt profile switcher (*Mercor Resume Deep-Dive*, *Code Review*, *RLHF Critique*), opacity slider, and click-through toggle.
+* **End Button (`Height: 30px`, `Padding: 0 14px`):** Solid `#EF4444` pill with bold white `End` label to terminate the session and finalize credit deduction.
+
+
+
+---
+
+### Tier 2: Live Transcription Strip (`Height: 40px`, `Width: ~540px`, Centered)
+
+Sits `6px` below Tier 1 and streams real-time speech-to-text from WASAPI loopback audio.
+
+1. **Voice Activity Visualizer (Left):** Rounded square badge (`26x26px`, `#1C2E22` tint) containing 4 vertical animated green equalizer bars (`#34C759`) that scale dynamically with input RMS amplitude.
+2. **Segmented Phrase Pills (Center, Flex-Grow):** Incoming STT words render as discrete dark capsule pills (`padding: 3px 10px`, `bg: rgba(255,255,255,0.08)`), e.g., `[How do you]` `[handle state in]` `[a distributed system?]`, auto-scrolling horizontally to keep the newest phrase pinned right.
+3. **Transcript Controls (Right):**
+* **Clear Button:** Label `Clear` + shortcut badge (`Ctrl+Shift+⌫`) to flush stale transcript buffer before a new question.
+* **Expand Transcript Button (`26x26px`):** Expands the strip vertically to inspect multi-sentence interviewer prompts.
+
+
+
+---
+
+### Tier 3: Main Answer Display Pane (`Width: ~600px`, `Min-Height: 320px`, `Max-Height: 480px`)
+
+Sits `6px` below Tier 2 and houses the teleprompter response card.
+
+1. **Pane Header Bar (`Height: 40px`):**
+* **Left:** History back/forward pill buttons (`Ctrl+←` and `Ctrl+→`, `38x26px`) to cycle through prior Q&A turns in the current session.
+* **Right:** `Clear` button (`Ctrl+⌫`) and a diagonal expand/resize icon (`26x26px`).
+
+
+2. **Inner Teleprompter Card (`Margin: 0 8px 8px 8px`, `Padding: 14px 16px`):**
+* **Top Row:** Small speech-bubble icon + muted locked-in question (`How do you handle state in a distributed system?`) on the left; `Copy` icon button (`24x24px`) pinned top-right.
+* **Structured Response Body (3-Second Glance Layout):**
+* **Lead Thesis:** Single crisp opening sentence answering the core question immediately.
+* **3 Bullet Anchors:** Concise bullets with **bold lead-in concepts** followed by 1-line explanations (`• Stateless services: ...`).
+* **Tactical Closing Cue:** Single italicized or separated takeaway prompt (`Be explicit about the consistency model you are choosing, and why.`).
+
+
+* **Card Footer:** `Answer • 18:15` timestamp paired with subtle thumbs-up / thumbs-down quality feedback icons (`14px`, `#71717A`).
+
+
+
+---
+
+## 4. Interactive States & Keyboard-First UX
+
+Because the overlay enforces `WS_EX_NOACTIVATE` (never stealing focus from the browser), every interactive control must support dual-mode operation: **direct pointer click (without focus activation)** and **global keyboard shortcuts**:
+
+| State | Visual Behavior |
+| --- | --- |
+| **Idle / Listening** | Equalizer animates softly; Tier 3 displays empty placeholder (`Answer • HH:MM`) with muted feedback icons. |
+| **Streaming Inference** | `Answer` pill pulses subtly; tokens stream directly into the Lead Thesis -> Bullets -> Closing Cue slots with a `2px` blinking cursor. |
+| **Click-Through Locked** | Triggered via `Ctrl+Shift+T`; outer border shifts to `rgba(52, 199, 89, 0.35)` for `800ms` as visual confirmation that mouse clicks now pass through to Chrome. |
+| **Collapsed Stealth Mode** | Hides Tiers 2 and 3; shrinks Tier 1 to a `180px` floating status pill showing only the live audio indicator and `Answer` shortcut. |
+
+---
+
+## 5. Production React + Tailwind Component Blueprint
+
+Below is the complete, drop-in React component implementing the 3-tier HUD with OS-aware Windows/macOS shortcut badges, streaming teleprompter formatting, and WebView2 message hooks:
+
+```tsx
+import React, { useState, useEffect } from "react";
+
+interface QATurn {
+  id: string;
+  question: string;
+  thesis: string;
+  bullets: { label: string; detail: string }[];
+  closingCue: string;
+  timestamp: string;
+}
+
+export const EtellyHUD: React.FC = () => {
+  const isWindows = navigator.userAgent.includes("Windows");
+  const mod = isWindows ? "Ctrl" : "⌘";
+  const shift = isWindows ? "Shift+" : "⇧ ";
+  const enter = isWindows ? "↵" : "↵";
+  const del = isWindows ? "⌫" : "⌫";
+
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [chatMode, setChatMode] = useState(false);
+  const [transcriptChunks, setTranscriptChunks] = useState<string[]>([
+    "How do you",
+    "handle state in",
+    "a distributed system?",
+  ]);
+
+  const [history, setHistory] = useState<QATurn[]>([
+    {
+      id: "1",
+      question: "How do you handle state in a distributed system?",
+      thesis: "Push state to the edges and make writes idempotent.",
+      bullets: [
+        {
+          label: "Stateless services",
+          detail: "keep durable state in one system of record.",
+        },
+        {
+          label: "Idempotency keys",
+          detail: "on every mutation, so retries are safe.",
+        },
+        {
+          label: "Event sourcing",
+          detail: "only where you actually need the audit trail.",
+        },
+      ],
+      closingCue:
+        "Be explicit about the consistency model you are choosing, and why.",
+      timestamp: "18:15",
+    },
+  ]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const currentTurn = history[activeIndex];
+
+  // Listen to C# WebView2 host messages (PostWebMessageAsJson)
+  useEffect(() => {
+    const webview = (window as any).chrome?.webview;
+    if (!webview) return;
+
+    const handler = (event: MessageEvent) => {
+      const data = event.data;
+      if (data?.type === "TRANSCRIPT_CHUNK") {
+        setTranscriptChunks((prev) => [...prev.slice(-4), data.text]);
+      } else if (data?.type === "NEW_ANSWER") {
+        setHistory((prev) => {
+          const updated = [...prev, data.turn];
+          setActiveIndex(updated.length - 1);
+          return updated;
+        });
+      }
+    };
+
+    webview.addEventListener("message", handler);
+    return () => webview.removeEventListener("message", handler);
+  }, []);
+
+  const postToHost = (action: string, payload?: unknown) => {
+    (window as any).chrome?.webview?.postMessage({ action, payload });
+  };
+
+  return (
+    <div className="flex flex-col items-center w-full min-h-screen bg-transparent select-none font-sans text-zinc-100 p-2 gap-1.5">
+      {/* TIER 1: Top Action Toolbar */}
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[14px] bg-zinc-900/90 border border-white/15 shadow-2xl">
+        {/* Live Audio / Screen Status Dots */}
+        <div className="flex items-center gap-1.5 pr-1">
+          <div className="relative p-1.5 rounded-lg text-zinc-300">
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M12 12V7m0 0-2 2m2-2 2 2M8 21h8m-4-4v4" />
+            </svg>
+            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+          </div>
+          <div className="relative p-1.5 rounded-lg text-zinc-300">
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+            </svg>
+            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-500" />
+          </div>
+        </div>
+
+        {/* Action Pills */}
+        <button
+          onClick={() => postToHost("TRIGGER_ANSWER")}
+          className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700/90 border border-white/10 text-[13px] font-medium transition"
+        >
+          <span>Answer</span>
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 bg-white/5 rounded">
+            {mod} {enter}
+          </kbd>
+        </button>
+
+        <button
+          onClick={() => postToHost("TRIGGER_SCREENSHOT")}
+          className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700/90 border border-white/10 text-[13px] font-medium transition"
+        >
+          <span>Screenshot</span>
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 bg-white/5 rounded">
+            {mod} {shift}{enter}
+          </kbd>
+        </button>
+
+        <button
+          onClick={() => setChatMode((v) => !v)}
+          className={`flex items-center gap-2 px-2.5 py-1 rounded-lg text-[13px] font-medium transition border border-dashed ${
+            chatMode
+              ? "bg-zinc-700/90 border-white/40 text-white"
+              : "bg-zinc-800/70 border-white/25 text-zinc-200 hover:bg-zinc-800"
+          }`}
+        >
+          <span>Chat</span>
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 bg-white/5 rounded">
+            {mod} {shift}{del}
+          </kbd>
+        </button>
+
+        {/* Window & End Controls */}
+        <div className="flex items-center gap-1 pl-1">
+          <button
+            onMouseDown={() => postToHost("DRAG_WINDOW")}
+            title="Move Overlay"
+            className="p-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 cursor-move"
+          >
+            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
+            </svg>
+          </button>
+
+          <button
+            onClick={() => setIsCollapsed((v) => !v)}
+            title="Collapse HUD"
+            className="p-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300"
+          >
+            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+            </svg>
+          </button>
+
+          <button
+            onClick={() => postToHost("OPEN_MENU")}
+            title="Prompt Modes & Settings"
+            className="p-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300"
+          >
+            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="5" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="12" cy="19" r="1.8" />
+            </svg>
+          </button>
+
+          <button
+            onClick={() => postToHost("END_SESSION")}
+            className="px-3 py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white text-[13px] font-semibold transition shadow-sm"
+          >
+            End
+          </button>
+        </div>
+      </div>
+
+      {!isCollapsed && (
+        <>
+          {/* TIER 2: Live Transcription Strip */}
+          <div className="flex items-center justify-between w-[540px] max-w-full px-2 py-1.5 rounded-[14px] bg-zinc-900/90 border border-white/15 shadow-xl gap-2">
+            {/* Green Equalizer */}
+            <div className="flex items-end justify-center gap-[2px] w-7 h-7 p-1.5 rounded-lg bg-emerald-950/80 border border-emerald-500/20 shrink-0">
+              <span className="w-[2px] h-2 bg-emerald-400 rounded-full animate-pulse" />
+              <span className="w-[2px] h-3.5 bg-emerald-400 rounded-full" />
+              <span className="w-[2px] h-2.5 bg-emerald-400 rounded-full animate-pulse" />
+              <span className="w-[2px] h-1.5 bg-emerald-400 rounded-full" />
+            </div>
+
+            {/* Segmented Transcript Pills */}
+            <div className="flex items-center gap-1.5 overflow-hidden flex-1 justify-end">
+              {transcriptChunks.map((chunk, idx) => (
+                <span
+                  key={idx}
+                  className="px-2.5 py-0.5 rounded-full bg-white/[0.07] border border-white/[0.06] text-[12.5px] text-zinc-200 whitespace-nowrap"
+                >
+                  {chunk}
+                </span>
+              ))}
+            </div>
+
+            {/* Clear & Expand */}
+            <div className="flex items-center gap-1.5 pl-1 border-l border-white/10 shrink-0">
+              <button
+                onClick={() => setTranscriptChunks([])}
+                className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-[12px] text-zinc-200"
+              >
+                <span>Clear</span>
+                <kbd className="px-1 py-0.5 text-[10px] font-mono text-zinc-400 bg-white/5 rounded">
+                  {mod} {shift}{del}
+                </kbd>
+              </button>
+            </div>
+          </div>
+
+          {/* TIER 3: Teleprompter Answer Display Pane */}
+          <div className="flex flex-col w-[600px] max-w-full rounded-[18px] bg-zinc-900/90 border border-white/15 shadow-2xl overflow-hidden">
+            {/* Pane Top Controls */}
+            <div className="flex items-center justify-between px-2.5 py-2">
+              <div className="flex items-center gap-1">
+                <button
+                  disabled={activeIndex === 0}
+                  onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-800/70 disabled:opacity-40 hover:bg-zinc-700 text-[11px] font-mono text-zinc-300"
+                >
+                  {mod} ←
+                </button>
+                <button
+                  disabled={activeIndex >= history.length - 1}
+                  onClick={() => setActiveIndex((i) => Math.min(history.length - 1, i + 1))}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-800/70 disabled:opacity-40 hover:bg-zinc-700 text-[11px] font-mono text-zinc-300"
+                >
+                  {mod} →
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setHistory([])}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-[12px] text-zinc-200"
+                >
+                  <span>Clear</span>
+                  <kbd className="px-1 py-0.5 text-[10px] font-mono text-zinc-400 bg-white/5 rounded">
+                    {mod} {del}
+                  </kbd>
+                </button>
+              </div>
+            </div>
+
+            {/* Inner Teleprompter Response Card */}
+            <div className="mx-2 mb-2 p-4 rounded-[14px] bg-zinc-800/65 border border-white/[0.07] min-h-[260px] flex flex-col justify-between">
+              {currentTurn ? (
+                <div className="space-y-3.5">
+                  {/* Question Echo & Copy */}
+                  <div className="flex items-start justify-between gap-3 text-zinc-400 text-[13px]">
+                    <div className="flex items-center gap-2">
+                      <span>💬</span>
+                      <span>{currentTurn.question}</span>
+                    </div>
+                    <button
+                      onClick={() =>
+                        navigator.clipboard.writeText(
+                          `${currentTurn.thesis}\n${currentTurn.bullets
+                            .map((b) => `• ${b.label}: ${b.detail}`)
+                            .join("\n")}\n${currentTurn.closingCue}`
+                        )
+                      }
+                      title="Copy Answer"
+                      className="p-1.5 rounded-md hover:bg-white/10 text-zinc-400 hover:text-zinc-200 transition"
+                    >
+                      📋
+                    </button>
+                  </div>
+
+                  {/* Lead Thesis */}
+                  <p className="text-[15px] font-medium text-zinc-50 leading-snug">
+                    {currentTurn.thesis}
+                  </p>
+
+                  {/* 3 Scannable Bullet Anchors */}
+                  <ul className="space-y-1.5 text-[14px] text-zinc-200 leading-relaxed">
+                    {currentTurn.bullets.map((b, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-zinc-400 mt-0.5">•</span>
+                        <span>
+                          <strong className="font-semibold text-white">{b.label}:</strong>{" "}
+                          {b.detail}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Tactical Closing Cue */}
+                  <p className="text-[13.5px] text-zinc-300 pt-1">
+                    {currentTurn.closingCue}
+                  </p>
+                </div>
+              ) : (
+                <div className="text-zinc-500 text-[13px]">
+                  Listening for interviewer prompt...
+                </div>
+              )}
+
+              {/* Footer Metadata & Feedback */}
+              <div className="flex items-center gap-3 pt-4 text-[11.5px] text-zinc-500 tabular-nums">
+                <span>Answer • {currentTurn?.timestamp ?? "--:--"}</span>
+                <button className="hover:text-zinc-300 transition">👍</button>
+                <button className="hover:text-zinc-300 transition">👎</button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+```
+
+Would you like to build the **Overflow Settings & Prompt Profile Popover** (for switching between Mercor Resume Deep-Dive, Code Review, and RLHF Critique modes + credit balance indicator) next?
