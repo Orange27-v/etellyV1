@@ -66,6 +66,8 @@ EtellyAI/
 │   │   │   └── Win32Interop.cs             # P/Invoke declarations (SetWindowDisplayAffinity, DWM)
 │   │   ├── Converters/
 │   │   ├── Resources/
+│   │   │   ├── Icons/
+│   │   │   │   └── EtellyAI.ico            # Windows app & tray icon
 │   │   │   ├── Themes/
 │   │   │   │   ├── Dark.xaml
 │   │   │   │   └── Light.xaml

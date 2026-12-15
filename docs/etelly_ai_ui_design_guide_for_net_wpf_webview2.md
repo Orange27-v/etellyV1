@@ -39,6 +39,7 @@ Because the UI runs inside **Microsoft Edge WebView2** hosted by a **WPF** `HWND
 ### Typography & Radii
 * **UI & Teleprompter Font:** `Inter`, `Segoe UI Variable`, sans-serif.
 * **Keycap / Shortcut Font:** `JetBrains Mono`, `Cascadia Code`, monospace.
+* **Windows-Native Icons:** Use **Segoe Fluent Icons** (Windows 11) with **Segoe MDL2 Assets** fallback (Windows 10) for all HUD and WPF glyphs (mic, screen capture, move/collapse, overflow `⋮`, expand, copy, thumbs-up/down, and history arrows), plus Windows `.ico` application icons.
 * **Corner Radii:** `14px` on Top Toolbar and Transcript Strip; `18px` on outer Answer Pane (`14px` on inner response card); `8px` on action buttons; `9999px` on segmented transcript pills.
 * **OS-Aware Shortcuts on Windows:** Always render Windows keycaps (`Ctrl+↵`, `Ctrl+Shift+↵`, `Ctrl+Shift+⌫`, `Ctrl+⌫`, `Ctrl+←` / `Ctrl+→`) when running on Windows rather than macOS `⌘` glyphs.
 
