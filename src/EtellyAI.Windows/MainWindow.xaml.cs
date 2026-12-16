@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using EtellyAI.Core.Models;
 using EtellyAI.Windows.Services;
 using Microsoft.Web.WebView2.Core;
@@ -16,12 +17,25 @@ public partial class MainWindow : Window
     private readonly ScreenCaptureService _screenCapture = new();
     private readonly ScoringClient _scoringClient = new();
     private readonly GlobalHotkeyService _hotkeyService = new();
+    private readonly WasapiMicCapture _micCapture = new();
+    private SttWebSocketClient? _sttClient;
 
     private PromptProfile _activeProfile = PromptProfile.Defaults[0];
     private string _currentTranscript = "How do you handle state in a distributed system?";
     private byte[]? _pendingScreenshotPng;
     private bool _isClickThrough;
     private bool _isCursorLocked;
+    private DateTime _lockStartedUtc;
+    private readonly DispatcherTimer _lockTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+
+    private string _apiUrl = string.Empty;
+    private string _openRouterKey = string.Empty;
+    private string _deepgramKey = string.Empty;
+
+    private static readonly string SettingsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "EtellyAI",
+        "settings.json");
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -29,8 +43,33 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _cvService = new CvContextService(_localStore);
+        _lockTimer.Tick += OnLockTimerTick;
         Loaded += OnLoaded;
         Closed += OnClosed;
+    }
+
+    /// <summary>
+    /// While focus mode is on: keep the clip rectangle glued to the HUD (it follows drags and survives
+    /// Windows silently resetting ClipCursor), and auto-release if the HUD is no longer the foreground
+    /// window so the user is never trapped inside an inactive window.
+    /// </summary>
+    private void OnLockTimerTick(object? sender, EventArgs e)
+    {
+        if (!_isCursorLocked)
+        {
+            _lockTimer.Stop();
+            return;
+        }
+
+        var hWnd = new WindowInteropHelper(this).Handle;
+        var graceOver = (DateTime.UtcNow - _lockStartedUtc).TotalMilliseconds > 1200;
+        if (graceOver && Win32Interop.GetForegroundWindow() != hWnd)
+        {
+            ReleaseCursorLock();
+            return;
+        }
+
+        Win32Interop.ClipCursorToWindow(hWnd);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -89,13 +128,20 @@ public partial class MainWindow : Window
 
     private async Task PushInitialStateAsync()
     {
+        LoadSettings();
         var cv = await _cvService.GetSavedProfileAsync();
         PostToHud("INIT_STATE", new
         {
             profiles = PromptProfile.Defaults,
             activeProfileId = _activeProfile.Id,
             cvFileName = cv?.FileName,
-            clickThrough = _isClickThrough
+            clickThrough = _isClickThrough,
+            settings = new
+            {
+                apiUrl = _apiUrl,
+                openRouterKey = _openRouterKey,
+                deepgramKey = _deepgramKey
+            }
         });
     }
 
@@ -140,11 +186,13 @@ public partial class MainWindow : Window
         BringToFocus();
         await Task.Delay(80);
         var hWnd = new WindowInteropHelper(this).Handle;
-        Win32Interop.ForceForegroundWindow(hWnd);
+        var focused = Win32Interop.ForceForegroundWindow(hWnd);
         HudWebView.Focus();
         Win32Interop.LockCursorToWindow(hWnd);
         _isCursorLocked = true;
-        PostToHud("CURSOR_LOCK_CHANGED", new { locked = true });
+        _lockStartedUtc = DateTime.UtcNow;
+        _lockTimer.Start();
+        PostToHud("CURSOR_LOCK_CHANGED", new { locked = true, focused });
     }
 
     private void BringToFocus()
@@ -172,6 +220,7 @@ public partial class MainWindow : Window
     {
         if (!_isCursorLocked) return;
         _isCursorLocked = false;
+        _lockTimer.Stop();
         Win32Interop.ReleaseCursorLock();
         PostToHud("CURSOR_LOCK_CHANGED", new { locked = false });
     }
@@ -240,6 +289,22 @@ public partial class MainWindow : Window
 
                 case "TOGGLE_CLICK_THROUGH":
                     ToggleClickThrough();
+                    break;
+
+                case "SAVE_SETTINGS":
+                    _apiUrl = payload.TryGetProperty("apiUrl", out var urlProp) ? urlProp.GetString() ?? string.Empty : string.Empty;
+                    _openRouterKey = payload.TryGetProperty("openRouterKey", out var orProp) ? orProp.GetString() ?? string.Empty : string.Empty;
+                    _deepgramKey = payload.TryGetProperty("deepgramKey", out var dgProp) ? dgProp.GetString() ?? string.Empty : string.Empty;
+                    SaveSettings();
+                    _scoringClient.OpenRouterApiKey = _openRouterKey;
+                    break;
+
+                case "TOGGLE_MIC":
+                    var micEnabled = payload.TryGetProperty("enabled", out var micProp) && micProp.GetBoolean();
+                    if (micEnabled)
+                        await StartLiveSttAsync();
+                    else
+                        await StopLiveSttAsync();
                     break;
 
                 case "RELEASE_CURSOR_LOCK":
@@ -321,10 +386,78 @@ public partial class MainWindow : Window
         HudWebView.CoreWebView2.PostWebMessageAsJson(json);
     }
 
-    private void OnClosed(object? sender, EventArgs e)
+    private void LoadSettings()
+    {
+        if (!File.Exists(SettingsPath)) return;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(SettingsPath));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("apiUrl", out var u)) _apiUrl = u.GetString() ?? string.Empty;
+            if (root.TryGetProperty("openRouterKey", out var o)) _openRouterKey = o.GetString() ?? string.Empty;
+            if (root.TryGetProperty("deepgramKey", out var d)) _deepgramKey = d.GetString() ?? string.Empty;
+            _scoringClient.OpenRouterApiKey = _openRouterKey;
+        }
+        catch { }
+    }
+
+    private void SaveSettings()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        var json = JsonSerializer.Serialize(new
+        {
+            apiUrl = _apiUrl,
+            openRouterKey = _openRouterKey,
+            deepgramKey = _deepgramKey
+        }, JsonOptions);
+        File.WriteAllText(SettingsPath, json);
+    }
+
+    private async Task StartLiveSttAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_deepgramKey)) return;
+        await StopLiveSttAsync();
+
+        var uri = new Uri("wss://api.deepgram.com/v1/listen?encoding=linear16&sample_rate=16000&channels=1&interim_results=true");
+        _sttClient = new SttWebSocketClient(uri, _deepgramKey);
+        _sttClient.OnFinal += evt =>
+        {
+            Dispatcher.Invoke(() =>
+            {
+                _currentTranscript = string.IsNullOrWhiteSpace(_currentTranscript)
+                    ? evt.Text
+                    : $"{_currentTranscript} {evt.Text}";
+                PostToHud("TRANSCRIPT_CHUNK", new { text = evt.Text });
+            });
+        };
+
+        _micCapture.OnChunk += OnMicChunk;
+        await _sttClient.StartAsync();
+        await _micCapture.StartAsync();
+    }
+
+    private async Task StopLiveSttAsync()
+    {
+        _micCapture.OnChunk -= OnMicChunk;
+        await _micCapture.StopAsync();
+        if (_sttClient is not null)
+        {
+            await _sttClient.DisposeAsync();
+            _sttClient = null;
+        }
+    }
+
+    private void OnMicChunk(EtellyAI.Core.Interfaces.AudioChunk chunk)
+    {
+        if (_sttClient is not null)
+            _ = _sttClient.SendAsync(chunk);
+    }
+
+    private async void OnClosed(object? sender, EventArgs e)
     {
         ReleaseCursorLock();
         _hotkeyService.Dispose();
+        await StopLiveSttAsync();
         Application.Current.Shutdown();
     }
 }

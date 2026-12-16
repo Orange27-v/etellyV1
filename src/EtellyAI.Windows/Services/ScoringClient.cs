@@ -1,3 +1,7 @@
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using EtellyAI.Core.Api;
 using EtellyAI.Core.Interfaces;
 using EtellyAI.Core.Models;
@@ -6,6 +10,15 @@ namespace EtellyAI.Windows.Services;
 
 public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringClient
 {
+    private static readonly HttpClient OpenRouterHttp = new()
+    {
+        BaseAddress = new Uri("https://openrouter.ai/api/v1/"),
+        Timeout = TimeSpan.FromSeconds(30)
+    };
+
+    public string? OpenRouterApiKey { get; set; }
+    public string OpenRouterModel { get; set; } = "openai/gpt-4o-mini";
+
     public async Task<TeleprompterResponse> GenerateAnswerAsync(
         string question,
         PromptProfile profile,
@@ -22,7 +35,31 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             }
             catch
             {
-                // Fall back to local structured response when backend is offline/unconfigured.
+                // Fall back to direct OpenRouter or local structured response.
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(OpenRouterApiKey))
+        {
+            try
+            {
+                var live = await CallOpenRouterAsync(question, profile, cvProfile, screenshotPng, ct);
+                if (live is not null) return live;
+            }
+            catch (Exception ex)
+            {
+                return new TeleprompterResponse(
+                    Id: Guid.NewGuid().ToString("N"),
+                    Question: string.IsNullOrWhiteSpace(question) ? "OpenRouter Request" : question.Trim(),
+                    LeadThesis: $"OpenRouter error: {ex.Message}",
+                    Bullets:
+                    [
+                        new("Check Key", "Verify your OpenRouter API key in Settings (gear icon)."),
+                        new("Model", OpenRouterModel),
+                        new("Fallback", "Check internet connection and retry.")
+                    ],
+                    ClosingCue: "Update your key in Settings and press Ctrl+Enter to retry.",
+                    Timestamp: DateTime.Now.ToString("HH:mm"));
             }
         }
 
@@ -36,7 +73,7 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
 
         var cvNote = hasCv
             ? $"Grounded in {cvProfile!.FileName} ({cvProfile.ToPromptContext(120).ReplaceLineEndings(" ")}...)."
-            : "Upload your CV in the overflow menu (⋮) to personalize answers with your projects.";
+            : "Upload your CV at the top bar to personalize answers with your projects.";
 
         var shotNote = hasShot
             ? $"Attached screenshot ({screenshotPng!.Length / 1024} KB PNG) to AI vision input."
@@ -46,16 +83,128 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             Id: Guid.NewGuid().ToString("N"),
             Question: displayQuestion,
             LeadThesis: hasShot
-                ? $"[{profile.Name}] Screenshot captured and submitted to the AI vision input for analysis."
+                ? $"[{profile.Name}] Screenshot captured and ready for AI vision analysis."
                 : "Push state to the edges and keep core logic predictable, observable, and idempotent.",
             Bullets:
             [
                 new("Active Profile", profile.Description),
                 new("CV Context", cvNote),
-                new("Input Source", shotNote)
+                new("AI Key", "Add your OpenRouter key in Settings (gear icon) for live AI answers.")
             ],
-            ClosingCue: "Connect EtellyAI.Api in appsettings to stream live OpenRouter / DeepSeek responses.",
+            ClosingCue: shotNote,
             Timestamp: now);
+    }
+
+    private async Task<TeleprompterResponse?> CallOpenRouterAsync(
+        string question,
+        PromptProfile profile,
+        CvProfile? cvProfile,
+        byte[]? screenshotPng,
+        CancellationToken ct)
+    {
+        var cvBlock = cvProfile is not null && !string.IsNullOrWhiteSpace(cvProfile.RawText)
+            ? $"\n\nCandidate CV ({cvProfile.FileName}):\n{cvProfile.ToPromptContext(3500)}"
+            : string.Empty;
+
+        var systemPrompt =
+            $"{profile.SystemPrompt}{cvBlock}\n\n" +
+            "Respond ONLY as valid JSON with this exact schema: " +
+            "{\"leadThesis\":\"...\",\"bullets\":[{\"label\":\"...\",\"detail\":\"...\"}],\"closingCue\":\"...\"}. " +
+            "Keep leadThesis to 1 crisp sentence, bullets to exactly 3 concise items, and closingCue to 1 brief tactical line.";
+
+        var userText = string.IsNullOrWhiteSpace(question)
+            ? (screenshotPng is { Length: > 0 } ? "Analyze the attached screenshot and provide the best answer." : "Provide a concise interview tip.")
+            : question.Trim();
+
+        object userContent = screenshotPng is { Length: > 0 }
+            ? new object[]
+            {
+                new { type = "text", text = userText },
+                new { type = "image_url", image_url = new { url = $"data:image/png;base64,{Convert.ToBase64String(screenshotPng)}" } }
+            }
+            : userText;
+
+        var payload = new
+        {
+            model = OpenRouterModel,
+            temperature = 0.3,
+            messages = new object[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userContent }
+            }
+        };
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", OpenRouterApiKey);
+        req.Headers.TryAddWithoutValidation("HTTP-Referer", "https://etelly.ai");
+        req.Headers.TryAddWithoutValidation("X-Title", "EtellyAI Windows");
+        req.Content = JsonContent.Create(payload);
+
+        using var res = await OpenRouterHttp.SendAsync(req, ct);
+        res.EnsureSuccessStatusCode();
+
+        using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        var content = doc.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("content")
+            .GetString() ?? string.Empty;
+
+        return ParseTeleprompterJson(userText, content);
+    }
+
+    private static TeleprompterResponse ParseTeleprompterJson(string question, string raw)
+    {
+        var cleaned = raw.Trim();
+        if (cleaned.StartsWith("```"))
+        {
+            var firstNewline = cleaned.IndexOf('\n');
+            if (firstNewline >= 0) cleaned = cleaned[(firstNewline + 1)..];
+            if (cleaned.EndsWith("```")) cleaned = cleaned[..^3];
+            cleaned = cleaned.Trim();
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(cleaned);
+            var root = doc.RootElement;
+            var thesis = root.TryGetProperty("leadThesis", out var t) ? t.GetString() ?? "" : "";
+            var cue = root.TryGetProperty("closingCue", out var c) ? c.GetString() ?? "" : "";
+            var bullets = new List<BulletAnchor>();
+            if (root.TryGetProperty("bullets", out var bArr) && bArr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in bArr.EnumerateArray())
+                {
+                    var label = item.TryGetProperty("label", out var l) ? l.GetString() ?? "Point" : "Point";
+                    var detail = item.TryGetProperty("detail", out var d) ? d.GetString() ?? "" : "";
+                    bullets.Add(new BulletAnchor(label, detail));
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(thesis))
+            {
+                return new TeleprompterResponse(
+                    Id: Guid.NewGuid().ToString("N"),
+                    Question: question,
+                    LeadThesis: thesis,
+                    Bullets: bullets,
+                    ClosingCue: cue,
+                    Timestamp: DateTime.Now.ToString("HH:mm"));
+            }
+        }
+        catch
+        {
+            // Fall through to plain-text formatting if model didn't emit strict JSON.
+        }
+
+        return new TeleprompterResponse(
+            Id: Guid.NewGuid().ToString("N"),
+            Question: question,
+            LeadThesis: cleaned,
+            Bullets: [],
+            ClosingCue: string.Empty,
+            Timestamp: DateTime.Now.ToString("HH:mm"));
     }
 
     public Task<AnswerScore> ScoreAsync(

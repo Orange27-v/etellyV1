@@ -43,6 +43,13 @@
     btnCollapse: document.getElementById("btn-collapse"),
     btnMenu: document.getElementById("btn-menu"),
     overflowMenu: document.getElementById("overflow-menu"),
+    btnSettings: document.getElementById("btn-settings"),
+    settingsMenu: document.getElementById("settings-menu"),
+    settingApiUrl: document.getElementById("setting-api-url"),
+    settingOpenRouterKey: document.getElementById("setting-openrouter-key"),
+    settingDeepgramKey: document.getElementById("setting-deepgram-key"),
+    btnSaveSettings: document.getElementById("btn-save-settings"),
+    settingsSavedMsg: document.getElementById("settings-saved-msg"),
     btnEnd: document.getElementById("btn-end"),
     btnClearTranscript: document.getElementById("btn-clear-transcript"),
     btnExpandTranscript: document.getElementById("btn-expand-transcript"),
@@ -160,6 +167,7 @@
   el.btnToggleMic.onclick = () => {
     const off = el.dotMic.classList.toggle("off");
     el.btnToggleMic.classList.toggle("muted", off);
+    postToHost("TOGGLE_MIC", { enabled: !off });
   };
 
   let dragging = false;
@@ -191,7 +199,23 @@
     el.tier2.classList.toggle("hidden", state.collapsed);
     el.tier3.classList.toggle("hidden", state.collapsed);
   };
-  el.btnMenu.onclick = () => el.overflowMenu.classList.toggle("hidden");
+  el.btnMenu.onclick = () => {
+    el.settingsMenu.classList.add("hidden");
+    el.overflowMenu.classList.toggle("hidden");
+  };
+  el.btnSettings.onclick = () => {
+    el.overflowMenu.classList.add("hidden");
+    el.settingsMenu.classList.toggle("hidden");
+  };
+  el.btnSaveSettings.onclick = () => {
+    postToHost("SAVE_SETTINGS", {
+      apiUrl: el.settingApiUrl.value.trim(),
+      openRouterKey: el.settingOpenRouterKey.value.trim(),
+      deepgramKey: el.settingDeepgramKey.value.trim()
+    });
+    el.settingsSavedMsg.classList.remove("hidden");
+    setTimeout(() => el.settingsSavedMsg.classList.add("hidden"), 1500);
+  };
   el.btnEnd.onclick = () => postToHost("END_SESSION");
 
   el.btnClearTranscript.onclick = () => {
@@ -258,8 +282,9 @@
     const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 
     if (e.key === "Escape") {
-      if (!el.overflowMenu.classList.contains("hidden")) {
+      if (!el.overflowMenu.classList.contains("hidden") || !el.settingsMenu.classList.contains("hidden")) {
         el.overflowMenu.classList.add("hidden");
+        el.settingsMenu.classList.add("hidden");
       } else {
         postToHost("RELEASE_CURSOR_LOCK");
       }
@@ -289,6 +314,11 @@
         !el.btnMenu.contains(e.target)) {
       el.overflowMenu.classList.add("hidden");
     }
+    if (!el.settingsMenu.classList.contains("hidden") &&
+        !el.settingsMenu.contains(e.target) &&
+        !el.btnSettings.contains(e.target)) {
+      el.settingsMenu.classList.add("hidden");
+    }
   });
 
   // WebView2 host listener
@@ -303,6 +333,11 @@
         state.activeProfileId = data.activeProfileId || state.activeProfileId;
         renderProfiles();
         updateCvDisplay(data.cvFileName);
+        if (data.settings) {
+          el.settingApiUrl.value = data.settings.apiUrl || "";
+          el.settingOpenRouterKey.value = data.settings.openRouterKey || "";
+          el.settingDeepgramKey.value = data.settings.deepgramKey || "";
+        }
         break;
       case "TRANSCRIPT_CHUNK":
         state.transcriptChunks = [...state.transcriptChunks.slice(-4), data.text];
@@ -348,9 +383,19 @@
         el.root.classList.add("click-through-flash");
         setTimeout(() => el.root.classList.remove("click-through-flash"), 800);
         break;
-      case "CURSOR_LOCK_CHANGED":
+      case "CURSOR_LOCK_CHANGED": {
         el.root.classList.toggle("cursor-locked", !!data.locked);
+        const toast = document.getElementById("focus-toast");
+        if (toast) {
+          toast.textContent = data.locked
+            ? "Focus mode ON \u2014 cursor locked in Etelly. Press Ctrl+Alt+E or Esc to exit."
+            : "Focus mode OFF \u2014 cursor released.";
+          toast.classList.remove("hidden");
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => toast.classList.add("hidden"), data.locked ? 3500 : 1800);
+        }
         break;
+      }
     }
   });
 

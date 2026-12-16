@@ -137,33 +137,76 @@ internal static class Win32Interop
     [DllImport("kernel32.dll")]
     public static extern uint GetCurrentThreadId();
 
-    public static void ForceForegroundWindow(IntPtr hWnd)
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("user32.dll")]
+    public static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+    private const byte VK_MENU = 0x12;
+    private const uint KEYEVENTF_KEYUP = 0x0002;
+
+    /// <summary>
+    /// Reliably brings a window to the foreground even when another app (browser, elevated window)
+    /// owns the foreground and the OS foreground-lock would otherwise only flash the taskbar.
+    /// </summary>
+    public static bool ForceForegroundWindow(IntPtr hWnd)
     {
         ShowWindow(hWnd, SW_SHOW);
-        var fg = GetForegroundWindow();
-        if (fg == hWnd) return;
+        if (GetForegroundWindow() == hWnd) return true;
 
+        var fg = GetForegroundWindow();
         var fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out _) : 0;
         var currentThread = GetCurrentThreadId();
 
-        if (fgThread != 0 && fgThread != currentThread)
-        {
-            AttachThreadInput(currentThread, fgThread, true);
-            SetForegroundWindow(hWnd);
-            AttachThreadInput(currentThread, fgThread, false);
-        }
-        else
-        {
-            SetForegroundWindow(hWnd);
-        }
+        // 1) Attach to the foreground thread's input queue, then request foreground.
+        var attached = fgThread != 0 && fgThread != currentThread && AttachThreadInput(currentThread, fgThread, true);
+        BringWindowToTop(hWnd);
+        SetForegroundWindow(hWnd);
+        if (attached) AttachThreadInput(currentThread, fgThread, false);
+        if (GetForegroundWindow() == hWnd) return true;
+
+        // 2) Synthetic ALT tap releases the foreground lock (classic Windows workaround).
+        keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
+        keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        SetForegroundWindow(hWnd);
+        if (GetForegroundWindow() == hWnd) return true;
+
+        // 3) Last resort.
+        SwitchToThisWindow(hWnd, true);
+        return GetForegroundWindow() == hWnd;
+    }
+
+    /// <summary>Clips the cursor to the window's CURRENT rectangle (call repeatedly so it follows the window).</summary>
+    public static void ClipCursorToWindow(IntPtr hWnd)
+    {
+        if (!GetWindowRect(hWnd, out var rect)) return;
+        ClipCursor(ref rect);
     }
 
     public static void LockCursorToWindow(IntPtr hWnd)
     {
         if (!GetWindowRect(hWnd, out var rect)) return;
-        var centerX = (rect.Left + rect.Right) / 2;
-        var centerY = (rect.Top + rect.Bottom) / 2;
-        SetCursorPos(centerX, centerY);
+
+        // Only recentre the pointer if it is currently outside the HUD.
+        if (!GetCursorPos(out var pt) || pt.X < rect.Left || pt.X >= rect.Right || pt.Y < rect.Top || pt.Y >= rect.Bottom)
+        {
+            SetCursorPos((rect.Left + rect.Right) / 2, (rect.Top + rect.Bottom) / 2);
+        }
+
         ClipCursor(ref rect);
     }
 
