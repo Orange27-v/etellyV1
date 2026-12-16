@@ -316,8 +316,12 @@ public partial class MainWindow : Window
                         Opacity = Math.Clamp(opProp.GetDouble(), 0.35, 1.0);
                     break;
 
+                case "START_SESSION":
+                    await StartLiveSttAsync();
+                    break;
+
                 case "END_SESSION":
-                    Close();
+                    await StopLiveSttAsync();
                     break;
             }
         }

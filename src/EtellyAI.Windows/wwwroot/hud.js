@@ -4,7 +4,8 @@
   };
 
   const state = {
-    collapsed: false,
+    sessionActive: false,
+    collapsed: true,
     chatOpen: false,
     transcriptChunks: ["How do you", "handle state in", "a distributed system?"],
     history: [
@@ -152,9 +153,16 @@
   }
 
   // Host actions
-  el.btnAnswer.onclick = () => postToHost("TRIGGER_ANSWER", { question: state.transcriptChunks.join(" ") });
-  el.btnScreenshot.onclick = () => postToHost("TRIGGER_SCREENSHOT");
+  el.btnAnswer.onclick = () => {
+    if (!state.sessionActive) setSessionActive(true);
+    postToHost("TRIGGER_ANSWER", { question: state.transcriptChunks.join(" ") });
+  };
+  el.btnScreenshot.onclick = () => {
+    if (!state.sessionActive) setSessionActive(true);
+    postToHost("TRIGGER_SCREENSHOT");
+  };
   el.btnChat.onclick = () => {
+    if (!state.sessionActive) setSessionActive(true);
     state.chatOpen = !state.chatOpen;
     el.btnChat.classList.toggle("active", state.chatOpen);
     el.chatForm.classList.toggle("hidden", !state.chatOpen);
@@ -195,6 +203,7 @@
   });
 
   el.btnCollapse.onclick = () => {
+    if (!state.sessionActive) return;
     state.collapsed = !state.collapsed;
     el.tier2.classList.toggle("hidden", state.collapsed);
     el.tier3.classList.toggle("hidden", state.collapsed);
@@ -216,7 +225,25 @@
     el.settingsSavedMsg.classList.remove("hidden");
     setTimeout(() => el.settingsSavedMsg.classList.add("hidden"), 1500);
   };
-  el.btnEnd.onclick = () => postToHost("END_SESSION");
+  function setSessionActive(active) {
+    state.sessionActive = active;
+    state.collapsed = !active;
+    el.tier2.classList.toggle("hidden", !active);
+    el.tier3.classList.toggle("hidden", !active);
+    el.btnEnd.textContent = active ? "End" : "Start";
+    el.btnEnd.title = active ? "End Session (Close Panes)" : "Start Session";
+    el.btnEnd.classList.toggle("is-start", !active);
+    el.dotScreen.classList.toggle("off", !active);
+    el.dotMic.classList.toggle("off", !active);
+    el.btnToggleScreen.classList.toggle("muted", !active);
+    el.btnToggleMic.classList.toggle("muted", !active);
+  }
+
+  el.btnEnd.onclick = () => {
+    const next = !state.sessionActive;
+    setSessionActive(next);
+    postToHost(next ? "START_SESSION" : "END_SESSION");
+  };
 
   el.btnClearTranscript.onclick = () => {
     state.transcriptChunks = [];
@@ -349,6 +376,7 @@
         break;
       case "NEW_ANSWER":
         if (data.turn) {
+          if (!state.sessionActive) setSessionActive(true);
           state.history.push(data.turn);
           state.activeIndex = state.history.length - 1;
           renderAnswer();
@@ -367,6 +395,7 @@
         renderAnswer();
         break;
       case "SCREENSHOT_CAPTURED":
+        if (!state.sessionActive) setSessionActive(true);
         el.screenshotThumb.src = data.previewDataUrl;
         el.screenshotMeta.textContent = `Screenshot (${data.sizeKb} KB) submitted to AI input`;
         el.screenshotBar.classList.remove("hidden");
@@ -399,6 +428,7 @@
     }
   });
 
+  setSessionActive(false);
   renderTranscript();
   renderAnswer();
 })();

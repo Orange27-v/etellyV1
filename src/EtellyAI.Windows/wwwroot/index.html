@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtellyAI HUD</title>
-  <link rel="stylesheet" href="hud.css?v=16" />
+  <link rel="stylesheet" href="hud.css?v=18" />
 </head>
 <body>
   <div id="focus-toast" class="focus-toast hidden" role="status"></div>
@@ -162,12 +162,12 @@
             </div>
           </div>
         </div>
-        <button id="btn-end" class="end-btn" title="End Session">End</button>
+        <button id="btn-end" class="end-btn is-start" title="Start Session">Start</button>
       </div>
     </header>
 
     <!-- TIER 2: Live Transcription Strip -->
-    <section id="tier-2" class="hud-surface tier-2">
+    <section id="tier-2" class="hud-surface tier-2 hidden">
       <div class="voice-orb" title="Voice Activity">
         <span class="voice-ring r1"></span>
         <span class="voice-ring r2"></span>
@@ -193,7 +193,7 @@
     </section>
 
     <!-- TIER 3: Main Answer Display Pane -->
-    <main id="tier-3" class="hud-surface tier-3">
+    <main id="tier-3" class="hud-surface tier-3 hidden">
       <div class="pane-header">
         <div class="history-nav">
           <button id="btn-prev" class="nav-btn" title="Previous Answer (Ctrl+Left)">
@@ -297,6 +297,6 @@
     </main>
   </div>
 
-  <script src="hud.js?v=17"></script>
+  <script src="hud.js?v=19"></script>
 </body>
 </html>

@@ -12,6 +12,8 @@
   --accent-danger-hover: #dc2626;
   --accent-live-red: #ff3b30;
   --accent-live-green: #34c759;
+  --accent-start: #22c55e;
+  --accent-start-hover: #16a34a;
   --shadow-hud: none;
 }
 
@@ -216,7 +218,8 @@ html, body {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: var(--accent-live-red);
+  background: var(--accent-live-green);
+  box-shadow: 0 0 6px rgba(52, 199, 89, 0.85);
 }
 
 .live-dot.pulse {
@@ -308,6 +311,8 @@ html, body {
   cursor: pointer;
 }
 .end-btn:hover { background: var(--accent-danger-hover); }
+.end-btn.is-start { background: var(--accent-start); }
+.end-btn.is-start:hover { background: var(--accent-start-hover); }
 
 /* Overflow Menu */
 .menu-wrapper { position: relative; }
