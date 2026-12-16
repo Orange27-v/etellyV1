@@ -86,7 +86,20 @@
     btnTopClearCv: document.getElementById("btn-top-clear-cv"),
     opacitySlider: document.getElementById("opacity-slider"),
     btnClickThrough: document.getElementById("btn-clickthrough"),
-    clickThroughBadge: document.getElementById("clickthrough-badge")
+    clickThroughBadge: document.getElementById("clickthrough-badge"),
+    btnHoverThrough: document.getElementById("btn-hover-through"),
+    hoverThroughBadge: document.getElementById("hoverthrough-badge"),
+    btnExitApp: document.getElementById("btn-exit-app"),
+    btnShortcuts: document.getElementById("btn-shortcuts"),
+    shortcutsPanel: document.getElementById("shortcuts-panel"),
+    btnCloseShortcuts: document.getElementById("btn-close-shortcuts"),
+    btnRemote: document.getElementById("btn-remote"),
+    remotePanel: document.getElementById("remote-panel"),
+    btnCloseRemote: document.getElementById("btn-close-remote"),
+    btnRegenQr: document.getElementById("btn-regen-qr"),
+    remoteQrImg: document.getElementById("remote-qr-img"),
+    remoteUrl: document.getElementById("remote-url"),
+    remoteConnStatus: document.getElementById("remote-conn-status")
   };
 
   function updateCvDisplay(fileName) {
@@ -210,12 +223,31 @@
   };
   el.btnMenu.onclick = () => {
     el.settingsMenu.classList.add("hidden");
+    el.shortcutsPanel.classList.add("hidden");
+    el.remotePanel.classList.add("hidden");
     el.overflowMenu.classList.toggle("hidden");
   };
   el.btnSettings.onclick = () => {
     el.overflowMenu.classList.add("hidden");
+    el.shortcutsPanel.classList.add("hidden");
+    el.remotePanel.classList.add("hidden");
     el.settingsMenu.classList.toggle("hidden");
   };
+  el.btnShortcuts.onclick = () => {
+    el.overflowMenu.classList.add("hidden");
+    el.settingsMenu.classList.add("hidden");
+    el.remotePanel.classList.add("hidden");
+    el.shortcutsPanel.classList.toggle("hidden");
+  };
+  el.btnCloseShortcuts.onclick = () => el.shortcutsPanel.classList.add("hidden");
+  el.btnRemote.onclick = () => {
+    el.overflowMenu.classList.add("hidden");
+    el.settingsMenu.classList.add("hidden");
+    el.shortcutsPanel.classList.add("hidden");
+    el.remotePanel.classList.toggle("hidden");
+  };
+  el.btnCloseRemote.onclick = () => el.remotePanel.classList.add("hidden");
+  el.btnRegenQr.onclick = () => postToHost("REGENERATE_REMOTE_QR");
   el.btnSaveSettings.onclick = () => {
     postToHost("SAVE_SETTINGS", {
       apiUrl: el.settingApiUrl.value.trim(),
@@ -303,15 +335,22 @@
   el.btnTopClearCv.onclick = () => postToHost("CLEAR_CV");
   el.opacitySlider.oninput = (e) => postToHost("SET_OPACITY", { opacity: Number(e.target.value) / 100 });
   el.btnClickThrough.onclick = () => postToHost("TOGGLE_CLICK_THROUGH");
+  el.btnHoverThrough.onclick = () => postToHost("TOGGLE_CLICK_THROUGH");
+  el.btnExitApp.onclick = () => postToHost("EXIT_APP");
 
   document.addEventListener("keydown", (e) => {
     const tag = document.activeElement?.tagName;
     const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 
     if (e.key === "Escape") {
-      if (!el.overflowMenu.classList.contains("hidden") || !el.settingsMenu.classList.contains("hidden")) {
+      if (!el.overflowMenu.classList.contains("hidden") ||
+          !el.settingsMenu.classList.contains("hidden") ||
+          !el.shortcutsPanel.classList.contains("hidden") ||
+          !el.remotePanel.classList.contains("hidden")) {
         el.overflowMenu.classList.add("hidden");
         el.settingsMenu.classList.add("hidden");
+        el.shortcutsPanel.classList.add("hidden");
+        el.remotePanel.classList.add("hidden");
       } else {
         postToHost("RELEASE_CURSOR_LOCK");
       }
@@ -365,6 +404,30 @@
           el.settingOpenRouterKey.value = data.settings.openRouterKey || "";
           el.settingDeepgramKey.value = data.settings.deepgramKey || "";
         }
+        if (data.remote) {
+          el.remoteUrl.textContent = data.remote.url || "";
+          if (data.remote.qrDataUrl) el.remoteQrImg.src = data.remote.qrDataUrl;
+        }
+        break;
+      case "REMOTE_UPDATED":
+        if (data.url) el.remoteUrl.textContent = data.url;
+        if (data.qrDataUrl) el.remoteQrImg.src = data.qrDataUrl;
+        if (el.remoteConnStatus) {
+          el.remoteConnStatus.textContent = "Waiting";
+          el.remoteConnStatus.classList.remove("connected");
+        }
+        break;
+      case "REMOTE_CONNECTED":
+        if (el.remoteConnStatus) {
+          el.remoteConnStatus.textContent = "Phone Connected";
+          el.remoteConnStatus.classList.add("connected");
+        }
+        break;
+      case "SESSION_SYNC":
+        setSessionActive(!!data.active);
+        break;
+      case "SCROLL_ANSWER":
+        el.responseCard?.scrollBy({ top: data.delta || 0, behavior: "smooth" });
         break;
       case "TRANSCRIPT_CHUNK":
         state.transcriptChunks = [...state.transcriptChunks.slice(-4), data.text];
@@ -409,6 +472,7 @@
         break;
       case "CLICK_THROUGH_CHANGED":
         el.clickThroughBadge.textContent = data.enabled ? "ON" : "OFF";
+        if (el.hoverThroughBadge) el.hoverThroughBadge.textContent = data.enabled ? "ON" : "OFF";
         el.root.classList.add("click-through-flash");
         setTimeout(() => el.root.classList.remove("click-through-flash"), 800);
         break;

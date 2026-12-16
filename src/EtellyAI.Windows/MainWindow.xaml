@@ -15,7 +15,7 @@
         ShowInTaskbar="False"
         ResizeMode="NoResize">
     <Grid Background="Transparent">
-        <wv2:WebView2 x:Name="HudWebView"
-                      DefaultBackgroundColor="Transparent" />
+        <wv2:WebView2CompositionControl x:Name="HudWebView"
+                                        DefaultBackgroundColor="Transparent" />
     </Grid>
 </Window>

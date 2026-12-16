@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtellyAI HUD</title>
-  <link rel="stylesheet" href="hud.css?v=18" />
+  <link rel="stylesheet" href="hud.css?v=24" />
 </head>
 <body>
   <div id="focus-toast" class="focus-toast hidden" role="status"></div>
@@ -46,6 +46,19 @@
           <span>Upload CV</span>
         </button>
         <button id="btn-top-clear-cv" class="mini-btn subtle hidden" title="Remove uploaded CV">Clear</button>
+        <button id="btn-shortcuts" class="pill-btn compact" title="View All Shortcut Keys">
+          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
+          </svg>
+          <span>Shortcuts</span>
+        </button>
+        <button id="btn-remote" class="pill-btn compact" title="Pair Phone Remote via QR Code">
+          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+            <line x1="12" y1="18" x2="12.01" y2="18" />
+          </svg>
+          <span>Phone</span>
+        </button>
       </div>
     </section>
 
@@ -112,18 +125,6 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
-          <div id="settings-menu" class="overflow-menu settings-menu hidden">
-            <div class="menu-section">
-              <div class="menu-label">API &amp; Keys</div>
-              <input id="setting-api-url" class="settings-input" type="text" placeholder="Backend URL (e.g. http://localhost:5000)" />
-              <input id="setting-openrouter-key" class="settings-input" type="password" placeholder="OpenRouter API Key (optional)" />
-              <input id="setting-deepgram-key" class="settings-input" type="password" placeholder="Deepgram API Key (optional)" />
-              <div class="settings-actions">
-                <span id="settings-saved-msg" class="settings-saved hidden">Saved</span>
-                <button id="btn-save-settings" class="mini-btn">Save</button>
-              </div>
-            </div>
-          </div>
         </div>
         <div class="menu-wrapper">
           <button id="btn-menu" class="icon-btn" title="Prompt Profiles, CV & Settings">
@@ -165,6 +166,99 @@
         <button id="btn-end" class="end-btn is-start" title="Start Session">Start</button>
       </div>
     </header>
+
+    <!-- FULL-WIDTH SETTINGS PANEL -->
+    <section id="settings-menu" class="hud-surface settings-panel hidden">
+      <div class="settings-header">
+        <span class="menu-label">Settings &amp; Controls</span>
+        <span id="settings-saved-msg" class="settings-saved hidden">Saved</span>
+      </div>
+
+      <div class="settings-grid">
+        <input id="setting-api-url" class="settings-input" type="text" placeholder="Backend URL (e.g. http://localhost:5000)" />
+        <input id="setting-openrouter-key" class="settings-input" type="password" placeholder="OpenRouter API Key (optional)" />
+        <input id="setting-deepgram-key" class="settings-input" type="password" placeholder="Deepgram API Key (optional)" />
+      </div>
+
+      <div class="settings-footer">
+        <div class="settings-toggles">
+          <button id="btn-hover-through" class="menu-toggle compact-toggle">
+            <span>Hover Through (Ctrl+Alt+T)</span>
+            <span id="hoverthrough-badge" class="badge">OFF</span>
+          </button>
+          <button id="btn-save-settings" class="pill-btn compact">Save Keys</button>
+        </div>
+        <button id="btn-exit-app" class="end-btn" title="Close the Application">Exit</button>
+      </div>
+    </section>
+
+    <!-- FULL-WIDTH SHORTCUTS PANEL -->
+    <section id="shortcuts-panel" class="hud-surface settings-panel hidden">
+      <div class="settings-header">
+        <span class="menu-label">All Keyboard Shortcuts</span>
+        <button id="btn-close-shortcuts" class="mini-btn subtle">Close</button>
+      </div>
+
+      <div class="shortcuts-list">
+        <div class="shortcut-row">
+          <kbd class="keycap">Ctrl + Alt + E</kbd>
+          <span class="shortcut-desc"><strong>Focus Mode ON/OFF:</strong> Brings EtellyAI to the foreground and locks your cursor inside the HUD. Press again or <code>Esc</code> to release.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">Ctrl + Alt + T</kbd>
+          <span class="shortcut-desc"><strong>Hover / Click-Through ON/OFF:</strong> Lets mouse clicks pass through EtellyAI to apps underneath. Press again (or <code>Ctrl+Alt+E</code>) to turn OFF.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">Ctrl + Enter</kbd>
+          <span class="shortcut-desc"><strong>Answer:</strong> Generates a 4-part teleprompter response from the active transcript and uploaded CV.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">Ctrl + Shift + Enter</kbd>
+          <span class="shortcut-desc"><strong>Screenshot to AI:</strong> Captures the screen as PNG and submits it directly to the AI vision input.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">Ctrl + Shift + Backspace</kbd>
+          <span class="shortcut-desc"><strong>Clear Transcript:</strong> Clears all spoken phrase pills from the live transcription strip.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">Ctrl + Backspace</kbd>
+          <span class="shortcut-desc"><strong>Clear Answer:</strong> Clears the current answer history from the answer display pane.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">&#x2190; / &#x2192; or Ctrl + &#x2190; / &#x2192;</kbd>
+          <span class="shortcut-desc"><strong>History Navigation:</strong> Moves backward or forward through previous answers in the session.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">&#x2191; / &#x2193;</kbd>
+          <span class="shortcut-desc"><strong>Scroll Answer:</strong> Scrolls long teleprompter answers up or down while the HUD is focused.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">Esc</kbd>
+          <span class="shortcut-desc"><strong>Exit Focus / Close Panels:</strong> Closes open Settings, Overflow, or Shortcuts panels, or unlocks the cursor back to desktop.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTERED PHONE REMOTE QR POPUP (ON STARTUP) -->
+    <section id="remote-panel" class="hud-surface settings-panel remote-modal">
+      <div class="settings-header">
+        <span class="menu-label">Phone Web Controller (Same Wi-Fi)</span>
+        <div class="cv-actions">
+          <span id="remote-conn-status" class="badge">Waiting</span>
+          <button id="btn-regen-qr" class="mini-btn">New Token</button>
+          <button id="btn-close-remote" class="pill-btn compact">Dismiss</button>
+        </div>
+      </div>
+
+      <div class="remote-body">
+        <img id="remote-qr-img" class="remote-qr" alt="Scan QR to open EtellyAI Phone Remote" />
+        <div class="remote-info">
+          <div class="remote-title">Scan QR with your phone camera</div>
+          <div id="remote-url" class="remote-url">Generating pairing URL...</div>
+          <div class="remote-hint">Connect on the same Wi-Fi to control EtellyAI from your phone, or click <strong>Dismiss</strong> to continue on desktop.</div>
+        </div>
+      </div>
+    </section>
 
     <!-- TIER 2: Live Transcription Strip -->
     <section id="tier-2" class="hud-surface tier-2 hidden">
@@ -297,6 +391,6 @@
     </main>
   </div>
 
-  <script src="hud.js?v=19"></script>
+  <script src="hud.js?v=23"></script>
 </body>
 </html>

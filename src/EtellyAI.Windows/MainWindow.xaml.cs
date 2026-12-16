@@ -19,10 +19,13 @@ public partial class MainWindow : Window
     private readonly GlobalHotkeyService _hotkeyService = new();
     private readonly WasapiMicCapture _micCapture = new();
     private SttWebSocketClient? _sttClient;
+    private RemoteControlServer? _remoteServer;
 
     private PromptProfile _activeProfile = PromptProfile.Defaults[0];
     private string _currentTranscript = "How do you handle state in a distributed system?";
+    private TeleprompterResponse? _latestResponse;
     private byte[]? _pendingScreenshotPng;
+    private bool _sessionActive;
     private bool _isClickThrough;
     private bool _isCursorLocked;
     private DateTime _lockStartedUtc;
@@ -63,10 +66,18 @@ public partial class MainWindow : Window
 
         var hWnd = new WindowInteropHelper(this).Handle;
         var graceOver = (DateTime.UtcNow - _lockStartedUtc).TotalMilliseconds > 1200;
-        if (graceOver && Win32Interop.GetForegroundWindow() != hWnd)
+        if (graceOver)
         {
-            ReleaseCursorLock();
-            return;
+            var fg = Win32Interop.GetForegroundWindow();
+            if (fg != IntPtr.Zero && fg != hWnd)
+            {
+                Win32Interop.GetWindowThreadProcessId(fg, out var fgPid);
+                if (fgPid != 0 && fgPid != Environment.ProcessId)
+                {
+                    ReleaseCursorLock();
+                    return;
+                }
+            }
         }
 
         Win32Interop.ClipCursorToWindow(hWnd);
@@ -90,6 +101,10 @@ public partial class MainWindow : Window
 
             await _localStore.InitializeAsync();
             await _cvService.GetSavedProfileAsync();
+
+            _remoteServer = new RemoteControlServer(GetRemoteSnapshot, ExecuteRemoteCommandAsync);
+            _remoteServer.OnPhoneConnected += () => Dispatcher.Invoke(() => PostToHud("REMOTE_CONNECTED", new { connected = true }));
+            _remoteServer.Start();
 
             await InitializeWebViewAsync();
             BringToFocus();
@@ -141,6 +156,11 @@ public partial class MainWindow : Window
                 apiUrl = _apiUrl,
                 openRouterKey = _openRouterKey,
                 deepgramKey = _deepgramKey
+            },
+            remote = _remoteServer is null ? null : new
+            {
+                url = _remoteServer.PairingUrl,
+                qrDataUrl = _remoteServer.GenerateQrDataUrl()
             }
         });
     }
@@ -233,6 +253,9 @@ public partial class MainWindow : Window
             var root = doc.RootElement;
             var action = root.GetProperty("action").GetString();
             root.TryGetProperty("payload", out var payload);
+            var bridgeLog = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EtellyAI", "bridge.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(bridgeLog)!);
+            File.AppendAllText(bridgeLog, $"[{DateTimeOffset.Now:HH:mm:ss}] {action}\n");
 
             switch (action)
             {
@@ -317,11 +340,25 @@ public partial class MainWindow : Window
                     break;
 
                 case "START_SESSION":
+                    _sessionActive = true;
                     await StartLiveSttAsync();
                     break;
 
                 case "END_SESSION":
+                    _sessionActive = false;
                     await StopLiveSttAsync();
+                    break;
+
+                case "REGENERATE_REMOTE_QR":
+                    if (_remoteServer is not null)
+                    {
+                        var url = _remoteServer.RegeneratePairing();
+                        PostToHud("REMOTE_UPDATED", new { url, qrDataUrl = _remoteServer.GenerateQrDataUrl() });
+                    }
+                    break;
+
+                case "EXIT_APP":
+                    Close();
                     break;
             }
         }
@@ -357,6 +394,8 @@ public partial class MainWindow : Window
         PostToHud("STREAM_START", new { });
         var cv = await _cvService.GetSavedProfileAsync();
         var response = await _scoringClient.GenerateAnswerAsync(question, _activeProfile, cv, screenshotPng);
+        _latestResponse = response;
+        _sessionActive = true;
         PostToHud("NEW_ANSWER", new { turn = response });
     }
 
@@ -457,10 +496,82 @@ public partial class MainWindow : Window
             _ = _sttClient.SendAsync(chunk);
     }
 
+    private RemoteHudSnapshot GetRemoteSnapshot()
+    {
+        return new RemoteHudSnapshot(
+            SessionActive: _sessionActive,
+            HoverThrough: _isClickThrough,
+            FocusLocked: _isCursorLocked,
+            Transcript: _currentTranscript,
+            Question: _latestResponse?.Question,
+            LeadThesis: _latestResponse?.LeadThesis,
+            Bullets: _latestResponse?.Bullets.Select(b => $"{b.Label}: {b.Detail}").ToList() ?? [],
+            ClosingCue: _latestResponse?.ClosingCue);
+    }
+
+    private Task ExecuteRemoteCommandAsync(string action, string? text)
+    {
+        return Dispatcher.InvokeAsync(async () =>
+        {
+            switch (action)
+            {
+                case "START_SESSION":
+                    _sessionActive = true;
+                    PostToHud("SESSION_SYNC", new { active = true });
+                    await StartLiveSttAsync();
+                    break;
+                case "END_SESSION":
+                    _sessionActive = false;
+                    PostToHud("SESSION_SYNC", new { active = false });
+                    await StopLiveSttAsync();
+                    break;
+                case "TRIGGER_ANSWER":
+                    await TriggerAnswerAsync(_currentTranscript, _pendingScreenshotPng);
+                    break;
+                case "TRIGGER_SCREENSHOT":
+                    await TriggerScreenshotAndSubmitAsync();
+                    break;
+                case "SUBMIT_CHAT":
+                    if (!string.IsNullOrWhiteSpace(text))
+                        await TriggerAnswerAsync(text, _pendingScreenshotPng);
+                    break;
+                case "CLEAR_TRANSCRIPT":
+                    _currentTranscript = string.Empty;
+                    PostToHud("CLEAR_TRANSCRIPT", new { });
+                    break;
+                case "CLEAR_ANSWER":
+                    _latestResponse = null;
+                    PostToHud("CLEAR_ANSWER", new { });
+                    break;
+                case "HISTORY_PREV":
+                    PostToHud("HISTORY_NAV", new { direction = -1 });
+                    break;
+                case "HISTORY_NEXT":
+                    PostToHud("HISTORY_NAV", new { direction = 1 });
+                    break;
+                case "SCROLL_UP":
+                    PostToHud("SCROLL_ANSWER", new { delta = -80 });
+                    break;
+                case "SCROLL_DOWN":
+                    PostToHud("SCROLL_ANSWER", new { delta = 80 });
+                    break;
+                case "TOGGLE_FOCUS":
+                    if (_isCursorLocked) ReleaseCursorLock();
+                    else await BringToFocusAndLockAsync();
+                    break;
+                case "TOGGLE_CLICK_THROUGH":
+                    ReleaseCursorLock();
+                    ToggleClickThrough();
+                    break;
+            }
+        }).Task;
+    }
+
     private async void OnClosed(object? sender, EventArgs e)
     {
         ReleaseCursorLock();
         _hotkeyService.Dispose();
+        if (_remoteServer is not null) await _remoteServer.DisposeAsync();
         await StopLiveSttAsync();
         Application.Current.Shutdown();
     }
