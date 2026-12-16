@@ -14,18 +14,29 @@ public partial class MainWindow : Window
 {
     private readonly LocalStore _localStore = new();
     private readonly CvContextService _cvService;
+    private readonly AiMemoryService _aiMemory;
     private readonly ScreenCaptureService _screenCapture = new();
     private readonly ScoringClient _scoringClient = new();
     private readonly GlobalHotkeyService _hotkeyService = new();
     private readonly WasapiMicCapture _micCapture = new();
-    private SttWebSocketClient? _sttClient;
+    private readonly WasapiSystemAudioCapture _systemAudioCapture = new();
+    private SttWebSocketClient? _micSttClient;
+    private SttWebSocketClient? _systemSttClient;
     private RemoteControlServer? _remoteServer;
+    private bool _micEnabled = true;
+    private bool _systemAudioEnabled = true;
+    private double _micLevel;
+    private double _systemLevel;
+    private DateTime _lastLevelSentUtc = DateTime.MinValue;
+    private UserWalletState _wallet = UserWalletState.Default();
+    private readonly DispatcherTimer _sttMeterTimer = new() { Interval = TimeSpan.FromSeconds(15) };
 
     private PromptProfile _activeProfile = PromptProfile.Defaults[0];
     private string _currentTranscript = "How do you handle state in a distributed system?";
     private TeleprompterResponse? _latestResponse;
     private byte[]? _pendingScreenshotPng;
     private bool _sessionActive;
+    private bool _isClosing;
     private bool _isClickThrough;
     private bool _isCursorLocked;
     private DateTime _lockStartedUtc;
@@ -34,6 +45,7 @@ public partial class MainWindow : Window
     private string _apiUrl = string.Empty;
     private string _openRouterKey = string.Empty;
     private string _deepgramKey = string.Empty;
+    private string _aiModel = "openai/gpt-4o-mini";
 
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -46,7 +58,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _cvService = new CvContextService(_localStore);
+        _aiMemory = new AiMemoryService(_localStore);
         _lockTimer.Tick += OnLockTimerTick;
+        _sttMeterTimer.Tick += OnSttMeterTick;
+        _sttMeterTimer.Start();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }
@@ -144,18 +159,31 @@ public partial class MainWindow : Window
     private async Task PushInitialStateAsync()
     {
         LoadSettings();
+        await _aiMemory.InitializeAsync();
         var cv = await _cvService.GetSavedProfileAsync();
+        var onboarding = await _localStore.GetOnboardingStateAsync();
+        _wallet = await _localStore.GetWalletStateAsync();
         PostToHud("INIT_STATE", new
         {
             profiles = PromptProfile.Defaults,
             activeProfileId = _activeProfile.Id,
             cvFileName = cv?.FileName,
             clickThrough = _isClickThrough,
+            onboarding = new
+            {
+                isOnboarded = onboarding.IsOnboarded,
+                userName = onboarding.UserName,
+                targetRole = onboarding.TargetRole,
+                preferredModel = onboarding.PreferredModel
+            },
+            wallet = BuildWalletPayload(),
+            tiers = PlanTierDefinition.All,
             settings = new
             {
                 apiUrl = _apiUrl,
                 openRouterKey = _openRouterKey,
-                deepgramKey = _deepgramKey
+                deepgramKey = _deepgramKey,
+                aiModel = _aiModel
             },
             remote = _remoteServer is null ? null : new
             {
@@ -301,6 +329,7 @@ public partial class MainWindow : Window
 
                 case "CLEAR_CV":
                     await _cvService.ClearProfileAsync();
+                    await _aiMemory.LearnFromCvAsync(null);
                     PostToHud("CV_UPDATED", new { fileName = (string?)null });
                     break;
 
@@ -315,19 +344,37 @@ public partial class MainWindow : Window
                     break;
 
                 case "SAVE_SETTINGS":
+                    var previousDeepgramKey = _deepgramKey;
                     _apiUrl = payload.TryGetProperty("apiUrl", out var urlProp) ? urlProp.GetString() ?? string.Empty : string.Empty;
                     _openRouterKey = payload.TryGetProperty("openRouterKey", out var orProp) ? orProp.GetString() ?? string.Empty : string.Empty;
                     _deepgramKey = payload.TryGetProperty("deepgramKey", out var dgProp) ? dgProp.GetString() ?? string.Empty : string.Empty;
+                    _aiModel = payload.TryGetProperty("aiModel", out var mProp) ? mProp.GetString() ?? "openai/gpt-4o-mini" : _aiModel;
+                    if (_aiModel.StartsWith("deepseek/", StringComparison.OrdinalIgnoreCase)) _aiModel = "openai/gpt-4o-mini";
                     SaveSettings();
                     _scoringClient.OpenRouterApiKey = _openRouterKey;
+                    _scoringClient.OpenRouterModel = _aiModel;
+                    if (_sessionActive && !string.Equals(previousDeepgramKey, _deepgramKey, StringComparison.Ordinal))
+                    {
+                        await StartLiveSttAsync();
+                    }
                     break;
 
                 case "TOGGLE_MIC":
-                    var micEnabled = payload.TryGetProperty("enabled", out var micProp) && micProp.GetBoolean();
-                    if (micEnabled)
-                        await StartLiveSttAsync();
-                    else
-                        await StopLiveSttAsync();
+                    _micEnabled = payload.TryGetProperty("enabled", out var micProp) && micProp.GetBoolean();
+                    if (_sessionActive)
+                    {
+                        if (_micEnabled) await StartMicPipelineAsync();
+                        else await StopMicPipelineAsync();
+                    }
+                    break;
+
+                case "TOGGLE_SYSTEM_AUDIO":
+                    _systemAudioEnabled = payload.TryGetProperty("enabled", out var sysProp) && sysProp.GetBoolean();
+                    if (_sessionActive)
+                    {
+                        if (_systemAudioEnabled) await StartSystemAudioPipelineAsync();
+                        else await StopSystemAudioPipelineAsync();
+                    }
                     break;
 
                 case "RELEASE_CURSOR_LOCK":
@@ -354,6 +401,79 @@ public partial class MainWindow : Window
                     {
                         var url = _remoteServer.RegeneratePairing();
                         PostToHud("REMOTE_UPDATED", new { url, qrDataUrl = _remoteServer.GenerateQrDataUrl() });
+                    }
+                    break;
+
+                case "COMPLETE_ONBOARDING":
+                    {
+                        var userName = payload.TryGetProperty("userName", out var un) ? un.GetString()?.Trim() ?? string.Empty : string.Empty;
+                        var targetRole = payload.TryGetProperty("targetRole", out var tr) ? tr.GetString()?.Trim() ?? string.Empty : string.Empty;
+                        var model = payload.TryGetProperty("preferredModel", out var pm) ? pm.GetString()?.Trim() ?? _aiModel : _aiModel;
+                        var orKey = payload.TryGetProperty("openRouterKey", out var ork) ? ork.GetString()?.Trim() ?? string.Empty : string.Empty;
+                        var dgKey = payload.TryGetProperty("deepgramKey", out var dgk) ? dgk.GetString()?.Trim() ?? string.Empty : string.Empty;
+
+                        if (!string.IsNullOrWhiteSpace(orKey)) _openRouterKey = orKey;
+                        if (!string.IsNullOrWhiteSpace(dgKey)) _deepgramKey = dgKey;
+                        if (!string.IsNullOrWhiteSpace(model)) _aiModel = model;
+
+                        SaveSettings();
+                        _scoringClient.OpenRouterApiKey = _openRouterKey;
+                        _scoringClient.OpenRouterModel = _aiModel;
+
+                        var planTier = payload.TryGetProperty("planTier", out var ptProp) ? ptProp.GetString()?.Trim() ?? "free" : "free";
+                        var now = DateTimeOffset.UtcNow;
+                        var completed = new UserOnboardingState(
+                            IsOnboarded: true,
+                            UserName: userName,
+                            TargetRole: targetRole,
+                            PreferredModel: _aiModel,
+                            CompletedAt: now,
+                            UpdatedAt: now);
+                        await _localStore.SaveOnboardingStateAsync(completed);
+                        _aiMemory.UpdateOnboardingProfile(completed);
+                        _wallet = await _localStore.ActivatePlanTierAsync(planTier);
+
+                        PostToHud("ONBOARDING_UPDATED", new
+                        {
+                            isOnboarded = true,
+                            userName = completed.UserName,
+                            targetRole = completed.TargetRole,
+                            preferredModel = completed.PreferredModel,
+                            aiModel = _aiModel,
+                            wallet = BuildWalletPayload()
+                        });
+                    }
+                    break;
+
+                case "ACTIVATE_PLAN":
+                    {
+                        var planTier = payload.TryGetProperty("planTier", out var ptProp) ? ptProp.GetString()?.Trim() ?? "free" : "free";
+                        _wallet = await _localStore.ActivatePlanTierAsync(planTier);
+                        PostToHud("WALLET_UPDATED", BuildWalletPayload());
+                    }
+                    break;
+
+                case "TOGGLE_DEEP_REASONING":
+                    {
+                        var enabled = payload.TryGetProperty("enabled", out var drProp) && drProp.GetBoolean();
+                        _wallet = _wallet with { DeepReasoningEnabled = enabled, UpdatedAt = DateTimeOffset.UtcNow };
+                        await _localStore.SaveWalletStateAsync(_wallet);
+                        PostToHud("WALLET_UPDATED", BuildWalletPayload());
+                    }
+                    break;
+
+                case "RESET_ONBOARDING":
+                    {
+                        await _localStore.ResetOnboardingAsync();
+                        var reset = await _localStore.GetOnboardingStateAsync();
+                        PostToHud("ONBOARDING_UPDATED", new
+                        {
+                            isOnboarded = reset.IsOnboarded,
+                            userName = reset.UserName,
+                            targetRole = reset.TargetRole,
+                            preferredModel = reset.PreferredModel,
+                            aiModel = _aiModel
+                        });
                     }
                     break;
 
@@ -393,10 +513,66 @@ public partial class MainWindow : Window
     {
         PostToHud("STREAM_START", new { });
         var cv = await _cvService.GetSavedProfileAsync();
+        var hadScreenshot = screenshotPng is { Length: > 0 };
+        _scoringClient.OpenRouterModel = _wallet.DeepReasoningEnabled ? "openai/gpt-4o" : _aiModel;
+        _scoringClient.AdditionalMemoryContext = _aiMemory.BuildCompactContextBlock(cv);
         var response = await _scoringClient.GenerateAnswerAsync(question, _activeProfile, cv, screenshotPng);
         _latestResponse = response;
         _sessionActive = true;
+        if (hadScreenshot)
+            _pendingScreenshotPng = null;
         PostToHud("NEW_ANSWER", new { turn = response });
+
+        _ = _aiMemory.LearnFromTurnAsync(question, response, hadScreenshot);
+
+        var burn = CreditMetering.CalculateAnswerBurn(
+            _scoringClient.LastCompletionTokens,
+            _scoringClient.LastPromptTokens,
+            screenshotPng is { Length: > 0 },
+            _wallet.DeepReasoningEnabled);
+        _wallet = _wallet with
+        {
+            CreditsRemaining = Math.Max(0, Math.Round(_wallet.CreditsRemaining - burn, 2)),
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        await _localStore.SaveWalletStateAsync(_wallet, "ANSWER_BURN", -burn, response.Question);
+        PostToHud("WALLET_UPDATED", BuildWalletPayload());
+    }
+
+    private object BuildWalletPayload()
+    {
+        var tier = PlanTierDefinition.GetById(_wallet.PlanTierId);
+        return new
+        {
+            planTierId = tier.Id,
+            planName = tier.Name,
+            creditsRemaining = _wallet.CreditsRemaining,
+            sttSecondsUsed = _wallet.SttSecondsUsed,
+            sttCapSeconds = tier.SttCapSeconds,
+            deepReasoningEnabled = _wallet.DeepReasoningEnabled
+        };
+    }
+
+    private async void OnSttMeterTick(object? sender, EventArgs e)
+    {
+        if (!_sessionActive || (!_micEnabled && !_systemAudioEnabled)) return;
+
+        var tier = PlanTierDefinition.GetById(_wallet.PlanTierId);
+        if (_wallet.CreditsRemaining <= 0 || (tier.SttCapSeconds is int cap && _wallet.SttSecondsUsed >= cap))
+        {
+            await StopLiveSttAsync();
+            PostToHud("STT_STATUS", new { status = "error", source = "meter", message = "Plan STT/credit limit reached" });
+            return;
+        }
+
+        _wallet = _wallet with
+        {
+            CreditsRemaining = Math.Max(0, Math.Round(_wallet.CreditsRemaining - CreditMetering.SttCreditsPer15Seconds, 2)),
+            SttSecondsUsed = _wallet.SttSecondsUsed + 15,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        await _localStore.SaveWalletStateAsync(_wallet, "STT_15S", -CreditMetering.SttCreditsPer15Seconds, "Live STT 15s meter");
+        PostToHud("WALLET_UPDATED", BuildWalletPayload());
     }
 
     private async Task UploadCvAsync()
@@ -410,7 +586,9 @@ public partial class MainWindow : Window
 
         if (dialog.ShowDialog(this) != true) return;
 
+        PostToHud("CV_UPLOADING", new { fileName = Path.GetFileName(dialog.FileName) });
         var profile = await _cvService.LoadFromFileAsync(dialog.FileName);
+        await _aiMemory.LearnFromCvAsync(profile);
         PostToHud("CV_UPDATED", new { fileName = profile.FileName });
     }
 
@@ -424,9 +602,22 @@ public partial class MainWindow : Window
 
     private void PostToHud(string type, object data)
     {
-        if (HudWebView.CoreWebView2 is null) return;
-        var json = JsonSerializer.Serialize(new { type, data }, JsonOptions);
-        HudWebView.CoreWebView2.PostWebMessageAsJson(json);
+        if (_isClosing) return;
+        try
+        {
+            if (HudWebView.CoreWebView2 is null) return;
+            var json = JsonSerializer.Serialize(new { type, data }, JsonOptions);
+            HudWebView.CoreWebView2.PostWebMessageAsJson(json);
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+        }
     }
 
     private void LoadSettings()
@@ -439,7 +630,15 @@ public partial class MainWindow : Window
             if (root.TryGetProperty("apiUrl", out var u)) _apiUrl = u.GetString() ?? string.Empty;
             if (root.TryGetProperty("openRouterKey", out var o)) _openRouterKey = o.GetString() ?? string.Empty;
             if (root.TryGetProperty("deepgramKey", out var d)) _deepgramKey = d.GetString() ?? string.Empty;
+            if (root.TryGetProperty("aiModel", out var m) && !string.IsNullOrWhiteSpace(m.GetString()))
+            {
+                var loadedModel = m.GetString()!;
+                _aiModel = loadedModel.StartsWith("deepseek/", StringComparison.OrdinalIgnoreCase)
+                    ? "openai/gpt-4o-mini"
+                    : loadedModel;
+            }
             _scoringClient.OpenRouterApiKey = _openRouterKey;
+            _scoringClient.OpenRouterModel = _aiModel;
         }
         catch { }
     }
@@ -451,49 +650,207 @@ public partial class MainWindow : Window
         {
             apiUrl = _apiUrl,
             openRouterKey = _openRouterKey,
-            deepgramKey = _deepgramKey
+            deepgramKey = _deepgramKey,
+            aiModel = _aiModel
         }, JsonOptions);
         File.WriteAllText(SettingsPath, json);
     }
 
     private async Task StartLiveSttAsync()
     {
-        if (string.IsNullOrWhiteSpace(_deepgramKey)) return;
         await StopLiveSttAsync();
 
-        var uri = new Uri("wss://api.deepgram.com/v1/listen?encoding=linear16&sample_rate=16000&channels=1&interim_results=true");
-        _sttClient = new SttWebSocketClient(uri, _deepgramKey);
-        _sttClient.OnFinal += evt =>
+        var tasks = new List<Task>(2);
+        if (_systemAudioEnabled)
+            tasks.Add(StartSystemAudioPipelineAsync());
+        if (_micEnabled)
+            tasks.Add(StartMicPipelineAsync());
+
+        if (tasks.Count > 0)
+            await Task.WhenAll(tasks);
+    }
+
+    private async Task StartSystemAudioPipelineAsync()
+    {
+        await StopSystemAudioPipelineAsync();
+
+        _systemAudioCapture.OnChunk += OnSystemAudioChunk;
+        _systemAudioCapture.OnLevelChanged += OnSystemLevelChanged;
+        try
         {
-            Dispatcher.Invoke(() =>
-            {
-                _currentTranscript = string.IsNullOrWhiteSpace(_currentTranscript)
-                    ? evt.Text
-                    : $"{_currentTranscript} {evt.Text}";
-                PostToHud("TRANSCRIPT_CHUNK", new { text = evt.Text });
-            });
-        };
+            await _systemAudioCapture.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            LogAudioError("System audio loopback", ex);
+            PostToHud("STT_STATUS", new { status = "error", source = "computer", message = $"Computer audio failed: {ex.Message}" });
+            return;
+        }
+
+        await StartSttClientAsync("computer", c => _systemSttClient = c);
+    }
+
+    private async Task StartMicPipelineAsync()
+    {
+        await StopMicPipelineAsync();
 
         _micCapture.OnChunk += OnMicChunk;
-        await _sttClient.StartAsync();
-        await _micCapture.StartAsync();
+        _micCapture.OnLevelChanged += OnMicLevelChanged;
+        try
+        {
+            await _micCapture.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            LogAudioError("Microphone", ex);
+            PostToHud("STT_STATUS", new { status = "error", source = "mic", message = $"Mic failed: {ex.Message}" });
+            return;
+        }
+
+        await StartSttClientAsync("mic", c => _micSttClient = c);
+    }
+
+    private async Task StartSttClientAsync(string source, Action<SttWebSocketClient?> assignClient)
+    {
+        if (string.IsNullOrWhiteSpace(_deepgramKey))
+        {
+            assignClient(null);
+            PostToHud("STT_STATUS", new { status = "no_key", source, message = "Deepgram API key missing" });
+            return;
+        }
+
+        var uri = new Uri("wss://api.deepgram.com/v1/listen?model=nova-3&language=en-US&smart_format=true&interim_results=true&endpointing=300&no_delay=true&vad_events=true&encoding=linear16&sample_rate=16000&channels=1");
+        const int maxAttempts = 3;
+
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            if (!_sessionActive)
+            {
+                assignClient(null);
+                return;
+            }
+
+            SttWebSocketClient? client = null;
+            try
+            {
+                client = new SttWebSocketClient(uri, _deepgramKey, silenceGateEnabled: false);
+                client.OnPartial += evt =>
+                {
+                    Dispatcher.Invoke(() => PostToHud("TRANSCRIPT_PARTIAL", new { text = evt.Text, source }));
+                };
+                client.OnFinal += evt =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        _currentTranscript = string.IsNullOrWhiteSpace(_currentTranscript)
+                            ? evt.Text
+                            : $"{_currentTranscript} {evt.Text}";
+                        PostToHud("TRANSCRIPT_CHUNK", new { text = evt.Text, source });
+                    });
+                };
+                client.OnStatusChanged += status =>
+                {
+                    Dispatcher.Invoke(() => PostToHud("STT_STATUS", new { status = status.ToLowerInvariant(), source, message = status }));
+                };
+
+                // Assign before StartAsync so pre-connect audio enters the FIFO channel during handshake.
+                assignClient(client);
+                await client.StartAsync();
+                return;
+            }
+            catch (Exception ex)
+            {
+                assignClient(null);
+                if (client is not null) await client.DisposeAsync();
+
+                var detail = ex.InnerException?.Message ?? ex.Message;
+                LogAudioError($"Deepgram STT ({source}, attempt {attempt}/{maxAttempts})", ex);
+                if (attempt < maxAttempts && _sessionActive)
+                {
+                    PostToHud("STT_STATUS", new { status = "connecting", source, message = $"Retrying {source} ({attempt}/{maxAttempts})..." });
+                    await Task.Delay(2000);
+                    continue;
+                }
+
+                PostToHud("STT_STATUS", new { status = "error", source, message = $"Deepgram ({source}): {detail}" });
+                return;
+            }
+        }
     }
 
     private async Task StopLiveSttAsync()
     {
-        _micCapture.OnChunk -= OnMicChunk;
-        await _micCapture.StopAsync();
-        if (_sttClient is not null)
+        await StopSystemAudioPipelineAsync();
+        await StopMicPipelineAsync();
+        _micLevel = 0;
+        _systemLevel = 0;
+        PostToHud("AUDIO_LEVEL", new { level = 0.0, mic = 0.0, system = 0.0 });
+    }
+
+    private async Task StopSystemAudioPipelineAsync()
+    {
+        _systemAudioCapture.OnChunk -= OnSystemAudioChunk;
+        _systemAudioCapture.OnLevelChanged -= OnSystemLevelChanged;
+        await _systemAudioCapture.StopAsync();
+        if (_systemSttClient is not null)
         {
-            await _sttClient.DisposeAsync();
-            _sttClient = null;
+            await _systemSttClient.DisposeAsync();
+            _systemSttClient = null;
         }
+    }
+
+    private async Task StopMicPipelineAsync()
+    {
+        _micCapture.OnChunk -= OnMicChunk;
+        _micCapture.OnLevelChanged -= OnMicLevelChanged;
+        await _micCapture.StopAsync();
+        if (_micSttClient is not null)
+        {
+            await _micSttClient.DisposeAsync();
+            _micSttClient = null;
+        }
+    }
+
+    private void OnSystemAudioChunk(EtellyAI.Core.Interfaces.AudioChunk chunk)
+    {
+        if (_systemSttClient is not null)
+            _ = _systemSttClient.SendAsync(chunk);
     }
 
     private void OnMicChunk(EtellyAI.Core.Interfaces.AudioChunk chunk)
     {
-        if (_sttClient is not null)
-            _ = _sttClient.SendAsync(chunk);
+        if (_micSttClient is not null)
+            _ = _micSttClient.SendAsync(chunk);
+    }
+
+    private void OnSystemLevelChanged(double level)
+    {
+        _systemLevel = level;
+        PublishAudioLevel();
+    }
+
+    private void OnMicLevelChanged(double level)
+    {
+        _micLevel = level;
+        PublishAudioLevel();
+    }
+
+    private void PublishAudioLevel()
+    {
+        var now = DateTime.UtcNow;
+        if ((now - _lastLevelSentUtc).TotalMilliseconds < 80) return;
+        _lastLevelSentUtc = now;
+
+        var combined = Math.Max(_micLevel, _systemLevel);
+        Dispatcher.BeginInvoke(() => PostToHud("AUDIO_LEVEL", new { level = combined, mic = _micLevel, system = _systemLevel }));
+    }
+
+    private static void LogAudioError(string context, Exception ex)
+    {
+        var detail = ex.InnerException is not null ? $"{ex.Message} ({ex.InnerException.Message})" : ex.Message;
+        var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EtellyAI", "startup.log");
+        Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+        File.AppendAllText(logPath, $"[{DateTimeOffset.Now:O}] {context}: {detail}\n");
     }
 
     private RemoteHudSnapshot GetRemoteSnapshot()
@@ -563,12 +920,16 @@ public partial class MainWindow : Window
                     ReleaseCursorLock();
                     ToggleClickThrough();
                     break;
+                case "DISMISS_REMOTE":
+                    PostToHud("DISMISS_REMOTE", new { });
+                    break;
             }
         }).Task;
     }
 
     private async void OnClosed(object? sender, EventArgs e)
     {
+        _isClosing = true;
         ReleaseCursorLock();
         _hotkeyService.Dispose();
         if (_remoteServer is not null) await _remoteServer.DisposeAsync();

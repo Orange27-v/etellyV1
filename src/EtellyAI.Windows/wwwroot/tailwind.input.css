@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .tw-card {
+    @apply rounded-[8px] border border-white/10 bg-[#1e1e1e]/95 shadow-2xl backdrop-blur-md;
+  }
+
+  .tw-subcard {
+    @apply rounded-[8px] border border-[#2a2a2a] bg-[#252526]/95;
+  }
+
+  .tw-badge-warn {
+    @apply inline-flex items-center gap-1.5 rounded-[8px] border border-[#d7ba7d]/40 bg-[#d7ba7d]/15 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-[#d7ba7d];
+  }
+
+  .tw-btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-white bg-white px-4 py-1.5 text-[12.5px] font-semibold text-black transition-all duration-150 hover:bg-neutral-200 active:scale-[0.98];
+  }
+
+  .tw-btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-white/15 bg-[#2d2d30] px-3 py-1.5 text-[12px] font-medium text-[#d4d4d4] transition-colors duration-150 hover:border-white/25 hover:bg-[#37373d] hover:text-white;
+  }
+
+  .tw-input {
+    @apply h-8 w-full rounded-[8px] border border-[#3c3c3c] bg-[#2b2b2e] px-2.5 text-[12.5px] text-[#d4d4d4] placeholder-[#858585] outline-none transition-all duration-150 hover:border-[#555558] hover:bg-[#313135] focus:border-[#007fd4] focus:bg-[#1f1f22] focus:text-white focus:ring-1 focus:ring-[#007fd4];
+  }
+
+  .tw-label {
+    @apply text-[11px] font-semibold tracking-wide text-[#bdbdbd];
+  }
+}

@@ -65,4 +65,13 @@ public interface ILocalStore
     Task SaveCvAsync(CvProfile profile, CancellationToken ct = default);
     Task<CvProfile?> GetCvAsync(CancellationToken ct = default);
     Task DeleteCvAsync(CancellationToken ct = default);
+    Task<UserOnboardingState> GetOnboardingStateAsync(CancellationToken ct = default);
+    Task SaveOnboardingStateAsync(UserOnboardingState state, CancellationToken ct = default);
+    Task ResetOnboardingAsync(CancellationToken ct = default);
+    Task<UserWalletState> GetWalletStateAsync(CancellationToken ct = default);
+    Task SaveWalletStateAsync(UserWalletState state, string? ledgerKind = null, double deltaCredits = 0, string? note = null, CancellationToken ct = default);
+    Task<UserWalletState> ActivatePlanTierAsync(string tierId, CancellationToken ct = default);
+    Task SaveAiMemoryAsync(AiMemoryEntry entry, CancellationToken ct = default);
+    Task<IReadOnlyList<AiMemoryEntry>> GetAiMemoriesAsync(int limit = 10, CancellationToken ct = default);
+    Task ClearAiMemoriesAsync(CancellationToken ct = default);
 }

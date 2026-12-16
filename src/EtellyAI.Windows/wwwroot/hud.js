@@ -40,17 +40,50 @@
     dotScreen: document.getElementById("dot-screen"),
     btnToggleMic: document.getElementById("btn-toggle-mic"),
     dotMic: document.getElementById("dot-mic"),
+    btnToggleSystemAudio: document.getElementById("btn-toggle-system-audio"),
+    dotSystemAudio: document.getElementById("dot-system-audio"),
+    voiceOrb: document.getElementById("voice-orb"),
+    sttStatusBadge: document.getElementById("stt-status-badge"),
     btnDrag: document.getElementById("btn-drag"),
+    btnSplashDrag: document.getElementById("btn-splash-drag"),
     btnCollapse: document.getElementById("btn-collapse"),
     btnMenu: document.getElementById("btn-menu"),
     overflowMenu: document.getElementById("overflow-menu"),
+    btnCloseOverflow: document.getElementById("btn-close-overflow"),
     btnSettings: document.getElementById("btn-settings"),
     settingsMenu: document.getElementById("settings-menu"),
+    btnCloseSettings: document.getElementById("btn-close-settings"),
     settingApiUrl: document.getElementById("setting-api-url"),
     settingOpenRouterKey: document.getElementById("setting-openrouter-key"),
     settingDeepgramKey: document.getElementById("setting-deepgram-key"),
+    settingModelPills: document.getElementById("setting-model-pills"),
+    setupModelPills: document.getElementById("setup-model-pills"),
     btnSaveSettings: document.getElementById("btn-save-settings"),
     settingsSavedMsg: document.getElementById("settings-saved-msg"),
+    btnResetOnboarding: document.getElementById("btn-reset-onboarding"),
+    launchSplash: document.getElementById("launch-splash"),
+    onboardingStatusPill: document.getElementById("onboarding-status-pill"),
+    onboardingWelcome: document.getElementById("onboarding-welcome"),
+    btnStartSetup: document.getElementById("btn-start-setup"),
+    setupWizard: document.getElementById("setup-wizard"),
+    setupStepLabel: document.getElementById("setup-step-label"),
+    setupProgressBar: document.getElementById("setup-progress-bar"),
+    setupStep1: document.getElementById("setup-step-1"),
+    setupStep2: document.getElementById("setup-step-2"),
+    setupStep3: document.getElementById("setup-step-3"),
+    setupTierGrid: document.getElementById("setup-tier-grid"),
+    setupUserName: document.getElementById("setup-user-name"),
+    setupTargetRole: document.getElementById("setup-target-role"),
+    setupOpenRouterKey: document.getElementById("setup-openrouter-key"),
+    setupDeepgramKey: document.getElementById("setup-deepgram-key"),
+    setupCvStatus: document.getElementById("setup-cv-status"),
+    btnSetupUploadCv: document.getElementById("btn-setup-upload-cv"),
+    btnSetupBack: document.getElementById("btn-setup-back"),
+    btnSetupNext: document.getElementById("btn-setup-next"),
+    btnSetupFinish: document.getElementById("btn-setup-finish"),
+    btnCancelSetup: document.getElementById("btn-cancel-setup"),
+    btnDeepReasoning: document.getElementById("btn-deep-reasoning"),
+    deepReasoningBadge: document.getElementById("deep-reasoning-badge"),
     btnEnd: document.getElementById("btn-end"),
     btnClearTranscript: document.getElementById("btn-clear-transcript"),
     btnExpandTranscript: document.getElementById("btn-expand-transcript"),
@@ -60,6 +93,10 @@
     creditCount: document.getElementById("credit-count"),
     btnExpandPane: document.getElementById("btn-expand-pane"),
     btnCopy: document.getElementById("btn-copy"),
+    aiResponseStatus: document.getElementById("ai-response-status"),
+    aiStatusSpinner: document.getElementById("ai-status-spinner"),
+    aiStatusDot: document.getElementById("ai-status-dot"),
+    aiStatusText: document.getElementById("ai-status-text"),
     btnThumbUp: document.getElementById("btn-thumb-up"),
     btnThumbDown: document.getElementById("btn-thumb-down"),
     responseCard: document.querySelector(".response-card"),
@@ -96,6 +133,8 @@
     btnRemote: document.getElementById("btn-remote"),
     remotePanel: document.getElementById("remote-panel"),
     btnCloseRemote: document.getElementById("btn-close-remote"),
+    cvBar: document.getElementById("cv-bar"),
+    tier1: document.getElementById("tier-1"),
     btnRegenQr: document.getElementById("btn-regen-qr"),
     remoteQrImg: document.getElementById("remote-qr-img"),
     remoteUrl: document.getElementById("remote-url"),
@@ -106,8 +145,24 @@
     const label = fileName || "No CV uploaded";
     el.cvStatus.textContent = label;
     el.cvBarStatus.textContent = label;
+    el.cvStatus.classList.remove("cv-uploading");
+    el.cvBarStatus.classList.remove("cv-uploading");
+    el.btnTopUploadCv.classList.remove("uploading");
+    el.cvStatus.classList.toggle("cv-uploaded", !!fileName);
+    el.cvBarStatus.classList.toggle("cv-uploaded", !!fileName);
     el.btnClearCv.classList.toggle("hidden", !fileName);
     el.btnTopClearCv.classList.toggle("hidden", !fileName);
+  }
+
+  function setCvUploading(fileName) {
+    const label = fileName ? `Uploading ${fileName}...` : "Uploading...";
+    el.cvStatus.textContent = label;
+    el.cvBarStatus.textContent = label;
+    el.cvStatus.classList.remove("cv-uploaded");
+    el.cvBarStatus.classList.remove("cv-uploaded");
+    el.cvStatus.classList.add("cv-uploading");
+    el.cvBarStatus.classList.add("cv-uploading");
+    el.btnTopUploadCv.classList.add("uploading");
   }
 
   function renderTranscript() {
@@ -118,6 +173,52 @@
       span.textContent = chunk;
       el.pills.appendChild(span);
     });
+    if (state.partialTranscript) {
+      const partial = document.createElement("span");
+      partial.className = "phrase-pill";
+      partial.style.opacity = "0.65";
+      partial.textContent = state.partialTranscript;
+      el.pills.appendChild(partial);
+    }
+  }
+
+  function setAiResponseStatus(mode, text) {
+    if (!el.aiResponseStatus) return;
+    el.aiResponseStatus.classList.remove("hidden", "ok", "warn", "error");
+    el.responseBody?.classList.remove("status-ok", "status-warn", "status-error");
+    if (mode === "hidden") {
+      el.aiResponseStatus.classList.add("hidden");
+      return;
+    }
+
+    const isLoading = mode === "loading";
+    el.aiStatusSpinner?.classList.toggle("hidden", !isLoading);
+    el.aiStatusDot?.classList.toggle("hidden", isLoading);
+    el.aiStatusText.textContent = text || "";
+
+    if (isLoading || mode === "warn") {
+      el.aiResponseStatus.classList.add("warn");
+      if (!isLoading) el.responseBody?.classList.add("status-warn");
+    } else if (mode === "error") {
+      el.aiResponseStatus.classList.add("error");
+      el.responseBody?.classList.add("status-error");
+    } else {
+      el.aiResponseStatus.classList.add("ok");
+      el.responseBody?.classList.add("status-ok");
+    }
+  }
+
+  function classifyTurnStatus(turn) {
+    if (!turn) return { mode: "hidden", text: "" };
+    const thesis = (turn.leadThesis || "").toLowerCase();
+    const bulletsJson = JSON.stringify(turn.bullets || []).toLowerCase();
+    if (thesis.startsWith("openrouter error:") || thesis.includes("error:")) {
+      return { mode: "error", text: "Error" };
+    }
+    if (bulletsJson.includes("add your openrouter key")) {
+      return { mode: "warn", text: "Warning • Fallback" };
+    }
+    return { mode: "ok", text: "Success" };
   }
 
   function renderAnswer() {
@@ -138,6 +239,8 @@
     el.leadThesis.textContent = turn.leadThesis;
     el.closingCue.textContent = turn.closingCue;
     el.answerTimestamp.textContent = `Answer \u2022 ${turn.timestamp}`;
+    const st = classifyTurnStatus(turn);
+    setAiResponseStatus(st.mode, st.text);
 
     el.bulletList.innerHTML = "";
     (turn.bullets || []).forEach((b) => {
@@ -190,34 +293,44 @@
     el.btnToggleMic.classList.toggle("muted", off);
     postToHost("TOGGLE_MIC", { enabled: !off });
   };
+  el.btnToggleSystemAudio.onclick = () => {
+    const off = el.dotSystemAudio.classList.toggle("off");
+    el.btnToggleSystemAudio.classList.toggle("muted", off);
+    postToHost("TOGGLE_SYSTEM_AUDIO", { enabled: !off });
+  };
 
-  let dragging = false;
-  let lastX = 0;
-  let lastY = 0;
-  el.btnDrag.addEventListener("pointerdown", (e) => {
-    dragging = true;
-    lastX = e.screenX;
-    lastY = e.screenY;
-    el.btnDrag.setPointerCapture(e.pointerId);
-  });
-  el.btnDrag.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    const dx = e.screenX - lastX;
-    const dy = e.screenY - lastY;
-    if (dx !== 0 || dy !== 0) {
+  function bindWindowDrag(handle) {
+    if (!handle) return;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    handle.addEventListener("pointerdown", (e) => {
+      dragging = true;
       lastX = e.screenX;
       lastY = e.screenY;
-      postToHost("MOVE_WINDOW", { dx, dy });
-    }
-  });
-  el.btnDrag.addEventListener("pointerup", (e) => {
-    dragging = false;
-    el.btnDrag.releasePointerCapture(e.pointerId);
-  });
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.screenX - lastX;
+      const dy = e.screenY - lastY;
+      if (dx !== 0 || dy !== 0) {
+        lastX = e.screenX;
+        lastY = e.screenY;
+        postToHost("MOVE_WINDOW", { dx, dy });
+      }
+    });
+    handle.addEventListener("pointerup", (e) => {
+      dragging = false;
+      handle.releasePointerCapture(e.pointerId);
+    });
+  }
+  bindWindowDrag(el.btnDrag);
+  bindWindowDrag(el.btnSplashDrag);
 
   el.btnCollapse.onclick = () => {
-    if (!state.sessionActive) return;
-    state.collapsed = !state.collapsed;
+    const isCurrentlyHidden = el.tier3.classList.contains("hidden");
+    state.collapsed = !isCurrentlyHidden;
     el.tier2.classList.toggle("hidden", state.collapsed);
     el.tier3.classList.toggle("hidden", state.collapsed);
   };
@@ -227,12 +340,14 @@
     el.remotePanel.classList.add("hidden");
     el.overflowMenu.classList.toggle("hidden");
   };
+  el.btnCloseOverflow.onclick = () => el.overflowMenu.classList.add("hidden");
   el.btnSettings.onclick = () => {
     el.overflowMenu.classList.add("hidden");
     el.shortcutsPanel.classList.add("hidden");
     el.remotePanel.classList.add("hidden");
     el.settingsMenu.classList.toggle("hidden");
   };
+  el.btnCloseSettings.onclick = () => el.settingsMenu.classList.add("hidden");
   el.btnShortcuts.onclick = () => {
     el.overflowMenu.classList.add("hidden");
     el.settingsMenu.classList.add("hidden");
@@ -246,13 +361,208 @@
     el.shortcutsPanel.classList.add("hidden");
     el.remotePanel.classList.toggle("hidden");
   };
-  el.btnCloseRemote.onclick = () => el.remotePanel.classList.add("hidden");
+  el.btnCloseRemote.onclick = () => {
+    remoteDismissed = true;
+    el.remotePanel.classList.add("hidden");
+  };
   el.btnRegenQr.onclick = () => postToHost("REGENERATE_REMOTE_QR");
+  let setupStep = 1;
+  let selectedPlanTier = "free";
+  let availableTiers = [
+    { id: "free", name: "Free Trial", priceDisplay: "\u20A60", credits: 1500, capacitySummary: "~1\u20132 mock sessions (15m STT)" },
+    { id: "starter", name: "Starter", priceDisplay: "\u20A615,000", credits: 15000, capacitySummary: "~15\u201320 full 30m interviews" },
+    { id: "standard", name: "Standard", priceDisplay: "\u20A625,000", credits: 25000, capacitySummary: "~30\u201340 interviews + coding" },
+    { id: "pro", name: "Pro / Power", priceDisplay: "\u20A645,000", credits: 50000, capacitySummary: "~65\u201380 interviews + priority" }
+  ];
+
+  function renderPlanTiers() {
+    if (!el.setupTierGrid) return;
+    el.setupTierGrid.innerHTML = "";
+    availableTiers.forEach((t) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `tier-card${selectedPlanTier === t.id ? " selected" : ""}`;
+      card.innerHTML = `
+        <div class="tier-top">
+          <span class="tier-name">${t.name}</span>
+          <span class="tier-price">${t.priceDisplay}</span>
+        </div>
+        <div class="tier-credits">${Number(t.credits).toLocaleString()} Credits</div>
+        <div class="tier-cap">${t.capacitySummary}</div>
+      `;
+      card.onclick = () => {
+        selectedPlanTier = t.id;
+        renderPlanTiers();
+      };
+      el.setupTierGrid.appendChild(card);
+    });
+  }
+
+  function applyWalletUi(wallet) {
+    if (!wallet) return;
+    if (wallet.planTierId) selectedPlanTier = wallet.planTierId;
+    if (el.creditCount) {
+      const c = Math.max(0, Math.round(Number(wallet.creditsRemaining) || 0));
+      el.creditCount.textContent = `${wallet.planName || "Free Trial"} \u2022 ${c.toLocaleString()} credits`;
+    }
+    if (el.deepReasoningBadge) {
+      const on = !!wallet.deepReasoningEnabled;
+      el.deepReasoningBadge.textContent = on ? "ON" : "OFF";
+      el.deepReasoningBadge.classList.toggle("on", on);
+    }
+  }
+
+  function renderSetupStep() {
+    el.setupStepLabel.textContent = `Step ${setupStep} of 3`;
+    el.setupProgressBar.style.width = `${setupStep * 33.33}%`;
+    el.setupStep1.classList.toggle("hidden", setupStep !== 1);
+    el.setupStep2.classList.toggle("hidden", setupStep !== 2);
+    el.setupStep3.classList.toggle("hidden", setupStep !== 3);
+    el.btnSetupBack.classList.toggle("hidden", setupStep === 1);
+    el.btnSetupNext.classList.toggle("hidden", setupStep === 3);
+    el.btnSetupFinish.classList.toggle("hidden", setupStep !== 3);
+    if (setupStep === 2) renderPlanTiers();
+  }
+
+  let remoteDismissed = false;
+  function setMainHudVisible(visible) {
+    el.cvBar?.classList.toggle("hidden", !visible);
+    el.tier1?.classList.toggle("hidden", !visible);
+    if (!visible) {
+      el.tier2?.classList.add("hidden");
+      el.tier3?.classList.add("hidden");
+      el.overflowMenu?.classList.add("hidden");
+      el.settingsMenu?.classList.add("hidden");
+      el.shortcutsPanel?.classList.add("hidden");
+      el.remotePanel?.classList.add("hidden");
+    } else if (!remoteDismissed) {
+      el.remotePanel?.classList.remove("hidden");
+    }
+  }
+
+  let selectedModel = "openai/gpt-4o-mini";
+  function setSelectedModel(modelId) {
+    if (!modelId) return;
+    selectedModel = modelId;
+    document.querySelectorAll(".model-pill").forEach((btn) => {
+      btn.classList.toggle("selected", btn.dataset.model === selectedModel);
+    });
+  }
+
+  document.querySelectorAll(".model-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setSelectedModel(btn.dataset.model);
+      if (el.settingModelPills && el.settingModelPills.contains(btn)) {
+        postToHost("SAVE_SETTINGS", {
+          apiUrl: el.settingApiUrl.value.trim(),
+          openRouterKey: el.settingOpenRouterKey.value.trim(),
+          deepgramKey: el.settingDeepgramKey.value.trim(),
+          aiModel: selectedModel
+        });
+      }
+    });
+  });
+
+  function applyOnboardingUi(onboarding, immediate = false) {
+    const isOnboarded = !!(onboarding && onboarding.isOnboarded);
+    if (onboarding) {
+      if (el.setupUserName) el.setupUserName.value = onboarding.userName || "";
+      if (el.setupTargetRole) el.setupTargetRole.value = onboarding.targetRole || "";
+      if (onboarding.preferredModel) setSelectedModel(onboarding.preferredModel);
+    }
+
+    if (isOnboarded) {
+      el.onboardingStatusPill?.classList.add("hidden");
+      el.onboardingWelcome?.classList.add("hidden");
+      el.setupWizard?.classList.add("hidden");
+      if (immediate) {
+        el.launchSplash?.classList.add("hidden");
+        setMainHudVisible(true);
+      } else {
+        setMainHudVisible(false);
+        setTimeout(() => {
+          el.launchSplash?.classList.add("fade-out");
+          setTimeout(() => {
+            el.launchSplash?.classList.add("hidden");
+            setMainHudVisible(true);
+          }, 360);
+        }, 1050);
+      }
+    } else {
+      setMainHudVisible(false);
+      el.launchSplash?.classList.remove("hidden", "fade-out");
+      el.setupWizard?.classList.add("hidden");
+      setTimeout(() => {
+        el.onboardingStatusPill?.classList.remove("hidden");
+        el.onboardingWelcome?.classList.remove("hidden");
+      }, 950);
+    }
+  }
+
+  if (el.btnStartSetup) {
+    el.btnStartSetup.onclick = () => {
+      setupStep = 1;
+      renderSetupStep();
+      if (el.setupOpenRouterKey && !el.setupOpenRouterKey.value) el.setupOpenRouterKey.value = el.settingOpenRouterKey.value;
+      if (el.setupDeepgramKey && !el.setupDeepgramKey.value) el.setupDeepgramKey.value = el.settingDeepgramKey.value;
+      setSelectedModel(selectedModel);
+      el.launchSplash?.classList.add("hidden");
+      el.setupWizard?.classList.remove("hidden");
+      el.setupUserName?.focus();
+    };
+  }
+  if (el.btnCancelSetup) {
+    el.btnCancelSetup.onclick = () => {
+      el.setupWizard?.classList.add("hidden");
+      el.launchSplash?.classList.remove("hidden", "fade-out");
+      el.onboardingStatusPill?.classList.remove("hidden");
+      el.onboardingWelcome?.classList.remove("hidden");
+    };
+  }
+  if (el.btnSetupBack) {
+    el.btnSetupBack.onclick = () => {
+      if (setupStep > 1) { setupStep--; renderSetupStep(); }
+    };
+  }
+  if (el.btnSetupNext) {
+    el.btnSetupNext.onclick = () => {
+      if (setupStep < 3) { setupStep++; renderSetupStep(); }
+    };
+  }
+  if (el.btnSetupUploadCv) {
+    el.btnSetupUploadCv.onclick = () => postToHost("UPLOAD_CV");
+  }
+  if (el.btnSetupFinish) {
+    el.btnSetupFinish.onclick = () => {
+      postToHost("COMPLETE_ONBOARDING", {
+        userName: el.setupUserName?.value.trim() || "",
+        targetRole: el.setupTargetRole?.value.trim() || "",
+        planTier: selectedPlanTier,
+        preferredModel: selectedModel,
+        openRouterKey: el.setupOpenRouterKey?.value.trim() || "",
+        deepgramKey: el.setupDeepgramKey?.value.trim() || ""
+      });
+    };
+  }
+  if (el.btnDeepReasoning) {
+    el.btnDeepReasoning.onclick = () => {
+      const next = el.deepReasoningBadge?.textContent !== "ON";
+      postToHost("TOGGLE_DEEP_REASONING", { enabled: next });
+    };
+  }
+  if (el.btnResetOnboarding) {
+    el.btnResetOnboarding.onclick = () => {
+      el.settingsMenu.classList.add("hidden");
+      postToHost("RESET_ONBOARDING");
+    };
+  }
+
   el.btnSaveSettings.onclick = () => {
     postToHost("SAVE_SETTINGS", {
       apiUrl: el.settingApiUrl.value.trim(),
       openRouterKey: el.settingOpenRouterKey.value.trim(),
-      deepgramKey: el.settingDeepgramKey.value.trim()
+      deepgramKey: el.settingDeepgramKey.value.trim(),
+      aiModel: selectedModel
     });
     el.settingsSavedMsg.classList.remove("hidden");
     setTimeout(() => el.settingsSavedMsg.classList.add("hidden"), 1500);
@@ -267,8 +577,13 @@
     el.btnEnd.classList.toggle("is-start", !active);
     el.dotScreen.classList.toggle("off", !active);
     el.dotMic.classList.toggle("off", !active);
+    el.dotSystemAudio.classList.toggle("off", !active);
     el.btnToggleScreen.classList.toggle("muted", !active);
     el.btnToggleMic.classList.toggle("muted", !active);
+    el.btnToggleSystemAudio.classList.toggle("muted", !active);
+    if (!active && el.sttStatusBadge) {
+      el.sttStatusBadge.classList.add("hidden");
+    }
   }
 
   el.btnEnd.onclick = () => {
@@ -403,11 +718,27 @@
           el.settingApiUrl.value = data.settings.apiUrl || "";
           el.settingOpenRouterKey.value = data.settings.openRouterKey || "";
           el.settingDeepgramKey.value = data.settings.deepgramKey || "";
+          if (data.settings.aiModel) setSelectedModel(data.settings.aiModel);
         }
         if (data.remote) {
           el.remoteUrl.textContent = data.remote.url || "";
           if (data.remote.qrDataUrl) el.remoteQrImg.src = data.remote.qrDataUrl;
         }
+        if (Array.isArray(data.tiers) && data.tiers.length > 0) availableTiers = data.tiers;
+        applyWalletUi(data.wallet);
+        applyOnboardingUi(data.onboarding);
+        break;
+      case "ONBOARDING_UPDATED":
+        if (data.aiModel) setSelectedModel(data.aiModel);
+        if (data.wallet) applyWalletUi(data.wallet);
+        applyOnboardingUi(data, true);
+        break;
+      case "DISMISS_REMOTE":
+        remoteDismissed = true;
+        el.remotePanel?.classList.add("hidden");
+        break;
+      case "WALLET_UPDATED":
+        applyWalletUi(data);
         break;
       case "REMOTE_UPDATED":
         if (data.url) el.remoteUrl.textContent = data.url;
@@ -429,13 +760,69 @@
       case "SCROLL_ANSWER":
         el.responseCard?.scrollBy({ top: data.delta || 0, behavior: "smooth" });
         break;
+      case "TRANSCRIPT_PARTIAL":
+        state.partialTranscript = data.text || "";
+        renderTranscript();
+        break;
       case "TRANSCRIPT_CHUNK":
+        state.partialTranscript = "";
         state.transcriptChunks = [...state.transcriptChunks.slice(-4), data.text];
         renderTranscript();
         break;
+      case "AUDIO_LEVEL":
+        if (el.voiceOrb) {
+          const level = Math.max(0, Math.min(1, Number(data.level) || 0));
+          el.voiceOrb.style.setProperty("--audio-level", level.toFixed(2));
+          el.voiceOrb.classList.toggle("active", level > 0.04);
+        }
+        break;
+      case "STT_STATUS":
+        if (el.sttStatusBadge) {
+          state.sttSources = state.sttSources || {};
+          const src = data.source || "default";
+          const st = (data.status || "").toLowerCase();
+          state.sttSources[src] = { status: st, message: data.message || data.status || "" };
+
+          const comp = state.sttSources.computer;
+          const mic = state.sttSources.mic;
+          const compOk = comp && comp.status === "connected";
+          const micOk = mic && mic.status === "connected";
+
+          el.sttStatusBadge.classList.remove("hidden", "ok", "err");
+          if (compOk && micOk) {
+            el.sttStatusBadge.textContent = "Speaker + Mic Live";
+            el.sttStatusBadge.classList.add("ok");
+            el.sttStatusBadge.title = "Speaker loopback and microphone live on Deepgram Nova-3";
+          } else if (compOk) {
+            el.sttStatusBadge.textContent = "Speaker Live";
+            el.sttStatusBadge.classList.add("ok");
+            el.sttStatusBadge.title = "Speaker loopback live on Deepgram Nova-3";
+          } else if (micOk) {
+            el.sttStatusBadge.textContent = "Mic Live";
+            el.sttStatusBadge.classList.add("ok");
+            el.sttStatusBadge.title = "Microphone live on Deepgram Nova-3";
+          } else if (st === "connecting" || st.startsWith("reconnecting")) {
+            el.sttStatusBadge.textContent = "Connecting…";
+            el.sttStatusBadge.title = data.message || "Connecting to Deepgram";
+          } else {
+            el.sttStatusBadge.textContent = data.message || "STT Error";
+            el.sttStatusBadge.classList.add("err");
+            el.sttStatusBadge.title = data.message || data.status || "STT Status";
+          }
+        }
+        break;
       case "CLEAR_TRANSCRIPT":
+        state.partialTranscript = "";
         state.transcriptChunks = [];
         renderTranscript();
+        break;
+      case "STREAM_START":
+        if (el.tier3?.classList.contains("hidden")) {
+          el.tier2?.classList.remove("hidden");
+          el.tier3?.classList.remove("hidden");
+          state.collapsed = false;
+        }
+        setAiResponseStatus("loading", "Fetching AI...");
         break;
       case "NEW_ANSWER":
         if (data.turn) {
@@ -443,13 +830,12 @@
           state.history.push(data.turn);
           state.activeIndex = state.history.length - 1;
           renderAnswer();
-          state.credits = Math.max(0, state.credits - 10);
-          if (el.creditCount) el.creditCount.textContent = `${state.credits.toLocaleString()} tokens`;
         }
         break;
       case "CLEAR_ANSWER":
         state.history = [];
         state.activeIndex = -1;
+        setAiResponseStatus("hidden", "");
         renderAnswer();
         break;
       case "HISTORY_NAV":
@@ -462,6 +848,9 @@
         el.screenshotThumb.src = data.previewDataUrl;
         el.screenshotMeta.textContent = `Screenshot (${data.sizeKb} KB) submitted to AI input`;
         el.screenshotBar.classList.remove("hidden");
+        break;
+      case "CV_UPLOADING":
+        setCvUploading(data.fileName);
         break;
       case "CV_UPDATED":
         updateCvDisplay(data.fileName);

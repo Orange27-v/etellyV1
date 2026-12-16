@@ -64,6 +64,41 @@ public class CoreTests
         Assert.Equal(Convert.ToBase64String(png), doc.RootElement.GetProperty("screenshotBase64").GetString());
     }
 
+    [Fact]
+    public void UserOnboardingState_Default_IsNotYetOnboarded()
+    {
+        var state = UserOnboardingState.Default();
+        Assert.False(state.IsOnboarded);
+        Assert.Equal("openai/gpt-4o-mini", state.PreferredModel);
+        Assert.Null(state.CompletedAt);
+    }
+
+    [Fact]
+    public void PlanTiers_And_CreditMetering_MatchSpec()
+    {
+        Assert.Equal(4, PlanTierDefinition.All.Count);
+        Assert.Equal(1500, PlanTierDefinition.GetById("free").Credits);
+        Assert.Equal(900, PlanTierDefinition.GetById("free").SttCapSeconds);
+        Assert.Equal(15000, PlanTierDefinition.GetById("starter").Credits);
+        Assert.Equal(25000, PlanTierDefinition.GetById("standard").Credits);
+        Assert.Equal(50000, PlanTierDefinition.GetById("pro").Credits);
+
+        Assert.Equal(1.0, CreditMetering.CalculateAnswerBurn(outputTokens: 250));
+        Assert.Equal(2.0, CreditMetering.CalculateAnswerBurn(outputTokens: 2000));
+        Assert.Equal(6.5, CreditMetering.CalculateAnswerBurn(outputTokens: 1000, hasScreenshot: true));
+        Assert.Equal(3.0, CreditMetering.CalculateAnswerBurn(outputTokens: 1000, deepReasoning: true));
+        Assert.Equal(1.5, CreditMetering.CalculateAnswerBurn(outputTokens: 1000, inputTokens: 10000));
+    }
+
+    [Fact]
+    public void AiMemoryEntry_StoresKindAndSummary()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var entry = new AiMemoryEntry("screenshot", "Screen [16:35] Algorithm -> Use sliding window", now);
+        Assert.Equal("screenshot", entry.Kind);
+        Assert.Contains("sliding window", entry.Summary);
+    }
+
     private sealed class StubHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

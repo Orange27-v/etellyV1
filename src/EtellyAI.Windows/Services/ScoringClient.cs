@@ -1,6 +1,10 @@
+using System.Collections.Concurrent;
+using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text.Json;
 using EtellyAI.Core.Api;
 using EtellyAI.Core.Interfaces;
@@ -10,7 +14,7 @@ namespace EtellyAI.Windows.Services;
 
 public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringClient
 {
-    private static readonly HttpClient OpenRouterHttp = new()
+    private static readonly HttpClient OpenRouterHttp = new(DnsResolver.CreateResilientHandler())
     {
         BaseAddress = new Uri("https://openrouter.ai/api/v1/"),
         Timeout = TimeSpan.FromSeconds(30)
@@ -18,6 +22,9 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
 
     public string? OpenRouterApiKey { get; set; }
     public string OpenRouterModel { get; set; } = "openai/gpt-4o-mini";
+    public string? AdditionalMemoryContext { get; set; }
+    public int LastPromptTokens { get; private set; }
+    public int LastCompletionTokens { get; private set; }
 
     public async Task<TeleprompterResponse> GenerateAnswerAsync(
         string question,
@@ -26,6 +33,8 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
         byte[]? screenshotPng = null,
         CancellationToken ct = default)
     {
+        LastPromptTokens = 0;
+        LastCompletionTokens = 0;
         if (apiClient is not null)
         {
             try
@@ -48,17 +57,23 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             }
             catch (Exception ex)
             {
+                var isNetworkError = ex is HttpRequestException { StatusCode: null } || ex.InnerException is SocketException;
+                var detail = ex.InnerException?.Message ?? ex.Message;
                 return new TeleprompterResponse(
                     Id: Guid.NewGuid().ToString("N"),
                     Question: string.IsNullOrWhiteSpace(question) ? "OpenRouter Request" : question.Trim(),
-                    LeadThesis: $"OpenRouter error: {ex.Message}",
+                    LeadThesis: $"OpenRouter error: {detail}",
                     Bullets:
                     [
-                        new("Check Key", "Verify your OpenRouter API key in Settings (gear icon)."),
+                        isNetworkError
+                            ? new("Check Network", "Hotspot/DNS failed to reach openrouter.ai. Check internet and retry.")
+                            : new("Check Key", "Verify your OpenRouter API key in Settings (gear icon)."),
                         new("Model", OpenRouterModel),
-                        new("Fallback", "Check internet connection and retry.")
+                        new("Fallback", "Retry with Ctrl+Enter once connection is stable.")
                     ],
-                    ClosingCue: "Update your key in Settings and press Ctrl+Enter to retry.",
+                    ClosingCue: isNetworkError
+                        ? "Press Ctrl+Enter to retry."
+                        : "Update your key in Settings and press Ctrl+Enter to retry.",
                     Timestamp: DateTime.Now.ToString("HH:mm"));
             }
         }
@@ -102,12 +117,15 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
         byte[]? screenshotPng,
         CancellationToken ct)
     {
-        var cvBlock = cvProfile is not null && !string.IsNullOrWhiteSpace(cvProfile.RawText)
-            ? $"\n\nCandidate CV ({cvProfile.FileName}):\n{cvProfile.ToPromptContext(3500)}"
-            : string.Empty;
+        var memoryBlock = !string.IsNullOrWhiteSpace(AdditionalMemoryContext)
+            ? $"\n\nLearned Context & Memory:\n{AdditionalMemoryContext}"
+            : (cvProfile is not null && !string.IsNullOrWhiteSpace(cvProfile.RawText)
+                ? $"\n\nCandidate CV ({cvProfile.FileName}):\n{cvProfile.ToPromptContext(2200)}"
+                : string.Empty);
 
         var systemPrompt =
-            $"{profile.SystemPrompt}{cvBlock}\n\n" +
+            $"{profile.SystemPrompt}{memoryBlock}\n\n" +
+            "Use the Learned Context & Memory (CV, recent screenshots, and prior turns) when relevant. " +
             "Respond ONLY as valid JSON with this exact schema: " +
             "{\"leadThesis\":\"...\",\"bullets\":[{\"label\":\"...\",\"detail\":\"...\"}],\"closingCue\":\"...\"}. " +
             "Keep leadThesis to 1 crisp sentence, bullets to exactly 3 concise items, and closingCue to 1 brief tactical line.";
@@ -124,27 +142,74 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             }
             : userText;
 
-        var payload = new
-        {
-            model = OpenRouterModel,
-            temperature = 0.3,
-            messages = new object[]
+        var activeModel = string.IsNullOrWhiteSpace(OpenRouterModel) || OpenRouterModel.StartsWith("deepseek/", StringComparison.OrdinalIgnoreCase)
+            ? "openai/gpt-4o-mini"
+            : OpenRouterModel;
+
+        object payload = activeModel.StartsWith("openai/", StringComparison.OrdinalIgnoreCase)
+            ? new
             {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userContent }
+                model = activeModel,
+                temperature = 0.3,
+                max_tokens = 450,
+                response_format = new { type = "json_object" },
+                messages = new object[]
+                {
+                    new { role = "system", content = systemPrompt },
+                    new { role = "user", content = userContent }
+                }
             }
-        };
+            : new
+            {
+                model = activeModel,
+                temperature = 0.3,
+                max_tokens = 450,
+                messages = new object[]
+                {
+                    new { role = "system", content = systemPrompt },
+                    new { role = "user", content = userContent }
+                }
+            };
 
-        using var req = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", OpenRouterApiKey);
-        req.Headers.TryAddWithoutValidation("HTTP-Referer", "https://etelly.ai");
-        req.Headers.TryAddWithoutValidation("X-Title", "EtellyAI Windows");
-        req.Content = JsonContent.Create(payload);
+        const int maxAttempts = 3;
+        HttpResponseMessage? res = null;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", OpenRouterApiKey);
+            req.Headers.TryAddWithoutValidation("HTTP-Referer", "https://etelly.ai");
+            req.Headers.TryAddWithoutValidation("X-OpenRouter-Title", "EtellyAI Windows");
+            req.Content = JsonContent.Create(payload);
 
-        using var res = await OpenRouterHttp.SendAsync(req, ct);
-        res.EnsureSuccessStatusCode();
+            try
+            {
+                res = await OpenRouterHttp.SendAsync(req, ct);
+                break;
+            }
+            catch (HttpRequestException ex) when (attempt < maxAttempts && ex.StatusCode is null)
+            {
+                await Task.Delay(800, ct);
+            }
+            catch (SocketException) when (attempt < maxAttempts)
+            {
+                await Task.Delay(800, ct);
+            }
+        }
 
-        using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var response = res ?? throw new HttpRequestException("Failed to reach OpenRouter after retries.");
+        if (!response.IsSuccessStatusCode)
+        {
+            var errBody = await response.Content.ReadAsStringAsync(ct);
+            var apiMessage = TryExtractOpenRouterError(errBody) ?? $"HTTP {(int)response.StatusCode} ({response.ReasonPhrase})";
+            throw new HttpRequestException(apiMessage, null, response.StatusCode);
+        }
+
+        using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        if (doc.RootElement.TryGetProperty("usage", out var usage))
+        {
+            if (usage.TryGetProperty("prompt_tokens", out var pt)) LastPromptTokens = pt.GetInt32();
+            if (usage.TryGetProperty("completion_tokens", out var ctTokens)) LastCompletionTokens = ctTokens.GetInt32();
+        }
         var content = doc.RootElement
             .GetProperty("choices")[0]
             .GetProperty("message")
@@ -152,6 +217,25 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             .GetString() ?? string.Empty;
 
         return ParseTeleprompterJson(userText, content);
+    }
+
+    private static string? TryExtractOpenRouterError(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("error", out var err) &&
+                err.TryGetProperty("message", out var msg))
+            {
+                return msg.GetString();
+            }
+        }
+        catch
+        {
+            // Ignore malformed error body.
+        }
+        return null;
     }
 
     private static TeleprompterResponse ParseTeleprompterJson(string question, string raw)

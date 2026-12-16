@@ -1,0 +1,11 @@
+{
+  "name": "etellyai-windows-hud",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./wwwroot/tailwind.input.css -o ./wwwroot/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./wwwroot/tailwind.input.css -o ./wwwroot/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

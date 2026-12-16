@@ -4,23 +4,121 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtellyAI HUD</title>
-  <link rel="stylesheet" href="hud.css?v=24" />
+  <link rel="stylesheet" href="tailwind.css?v=1" />
+  <link rel="stylesheet" href="hud.css?v=44" />
 </head>
 <body>
   <div id="focus-toast" class="focus-toast hidden" role="status"></div>
   <div id="hud-root" class="hud-root">
+    <!-- LAUNCH ANIMATION & ONBOARDING WELCOME -->
+    <section id="launch-splash" class="hud-surface launch-splash tw-card">
+      <div class="launch-stage flex items-center gap-3">
+        <div class="launch-emblem">
+          <span class="launch-ring r1"></span>
+          <span class="launch-ring r2"></span>
+          <svg class="launch-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="#252526" stroke="#FFFFFF" stroke-width="1.4" />
+            <path d="M7.5 8h9M7.5 12h6.5M7.5 16h9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="launch-copy">
+          <div class="launch-title text-[15px] font-semibold tracking-tight text-white">EtellyAI</div>
+          <div class="launch-subtitle text-[11.5px] text-muted">Real-Time Interview &amp; Audio Copilot</div>
+        </div>
+        <button id="btn-splash-drag" class="icon-btn drag-handle" title="Drag to Move Window">
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="5 9 2 12 5 15" />
+            <polyline points="9 5 12 2 15 5" />
+            <polyline points="15 19 12 22 9 19" />
+            <polyline points="19 9 22 12 19 15" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <line x1="12" y1="2" x2="12" y2="22" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="onboarding-welcome" class="onboarding-welcome hidden flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+        <p class="onboarding-desc text-[12px] leading-relaxed text-muted">Complete a quick 3-step setup to pick your plan, AI model, and audio/CV context.</p>
+        <div class="onboarding-actions shrink-0">
+          <button id="btn-start-setup" class="setup-cta-btn tw-btn-primary">Set Up</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-STEP SETUP WIZARD -->
+    <section id="setup-wizard" class="hud-surface setup-wizard tw-card hidden">
+      <div class="settings-header flex items-center justify-between">
+        <span class="menu-label text-[12px] font-semibold text-white">EtellyAI Setup <span class="text-muted font-normal">&mdash;</span> <span id="setup-step-label" class="text-success">Step 1 of 3</span></span>
+        <button id="btn-cancel-setup" class="mini-btn subtle tw-btn-ghost">Back</button>
+      </div>
+
+      <div class="setup-progress">
+        <div id="setup-progress-bar" class="setup-progress-bar" style="width: 33%"></div>
+      </div>
+
+      <div id="setup-step-1" class="setup-step space-y-2">
+        <div class="setup-step-title text-[12.5px] font-semibold text-white">1. Your Profile</div>
+        <div class="setup-fields grid grid-cols-2 gap-2.5">
+          <label class="vscode-field">
+            <span class="vscode-label tw-label">Full Name</span>
+            <input id="setup-user-name" class="settings-input tw-input" type="text" placeholder="Enter your full name" />
+          </label>
+          <label class="vscode-field">
+            <span class="vscode-label tw-label">Target Role</span>
+            <input id="setup-target-role" class="settings-input tw-input" type="text" placeholder="e.g. Senior Software Engineer" />
+          </label>
+        </div>
+      </div>
+
+      <div id="setup-step-2" class="setup-step hidden space-y-2">
+        <div class="setup-step-title text-[12.5px] font-semibold text-white">2. Choose Your Plan</div>
+        <div id="setup-tier-grid" class="setup-tier-grid grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <div id="setup-step-3" class="setup-step hidden space-y-2.5">
+        <div class="setup-step-title text-[12.5px] font-semibold text-white">3. AI Model &amp; Ready</div>
+        <div class="setup-fields grid grid-cols-2 gap-2.5">
+          <div class="vscode-field col-span-2">
+            <span class="vscode-label tw-label">Default AI Model</span>
+            <div id="setup-model-pills" class="model-pills">
+              <button type="button" class="model-pill selected" data-model="openai/gpt-4o-mini">GPT-4o mini</button>
+              <button type="button" class="model-pill" data-model="openai/gpt-4o">GPT-4o</button>
+              <button type="button" class="model-pill" data-model="google/gemini-4-neon">Gemini</button>
+            </div>
+          </div>
+          <label class="vscode-field">
+            <span class="vscode-label tw-label">OpenRouter API Key</span>
+            <input id="setup-openrouter-key" class="settings-input tw-input" type="password" placeholder="sk-or-v1-..." />
+          </label>
+          <label class="vscode-field col-span-2">
+            <span class="vscode-label tw-label">Deepgram API Key</span>
+            <input id="setup-deepgram-key" class="settings-input tw-input" type="password" placeholder="Live audio STT key" />
+          </label>
+        </div>
+        <div class="setup-ready-box tw-subcard p-2.5">
+          <div class="setup-ready-row flex items-center gap-2 text-[12px]">
+            <span class="font-medium text-white">CV / Resume:</span>
+            <span id="setup-cv-status" class="cv-bar-status text-muted">Optional</span>
+            <button id="btn-setup-upload-cv" class="mini-btn tw-btn-ghost ml-auto">Upload CV</button>
+          </div>
+          <div class="setup-ready-note text-[11.5px] text-muted">System audio loopback &amp; mic ready. <strong class="text-white">1 Credit = 1,000 tokens</strong>.</div>
+        </div>
+      </div>
+
+      <div class="setup-nav flex items-center gap-2 pt-1">
+        <button id="btn-setup-back" class="mini-btn subtle tw-btn-ghost hidden">Back</button>
+        <div style="flex:1"></div>
+        <button id="btn-setup-next" class="pill-btn compact tw-btn-primary">Next</button>
+        <button id="btn-setup-finish" class="setup-cta-btn tw-btn-primary hidden">Finish Setup</button>
+      </div>
+    </section>
+
     <!-- TOP BAR: Etelly Brand + CV / Resume Context Bar -->
-    <section id="cv-bar" class="hud-surface cv-bar">
+    <section id="cv-bar" class="hud-surface cv-bar hidden">
       <div class="brand-logo" title="EtellyAI">
         <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="etellyGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#34C759" />
-              <stop offset="100%" stop-color="#0EA5E9" />
-            </linearGradient>
-          </defs>
-          <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#etellyGrad)" />
-          <path d="M7.5 8h9M7.5 12h6.5M7.5 16h9" stroke="#0B0F14" stroke-width="2.2" stroke-linecap="round" />
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#252526" stroke="#FFFFFF" stroke-width="1.4" />
+          <path d="M7.5 8h9M7.5 12h6.5M7.5 16h9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
         </svg>
         <span class="brand-name">Etelly</span>
       </div>
@@ -63,7 +161,7 @@
     </section>
 
     <!-- TIER 1: Top Action Toolbar -->
-    <header id="tier-1" class="hud-surface tier-1">
+    <header id="tier-1" class="hud-surface tier-1 hidden">
       <div class="status-cluster">
         <button id="btn-toggle-screen" class="status-icon status-btn" title="Toggle Screen Context">
           <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -81,6 +179,14 @@
             <line x1="8" y1="23" x2="16" y2="23" />
           </svg>
           <span id="dot-mic" class="live-dot"></span>
+        </button>
+        <button id="btn-toggle-system-audio" class="status-icon status-btn" title="Toggle Computer Audio (Loopback)">
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span id="dot-system-audio" class="live-dot"></span>
         </button>
       </div>
 
@@ -126,68 +232,84 @@
             </svg>
           </button>
         </div>
-        <div class="menu-wrapper">
-          <button id="btn-menu" class="icon-btn" title="Prompt Profiles, CV & Settings">
-            <svg class="feather-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="1.5" />
-              <circle cx="12" cy="5" r="1.5" />
-              <circle cx="12" cy="19" r="1.5" />
-            </svg>
-          </button>
-          <div id="overflow-menu" class="overflow-menu hidden">
-            <div class="menu-section">
-              <div class="menu-label">Prompt Profile</div>
-              <div id="profile-list" class="profile-list"></div>
-            </div>
-            <div class="menu-divider"></div>
-            <div class="menu-section">
-              <div class="menu-label">CV / Resume Context</div>
-              <div class="cv-row">
-                <span id="cv-status" class="cv-status">No CV uploaded</span>
-                <div class="cv-actions">
-                  <button id="btn-upload-cv" class="mini-btn">Upload</button>
-                  <button id="btn-clear-cv" class="mini-btn subtle hidden">Clear</button>
-                </div>
-              </div>
-            </div>
-            <div class="menu-divider"></div>
-            <div class="menu-section">
-              <div class="menu-row">
-                <span class="menu-label">Opacity</span>
-                <input id="opacity-slider" type="range" min="35" max="100" value="85" />
-              </div>
-              <button id="btn-clickthrough" class="menu-toggle">
-                <span>Click-Through (Ctrl+Alt+T)</span>
-                <span id="clickthrough-badge" class="badge">OFF</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <button id="btn-menu" class="icon-btn" title="Overflow Menu (Prompt Profiles, CV &amp; Display)">
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="12" cy="5" r="1.5" />
+            <circle cx="12" cy="19" r="1.5" />
+          </svg>
+        </button>
         <button id="btn-end" class="end-btn is-start" title="Start Session">Start</button>
       </div>
     </header>
+
+    <!-- FULL-WIDTH OVERFLOW MENU PANEL -->
+    <section id="overflow-menu" class="hud-surface settings-panel hidden">
+      <div class="settings-header">
+        <span class="menu-label">Overflow Menu &mdash; Prompt Profiles &amp; Display</span>
+        <button id="btn-close-overflow" class="mini-btn subtle">Close</button>
+      </div>
+
+      <div class="overflow-grid">
+        <div class="menu-section">
+          <div class="menu-label">Prompt Profile</div>
+          <div id="profile-list" class="profile-list"></div>
+        </div>
+        <div class="menu-section">
+          <div class="menu-label">CV / Resume Context</div>
+          <div class="cv-row">
+            <span id="cv-status" class="cv-status">No CV uploaded</span>
+            <div class="cv-actions">
+              <button id="btn-upload-cv" class="mini-btn">Upload</button>
+              <button id="btn-clear-cv" class="mini-btn subtle hidden">Clear</button>
+            </div>
+          </div>
+          <div class="menu-row" style="margin-top: 6px;">
+            <span class="menu-label">Opacity</span>
+            <input id="opacity-slider" type="range" min="35" max="100" value="85" />
+          </div>
+          <button id="btn-clickthrough" class="menu-toggle">
+            <span>Click-Through (Ctrl+Alt+T)</span>
+            <span id="clickthrough-badge" class="badge">OFF</span>
+          </button>
+          <button id="btn-deep-reasoning" class="menu-toggle">
+            <span>Deep Reasoning (3x Credits)</span>
+            <span id="deep-reasoning-badge" class="badge">OFF</span>
+          </button>
+        </div>
+      </div>
+    </section>
 
     <!-- FULL-WIDTH SETTINGS PANEL -->
     <section id="settings-menu" class="hud-surface settings-panel hidden">
       <div class="settings-header">
         <span class="menu-label">Settings &amp; Controls</span>
-        <span id="settings-saved-msg" class="settings-saved hidden">Saved</span>
+        <div class="cv-actions">
+          <span id="settings-saved-msg" class="settings-saved hidden">Saved</span>
+          <button id="btn-close-settings" class="mini-btn subtle">Close</button>
+        </div>
       </div>
 
-      <div class="settings-grid">
-        <input id="setting-api-url" class="settings-input" type="text" placeholder="Backend URL (e.g. http://localhost:5000)" />
-        <input id="setting-openrouter-key" class="settings-input" type="password" placeholder="OpenRouter API Key (optional)" />
-        <input id="setting-deepgram-key" class="settings-input" type="password" placeholder="Deepgram API Key (optional)" />
+      <div class="settings-keys-row">
+        <div class="settings-grid">
+          <input id="setting-api-url" class="settings-input" type="text" placeholder="Backend URL (e.g. http://localhost:5000)" />
+          <input id="setting-openrouter-key" class="settings-input" type="password" placeholder="OpenRouter API Key (optional)" />
+          <input id="setting-deepgram-key" class="settings-input" type="password" placeholder="Deepgram API Key (optional)" />
+        </div>
+        <div id="setting-model-pills" class="model-pills" title="Select AI Model">
+          <button type="button" class="model-pill selected" data-model="openai/gpt-4o-mini">GPT-4o mini</button>
+          <button type="button" class="model-pill" data-model="openai/gpt-4o">GPT-4o</button>
+          <button type="button" class="model-pill" data-model="google/gemini-4-neon">Gemini</button>
+        </div>
+        <button id="btn-save-settings" class="pill-btn compact">Save Keys</button>
       </div>
 
       <div class="settings-footer">
-        <div class="settings-toggles">
-          <button id="btn-hover-through" class="menu-toggle compact-toggle">
-            <span>Hover Through (Ctrl+Alt+T)</span>
-            <span id="hoverthrough-badge" class="badge">OFF</span>
-          </button>
-          <button id="btn-save-settings" class="pill-btn compact">Save Keys</button>
-        </div>
+        <button id="btn-hover-through" class="menu-toggle compact-toggle">
+          <span>Hover Through (Ctrl+Alt+T)</span>
+          <span id="hoverthrough-badge" class="badge">OFF</span>
+        </button>
+        <button id="btn-reset-onboarding" class="mini-btn subtle" title="Reset onboarding status and re-run setup">Reset Setup</button>
         <button id="btn-exit-app" class="end-btn" title="Close the Application">Exit</button>
       </div>
     </section>
@@ -240,7 +362,7 @@
     </section>
 
     <!-- CENTERED PHONE REMOTE QR POPUP (ON STARTUP) -->
-    <section id="remote-panel" class="hud-surface settings-panel remote-modal">
+    <section id="remote-panel" class="hud-surface settings-panel remote-modal hidden">
       <div class="settings-header">
         <span class="menu-label">Phone Web Controller (Same Wi-Fi)</span>
         <div class="cv-actions">
@@ -262,7 +384,7 @@
 
     <!-- TIER 2: Live Transcription Strip -->
     <section id="tier-2" class="hud-surface tier-2 hidden">
-      <div class="voice-orb" title="Voice Activity">
+      <div class="voice-orb" id="voice-orb" title="Voice &amp; Computer Audio Activity">
         <span class="voice-ring r1"></span>
         <span class="voice-ring r2"></span>
         <span class="voice-core"></span>
@@ -271,6 +393,7 @@
       <div id="transcript-pills" class="transcript-pills"></div>
 
       <div class="transcript-controls">
+        <span id="stt-status-badge" class="stt-status-badge hidden" title="Live Transcription Status"></span>
         <button id="btn-clear-transcript" class="pill-btn compact" title="Clear Transcript (Ctrl+Shift+Backspace)">
           <span>Clear</span>
           <kbd class="keycap"><span>Ctrl+Shift+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" /><line x1="18" y1="9" x2="12" y2="15" /><line x1="12" y1="9" x2="18" y2="15" /></svg></kbd>
@@ -386,11 +509,16 @@
               <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" />
             </svg>
           </button>
+          <div id="ai-response-status" class="ai-response-status hidden" role="status">
+            <span id="ai-status-spinner" class="ai-spinner hidden" aria-hidden="true"></span>
+            <span id="ai-status-dot" class="ai-status-dot"></span>
+            <span id="ai-status-text">Ready</span>
+          </div>
         </footer>
       </div>
     </main>
   </div>
 
-  <script src="hud.js?v=23"></script>
+  <script src="hud.js?v=42"></script>
 </body>
 </html>
