@@ -19,7 +19,7 @@ public sealed class WasapiMicCapture : IAudioCapture
         _waveIn = new WaveInEvent
         {
             WaveFormat = new WaveFormat(16000, 16, 1),
-            BufferMilliseconds = 100
+            BufferMilliseconds = 40
         };
 
         _waveIn.DataAvailable += (_, args) =>

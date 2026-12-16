@@ -12,15 +12,17 @@ namespace EtellyAI.Windows.Services;
 /// </summary>
 public sealed class AiMemoryService(ILocalStore store)
 {
-    private const int MaxShortTermEntries = 8;
-    private const int MaxCvChars = 2200;
-    private const int MaxMemoryBlockChars = 3200;
+    private const int MaxShortTermEntries = 6;
+    private const int MaxCvChars = 1200;
+    private const int MaxMemoryBlockChars = 1600;
 
     private readonly object _sync = new();
     private readonly List<AiMemoryEntry> _entries = [];
     private CvProfile? _cachedCv;
     private UserOnboardingState? _cachedOnboarding;
     private bool _loaded;
+
+    public CvProfile? CachedCv => _cachedCv;
 
     public async Task InitializeAsync(CancellationToken ct = default)
     {

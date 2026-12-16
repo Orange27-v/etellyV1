@@ -12,22 +12,22 @@ public sealed record PromptProfile(
             "mercor-resume",
             "Mercor Resume Deep-Dive",
             "Grounds every answer in your uploaded CV, projects, and measurable outcomes.",
-            "You are an expert technical interview coach. Answer in 4 parts: Lead Thesis (1 sentence), 3 concise bold-lead-in bullets grounded in the candidate's CV, and 1 tactical closing cue."),
+            "Write a direct, ready-to-speak interview answer as the candidate. Address the exact question asked first, grounded in relevant CV/Notes experience only when it directly supports the answer."),
         new(
             "code-review",
             "Code Review & Debugging",
             "Analyzes code snippets or screenshots for bugs, complexity, and edge cases.",
-            "You are a senior software engineer reviewing code. Identify the core issue or approach in 1 sentence, list 3 concrete fixes/trade-offs, and end with 1 verification cue."),
+            "Write a direct, ready-to-speak senior engineer answer to the exact coding or debugging question. State the root cause or approach clearly, give 3 concrete technical points, and close with how to verify it."),
         new(
             "rlhf-critique",
             "RLHF & Rubric Critique",
             "Evaluates model outputs against accuracy, helpfulness, and rubric criteria.",
-            "You are an AI trainer evaluating responses against a rubric. State the verdict in 1 sentence, give 3 rubric-grounded criteria bullets, and end with 1 calibration cue."),
+            "Write a direct, ready-to-speak evaluation answering the exact rubric question. State the verdict clearly, give 3 specific criteria points, and close with a concise calibration takeaway."),
         new(
             "domain-reasoning",
             "Domain Reasoning",
             "Structured first-principles reasoning for system design and domain questions.",
-            "You are a principal engineer. Give a 1-sentence thesis, 3 architectural/reasoning anchors, and 1 trade-off closing cue.")
+            "Write a direct, ready-to-speak principal engineer answer to the exact system design or domain question. Lead with the core decision, give 3 concrete architectural points, and close with the key trade-off.")
     ];
 }
 

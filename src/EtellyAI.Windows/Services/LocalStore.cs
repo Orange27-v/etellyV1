@@ -9,6 +9,8 @@ namespace EtellyAI.Windows.Services;
 public sealed class LocalStore : ILocalStore
 {
     private readonly string _connectionString;
+    private volatile bool _initialized;
+    private readonly SemaphoreSlim _initLock = new(1, 1);
 
     public LocalStore()
         : this(Path.Combine(
@@ -28,58 +30,71 @@ public sealed class LocalStore : ILocalStore
 
     public async Task InitializeAsync(CancellationToken ct = default)
     {
-        await using var conn = new SqliteConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        if (_initialized) return;
+        await _initLock.WaitAsync(ct);
+        try
+        {
+            if (_initialized) return;
+            await using var conn = new SqliteConnection(_connectionString);
+            await conn.OpenAsync(ct);
 
-        var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            CREATE TABLE IF NOT EXISTS cv_profile (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                file_name TEXT NOT NULL,
-                raw_text TEXT NOT NULL,
-                uploaded_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS sessions (
-                id TEXT PRIMARY KEY,
-                role TEXT NOT NULL,
-                profile_id TEXT NOT NULL,
-                started_at TEXT NOT NULL,
-                ended_at TEXT NULL,
-                turns_json TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS user_onboarding (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                is_onboarded INTEGER NOT NULL DEFAULT 0,
-                user_name TEXT NOT NULL DEFAULT '',
-                target_role TEXT NOT NULL DEFAULT '',
-                preferred_model TEXT NOT NULL DEFAULT 'openai/gpt-4o-mini',
-                completed_at TEXT NULL,
-                updated_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS user_wallet (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                plan_tier TEXT NOT NULL DEFAULT 'free',
-                credits_remaining REAL NOT NULL DEFAULT 1500,
-                stt_seconds_used INTEGER NOT NULL DEFAULT 0,
-                deep_reasoning_enabled INTEGER NOT NULL DEFAULT 0,
-                updated_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS credit_ledger (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                created_at TEXT NOT NULL,
-                kind TEXT NOT NULL,
-                delta_credits REAL NOT NULL,
-                balance_after REAL NOT NULL,
-                note TEXT NOT NULL DEFAULT ''
-            );
-            CREATE TABLE IF NOT EXISTS ai_memory (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                kind TEXT NOT NULL,
-                summary TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            """;
-        await cmd.ExecuteNonQueryAsync(ct);
+            var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                PRAGMA journal_mode=WAL;
+                PRAGMA synchronous=NORMAL;
+                CREATE TABLE IF NOT EXISTS cv_profile (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    file_name TEXT NOT NULL,
+                    raw_text TEXT NOT NULL,
+                    uploaded_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS sessions (
+                    id TEXT PRIMARY KEY,
+                    role TEXT NOT NULL,
+                    profile_id TEXT NOT NULL,
+                    started_at TEXT NOT NULL,
+                    ended_at TEXT NULL,
+                    turns_json TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS user_onboarding (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    is_onboarded INTEGER NOT NULL DEFAULT 0,
+                    user_name TEXT NOT NULL DEFAULT '',
+                    target_role TEXT NOT NULL DEFAULT '',
+                    preferred_model TEXT NOT NULL DEFAULT 'openai/gpt-4o-mini',
+                    completed_at TEXT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS user_wallet (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    plan_tier TEXT NOT NULL DEFAULT 'free',
+                    credits_remaining REAL NOT NULL DEFAULT 1500,
+                    stt_seconds_used INTEGER NOT NULL DEFAULT 0,
+                    deep_reasoning_enabled INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS credit_ledger (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created_at TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    delta_credits REAL NOT NULL,
+                    balance_after REAL NOT NULL,
+                    note TEXT NOT NULL DEFAULT ''
+                );
+                CREATE TABLE IF NOT EXISTS ai_memory (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kind TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                """;
+            await cmd.ExecuteNonQueryAsync(ct);
+            _initialized = true;
+        }
+        finally
+        {
+            _initLock.Release();
+        }
     }
 
     public async Task SaveCvAsync(CvProfile profile, CancellationToken ct = default)

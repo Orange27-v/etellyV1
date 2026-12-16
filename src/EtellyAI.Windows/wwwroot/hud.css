@@ -792,11 +792,13 @@ button, input, select, textarea {
 /* Tier 2 */
 .tier-2 {
   width: 100%;
-  height: 40px;
+  min-height: 48px;
+  height: auto;
+  max-height: 112px;
   border-radius: 8px;
-  padding: 5px 8px;
+  padding: 7px 10px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   flex-shrink: 0;
@@ -884,22 +886,31 @@ button, input, select, textarea {
 
 .transcript-pills {
   flex: 1;
+  min-width: 0;
+  max-height: 96px;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  overflow: hidden;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  overflow-y: auto;
 }
 
 .phrase-pill {
-  padding: 3px 10px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: var(--text-secondary);
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--text-primary);
   font-size: 12.5px;
-  line-height: 1.2;
-  white-space: nowrap;
+  line-height: 1.42;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.phrase-partial {
+  color: var(--text-muted);
 }
 
 .transcript-controls {
@@ -912,12 +923,11 @@ button, input, select, textarea {
 
 .tier-2.expanded {
   height: auto;
-  min-height: 40px;
+  max-height: 200px;
 }
 
 .tier-2.expanded .transcript-pills {
-  flex-wrap: wrap;
-  justify-content: flex-start;
+  max-height: 184px;
 }
 
 /* Tier 3 */
@@ -1073,18 +1083,60 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  overflow-y: auto;
+  overflow: hidden;
+  min-height: 0;
 }
 
 .response-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
+  padding-right: 4px;
+}
+
+.reel-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 6px 18px;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.15s ease;
+}
+
+.reel-turn:first-child {
+  padding-top: 6px;
+}
+
+.reel-turn:last-child {
+  border-bottom: none;
+  padding-bottom: 6px;
+}
+
+.reel-turn:hover,
+.reel-turn.active {
+  opacity: 1;
+  background: transparent;
+}
+
+.reel-time {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.35);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .question-row {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 10px;
 }
@@ -1093,41 +1145,44 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-muted);
-  font-size: 13px;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
 }
 
 .lead-thesis {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.45;
-  color: var(--text-primary);
+  line-height: 1.5;
+  color: #f3f3f3;
 }
 
 .bullet-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-secondary);
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: rgba(255, 255, 255, 0.76);
 }
 
 .bullet-list li::before {
-  content: "• ";
-  color: var(--text-muted);
+  content: "– ";
+  color: rgba(255, 255, 255, 0.32);
 }
 
 .bullet-list strong {
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .closing-cue {
-  font-size: 13.5px;
-  color: var(--text-secondary);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.56);
   padding-top: 2px;
+  line-height: 1.45;
 }
 
 .empty-state {
@@ -1138,12 +1193,20 @@ button, input, select, textarea {
 
 .card-footer {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
   padding-top: 12px;
   font-size: 11.5px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+#answer-timestamp {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .feedback-btn {
@@ -1158,22 +1221,78 @@ button, input, select, textarea {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  flex-shrink: 0;
 }
 .feedback-btn:hover { color: var(--text-primary); }
 .feedback-btn.active { color: var(--accent-live-green); }
 .icon-btn.copied { color: var(--accent-live-green); }
 
-.ai-response-status {
+.card-footer-right {
   margin-left: auto;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.card-footer-right > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ai-response-status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  max-width: 155px;
   padding: 0;
   border: none;
   background: transparent;
   font-size: 11px;
   font-weight: 400;
   color: rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ai-status-dot,
+.ai-spinner {
+  flex-shrink: 0;
+}
+
+.ai-status-viewport {
+  display: inline-block;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#ai-status-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.ai-response-status.marquee .ai-status-viewport {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+}
+
+.ai-response-status.marquee #ai-status-text {
+  padding-left: 100%;
+  animation: aiStatusMarquee 10s linear infinite;
+}
+
+.ai-response-status.marquee:hover #ai-status-text {
+  animation-play-state: paused;
+}
+
+@keyframes aiStatusMarquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
 }
 
 .ai-response-status.ok .ai-status-dot {

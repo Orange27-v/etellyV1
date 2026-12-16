@@ -44,6 +44,7 @@ public sealed class SttWebSocketClient(
     private readonly SemaphoreSlim _sendLock = new(1, 1);
 
     private volatile bool _isDisposed;
+    private int _disposeOnce;
     private int _reconnectAttempts;
     private DateTime _lastSpeechUtc = DateTime.MinValue;
     private bool _gateOpen;
@@ -307,27 +308,31 @@ public sealed class SttWebSocketClient(
 
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposeOnce, 1) != 0) return;
         _isDisposed = true;
         _audioChannel.Writer.TryComplete();
         _loopCts?.Cancel();
         if (_socket is { State: WebSocketState.Open })
         {
-            await _sendLock.WaitAsync();
             try
             {
-                if (_socket is { State: WebSocketState.Open })
+                await _sendLock.WaitAsync();
+                try
                 {
-                    await _socket.SendAsync(CloseStreamBytes, WebSocketMessageType.Text, true, CancellationToken.None);
-                    await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Session ended", CancellationToken.None);
+                    if (_socket is { State: WebSocketState.Open })
+                    {
+                        await _socket.SendAsync(CloseStreamBytes, WebSocketMessageType.Text, true, CancellationToken.None);
+                        await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Session ended", CancellationToken.None);
+                    }
+                }
+                finally
+                {
+                    _sendLock.Release();
                 }
             }
             catch
             {
-                // Ignore close errors during disposal.
-            }
-            finally
-            {
-                _sendLock.Release();
+                // Ignore close/lock errors during disposal.
             }
         }
         _socket?.Dispose();

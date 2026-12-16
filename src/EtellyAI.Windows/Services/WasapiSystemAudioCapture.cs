@@ -10,7 +10,7 @@ namespace EtellyAI.Windows.Services;
 /// </summary>
 public sealed class WasapiSystemAudioCapture : IAudioCapture
 {
-    private const int ChunkBytes = 3200; // 100 ms at 16 kHz mono 16-bit PCM
+    private const int ChunkBytes = 1280; // 40 ms at 16 kHz mono 16-bit PCM for low-latency streaming
 
     private readonly object _sync = new();
     private WasapiLoopbackCapture? _capture;

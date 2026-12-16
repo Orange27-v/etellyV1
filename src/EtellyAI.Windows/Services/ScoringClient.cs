@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using EtellyAI.Core.Api;
 using EtellyAI.Core.Interfaces;
 using EtellyAI.Core.Models;
@@ -20,11 +21,27 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
         Timeout = TimeSpan.FromSeconds(30)
     };
 
+    public static async Task PrewarmConnectionAsync()
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var req = new HttpRequestMessage(HttpMethod.Head, "models");
+            using var _ = await OpenRouterHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+        }
+        catch
+        {
+            // Best-effort TLS warm-up.
+        }
+    }
+
     public string? OpenRouterApiKey { get; set; }
     public string OpenRouterModel { get; set; } = "openai/gpt-4o-mini";
     public string? AdditionalMemoryContext { get; set; }
+    public bool ExpandedDetailMode { get; set; }
     public int LastPromptTokens { get; private set; }
     public int LastCompletionTokens { get; private set; }
+    public event Action<string>? OnStreamPreview;
 
     public async Task<TeleprompterResponse> GenerateAnswerAsync(
         string question,
@@ -123,12 +140,21 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
                 ? $"\n\nCandidate CV ({cvProfile.FileName}):\n{cvProfile.ToPromptContext(2200)}"
                 : string.Empty);
 
+        var detailInstruction = ExpandedDetailMode
+            ? "EXPANDED DETAIL MODE: Provide comprehensive, in-depth coverage with broader scope, concrete examples, edge cases, and architectural/practical trade-offs. " +
+              "Keep leadThesis to 2 thorough spoken sentences, bullets to 5 rich detailed points, and closingCue to 1 strong strategic wrap-up."
+            : "Keep leadThesis to 1 crisp spoken sentence, bullets to exactly 3 concise supporting points, and closingCue to 1 brief natural closing line.";
+
         var systemPrompt =
             $"{profile.SystemPrompt}{memoryBlock}\n\n" +
-            "Use the Learned Context & Memory (CV, recent screenshots, and prior turns) when relevant. " +
-            "Respond ONLY as valid JSON with this exact schema: " +
-            "{\"leadThesis\":\"...\",\"bullets\":[{\"label\":\"...\",\"detail\":\"...\"}],\"closingCue\":\"...\"}. " +
-            "Keep leadThesis to 1 crisp sentence, bullets to exactly 3 concise items, and closingCue to 1 brief tactical line.";
+            "STRICT RULES:\n" +
+            "1. Directly answer the EXACT question asked by the interviewer. Never ignore the question or force unrelated CV facts.\n" +
+            "2. Always speak naturally in first person using personal pronouns ('I', 'my', 'me') as the candidate describing yourself (never third-person 'the candidate' and never coaching commands like 'Mention...').\n" +
+            "3. Keep phrasing natural, conversational, and non-repetitive—do not repeat the same sentence structure over and over.\n" +
+            "4. Respond ONLY as valid JSON with this exact schema: " +
+            "{\"leadThesis\":\"...\",\"bullets\":[{\"label\":\"\",\"detail\":\"...\"}],\"closingCue\":\"...\"}. " +
+            "Leave every bullet label empty (\"\") and write each bullet detail as a clean, direct spoken sentence with no sub-heading, title, or colon prefix. " +
+            detailInstruction;
 
         var userText = string.IsNullOrWhiteSpace(question)
             ? (screenshotPng is { Length: > 0 } ? "Analyze the attached screenshot and provide the best answer." : "Provide a concise interview tip.")
@@ -146,12 +172,16 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             ? "openai/gpt-4o-mini"
             : OpenRouterModel;
 
+        var maxTokens = ExpandedDetailMode ? 700 : 360;
+
         object payload = activeModel.StartsWith("openai/", StringComparison.OrdinalIgnoreCase)
             ? new
             {
                 model = activeModel,
-                temperature = 0.3,
-                max_tokens = 450,
+                temperature = 0.25,
+                max_tokens = maxTokens,
+                stream = true,
+                stream_options = new { include_usage = true },
                 response_format = new { type = "json_object" },
                 messages = new object[]
                 {
@@ -162,8 +192,9 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             : new
             {
                 model = activeModel,
-                temperature = 0.3,
-                max_tokens = 450,
+                temperature = 0.25,
+                max_tokens = maxTokens,
+                stream = true,
                 messages = new object[]
                 {
                     new { role = "system", content = systemPrompt },
@@ -183,16 +214,16 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
 
             try
             {
-                res = await OpenRouterHttp.SendAsync(req, ct);
+                res = await OpenRouterHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
                 break;
             }
             catch (HttpRequestException ex) when (attempt < maxAttempts && ex.StatusCode is null)
             {
-                await Task.Delay(800, ct);
+                await Task.Delay(500, ct);
             }
             catch (SocketException) when (attempt < maxAttempts)
             {
-                await Task.Delay(800, ct);
+                await Task.Delay(500, ct);
             }
         }
 
@@ -204,19 +235,82 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             throw new HttpRequestException(apiMessage, null, response.StatusCode);
         }
 
-        using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        if (doc.RootElement.TryGetProperty("usage", out var usage))
-        {
-            if (usage.TryGetProperty("prompt_tokens", out var pt)) LastPromptTokens = pt.GetInt32();
-            if (usage.TryGetProperty("completion_tokens", out var ctTokens)) LastCompletionTokens = ctTokens.GetInt32();
-        }
-        var content = doc.RootElement
-            .GetProperty("choices")[0]
-            .GetProperty("message")
-            .GetProperty("content")
-            .GetString() ?? string.Empty;
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var reader = new StreamReader(stream);
+        var fullContent = new System.Text.StringBuilder(512);
+        var lastPreviewLen = 0;
 
-        return ParseTeleprompterJson(userText, content);
+        while (!ct.IsCancellationRequested)
+        {
+            var line = await reader.ReadLineAsync(ct);
+            if (line is null) break;
+            if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+
+            var data = line.Length > 5 ? line[5..].Trim() : string.Empty;
+            if (string.IsNullOrEmpty(data) || data == "[DONE]") continue;
+
+            try
+            {
+                using var chunkDoc = JsonDocument.Parse(data);
+                var root = chunkDoc.RootElement;
+                if (root.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)
+                {
+                    if (usage.TryGetProperty("prompt_tokens", out var pt)) LastPromptTokens = pt.GetInt32();
+                    if (usage.TryGetProperty("completion_tokens", out var ctTokens)) LastCompletionTokens = ctTokens.GetInt32();
+                }
+
+                if (root.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0 &&
+                    choices[0].TryGetProperty("delta", out var delta) &&
+                    delta.TryGetProperty("content", out var contentProp))
+                {
+                    var piece = contentProp.GetString();
+                    if (!string.IsNullOrEmpty(piece))
+                    {
+                        fullContent.Append(piece);
+                        if (OnStreamPreview is not null)
+                        {
+                            var preview = ExtractLivePreview(fullContent.ToString());
+                            if (!string.IsNullOrEmpty(preview) && preview.Length - lastPreviewLen >= 8)
+                            {
+                                lastPreviewLen = preview.Length;
+                                OnStreamPreview.Invoke(preview);
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore non-JSON SSE keepalive comments.
+            }
+        }
+
+        return ParseTeleprompterJson(userText, fullContent.ToString());
+    }
+
+    private static string ExtractLivePreview(string partialJson)
+    {
+        var idx = partialJson.IndexOf("\"leadThesis\"", StringComparison.Ordinal);
+        if (idx < 0) return string.Empty;
+        var colon = partialJson.IndexOf(':', idx + 12);
+        if (colon < 0) return string.Empty;
+        var openQuote = partialJson.IndexOf('"', colon + 1);
+        if (openQuote < 0) return string.Empty;
+
+        var sb = new System.Text.StringBuilder();
+        for (var i = openQuote + 1; i < partialJson.Length; i++)
+        {
+            var ch = partialJson[i];
+            if (ch == '\\' && i + 1 < partialJson.Length)
+            {
+                var next = partialJson[++i];
+                sb.Append(next switch { 'n' => ' ', 't' => ' ', '"' => '"', '\\' => '\\', _ => next });
+                continue;
+            }
+            if (ch == '"') break;
+            sb.Append(ch);
+        }
+        return sb.ToString().Trim();
     }
 
     private static string? TryExtractOpenRouterError(string body)
@@ -238,7 +332,7 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
         return null;
     }
 
-    private static TeleprompterResponse ParseTeleprompterJson(string question, string raw)
+    public static TeleprompterResponse ParseTeleprompterJson(string question, string raw)
     {
         var cleaned = raw.Trim();
         if (cleaned.StartsWith("```"))
@@ -249,9 +343,15 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             cleaned = cleaned.Trim();
         }
 
+        var firstBrace = cleaned.IndexOf('{');
+        var lastBrace = cleaned.LastIndexOf('}');
+        var jsonCandidate = (firstBrace >= 0 && lastBrace > firstBrace)
+            ? cleaned[firstBrace..(lastBrace + 1)]
+            : cleaned;
+
         try
         {
-            using var doc = JsonDocument.Parse(cleaned);
+            using var doc = JsonDocument.Parse(jsonCandidate);
             var root = doc.RootElement;
             var thesis = root.TryGetProperty("leadThesis", out var t) ? t.GetString() ?? "" : "";
             var cue = root.TryGetProperty("closingCue", out var c) ? c.GetString() ?? "" : "";
@@ -262,7 +362,8 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
                 {
                     var label = item.TryGetProperty("label", out var l) ? l.GetString() ?? "Point" : "Point";
                     var detail = item.TryGetProperty("detail", out var d) ? d.GetString() ?? "" : "";
-                    bullets.Add(new BulletAnchor(label, detail));
+                    if (!string.IsNullOrWhiteSpace(detail))
+                        bullets.Add(new BulletAnchor(label, detail));
                 }
             }
 
@@ -271,24 +372,73 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
                 return new TeleprompterResponse(
                     Id: Guid.NewGuid().ToString("N"),
                     Question: question,
-                    LeadThesis: thesis,
+                    LeadThesis: thesis.Trim(),
                     Bullets: bullets,
-                    ClosingCue: cue,
+                    ClosingCue: cue.Trim(),
                     Timestamp: DateTime.Now.ToString("HH:mm"));
             }
         }
         catch
         {
-            // Fall through to plain-text formatting if model didn't emit strict JSON.
+            // Fall through to salvage parser for truncated JSON.
         }
+
+        // Salvage fields from truncated/malformed JSON so raw curly braces never appear in the UI.
+        var salvagedThesis = ExtractJsonStringField(cleaned, "leadThesis");
+        var salvagedCue = ExtractJsonStringField(cleaned, "closingCue") ?? string.Empty;
+        var salvagedBullets = ExtractJsonBullets(cleaned);
+
+        if (!string.IsNullOrWhiteSpace(salvagedThesis))
+        {
+            return new TeleprompterResponse(
+                Id: Guid.NewGuid().ToString("N"),
+                Question: question,
+                LeadThesis: salvagedThesis,
+                Bullets: salvagedBullets,
+                ClosingCue: salvagedCue,
+                Timestamp: DateTime.Now.ToString("HH:mm"));
+        }
+
+        var safePlain = Regex.Replace(cleaned, @"[\{\}\[\]]|""(leadThesis|bullets|label|detail|closingCue)""\s*:", " ");
+        safePlain = Regex.Replace(safePlain, @"\s+", " ").Trim(' ', '"', ',');
+        if (string.IsNullOrWhiteSpace(safePlain))
+            safePlain = "Unable to format response cleanly. Press Enter to retry.";
 
         return new TeleprompterResponse(
             Id: Guid.NewGuid().ToString("N"),
             Question: question,
-            LeadThesis: cleaned,
-            Bullets: [],
-            ClosingCue: string.Empty,
+            LeadThesis: safePlain,
+            Bullets: salvagedBullets,
+            ClosingCue: salvagedCue,
             Timestamp: DateTime.Now.ToString("HH:mm"));
+    }
+
+    private static string? ExtractJsonStringField(string text, string fieldName)
+    {
+        var m = Regex.Match(text, $"\"{Regex.Escape(fieldName)}\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+        if (!m.Success) return null;
+        try { return Regex.Unescape(m.Groups[1].Value).Trim(); }
+        catch { return m.Groups[1].Value.Trim(); }
+    }
+
+    private static List<BulletAnchor> ExtractJsonBullets(string text)
+    {
+        var list = new List<BulletAnchor>();
+        var matches = Regex.Matches(text, "\"label\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*,\\s*\"detail\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+        foreach (Match m in matches)
+        {
+            try
+            {
+                list.Add(new BulletAnchor(
+                    Regex.Unescape(m.Groups[1].Value).Trim(),
+                    Regex.Unescape(m.Groups[2].Value).Trim()));
+            }
+            catch
+            {
+                list.Add(new BulletAnchor(m.Groups[1].Value.Trim(), m.Groups[2].Value.Trim()));
+            }
+        }
+        return list;
     }
 
     public Task<AnswerScore> ScoreAsync(

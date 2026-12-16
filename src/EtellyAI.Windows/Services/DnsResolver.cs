@@ -20,7 +20,12 @@ public static class DnsResolver
     {
         return new SocketsHttpHandler
         {
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+            EnableMultipleHttp2Connections = true,
+            KeepAlivePingDelay = TimeSpan.FromSeconds(25),
+            KeepAlivePingTimeout = TimeSpan.FromSeconds(10),
+            KeepAlivePingPolicy = HttpKeepAlivePingPolicy.WithActiveRequests,
             ConnectTimeout = TimeSpan.FromSeconds(10),
             ConnectCallback = async (context, ct) =>
             {
@@ -38,6 +43,22 @@ public static class DnsResolver
                 }
             }
         };
+    }
+
+    public static async Task PrewarmAsync(params string[] hosts)
+    {
+        var tasks = hosts.Select(async h =>
+        {
+            try
+            {
+                await ResolveHostAddressesAsync(h, CancellationToken.None);
+            }
+            catch
+            {
+                // Best-effort prewarm.
+            }
+        });
+        await Task.WhenAll(tasks);
     }
 
     public static async Task<IPAddress[]> ResolveHostAddressesAsync(string host, CancellationToken ct)

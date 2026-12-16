@@ -14,7 +14,7 @@
         question: "How to use EtellyAI (Setup & Shortcuts)",
         leadThesis: "Upload your CV at the top bar, choose a Prompt Profile in \u22EE, and control EtellyAI with these shortcuts:",
         bullets: [
-          { label: "Setup", detail: "Click Upload CV (PDF/DOCX/TXT/MD) at the top bar, pick your mode in \u22EE, and drag the HUD with the move icon." },
+          { label: "Setup", detail: "Click Upload CV / Notes (PDF/DOCX/TXT/MD) at the top bar, pick your mode in \u22EE, and drag the HUD with the move icon." },
           { label: "AI & Focus", detail: "Ctrl+Enter (Answer), Ctrl+Shift+Enter (Screenshot to AI), Chat (follow-up), Ctrl+Alt+E (Focus & lock cursor), Ctrl+Alt+T (Click-through)." },
           { label: "History & Clear", detail: "\u2190 / \u2192 or Ctrl+\u2190 / \u2192 (history), \u2191 / \u2193 (scroll), Ctrl+Backspace (clear answer), Ctrl+Shift+Backspace (clear transcript), Esc (release cursor), End (close)." }
         ],
@@ -34,6 +34,9 @@
     tier3: document.getElementById("tier-3"),
     pills: document.getElementById("transcript-pills"),
     btnAnswer: document.getElementById("btn-answer"),
+    btnAutoAnswer: document.getElementById("btn-auto-answer"),
+    btnPauseAuto: document.getElementById("btn-pause-auto"),
+    btnMoreDetail: document.getElementById("btn-more-detail"),
     btnScreenshot: document.getElementById("btn-screenshot"),
     btnChat: document.getElementById("btn-chat"),
     btnToggleScreen: document.getElementById("btn-toggle-screen"),
@@ -59,6 +62,7 @@
     settingModelPills: document.getElementById("setting-model-pills"),
     setupModelPills: document.getElementById("setup-model-pills"),
     btnSaveSettings: document.getElementById("btn-save-settings"),
+    btnSaveModel: document.getElementById("btn-save-model"),
     settingsSavedMsg: document.getElementById("settings-saved-msg"),
     btnResetOnboarding: document.getElementById("btn-reset-onboarding"),
     launchSplash: document.getElementById("launch-splash"),
@@ -141,7 +145,7 @@
   };
 
   function updateCvDisplay(fileName) {
-    const label = fileName || "No CV uploaded";
+    const label = fileName || "No CV / Notes uploaded";
     el.cvStatus.textContent = label;
     el.cvBarStatus.textContent = label;
     if (el.setupCvStatus) el.setupCvStatus.textContent = fileName || "Optional";
@@ -167,19 +171,24 @@
 
   function renderTranscript() {
     el.pills.innerHTML = "";
-    state.transcriptChunks.forEach((chunk) => {
-      const span = document.createElement("span");
-      span.className = "phrase-pill";
-      span.textContent = chunk;
-      el.pills.appendChild(span);
-    });
-    if (state.partialTranscript) {
-      const partial = document.createElement("span");
-      partial.className = "phrase-pill";
-      partial.style.opacity = "0.65";
-      partial.textContent = state.partialTranscript;
-      el.pills.appendChild(partial);
+    const finalText = state.transcriptChunks.join(" ").trim();
+    const partialText = (state.partialTranscript || "").trim();
+    if (!finalText && !partialText) return;
+
+    const bubble = document.createElement("div");
+    bubble.className = "phrase-pill";
+    if (finalText) {
+      bubble.appendChild(document.createTextNode(finalText));
     }
+    if (partialText) {
+      if (finalText) bubble.appendChild(document.createTextNode(" "));
+      const partialSpan = document.createElement("span");
+      partialSpan.className = "phrase-partial";
+      partialSpan.textContent = partialText;
+      bubble.appendChild(partialSpan);
+    }
+    el.pills.appendChild(bubble);
+    el.pills.scrollTop = el.pills.scrollHeight;
   }
 
   function setAiResponseStatus(mode, text) {
@@ -195,6 +204,8 @@
     el.aiStatusSpinner?.classList.toggle("hidden", !isLoading);
     el.aiStatusDot?.classList.toggle("hidden", isLoading);
     el.aiStatusText.textContent = text || "";
+    el.aiResponseStatus.title = text || "";
+    el.aiResponseStatus.classList.toggle("marquee", (text || "").length > 22);
 
     if (isLoading || mode === "warn") {
       el.aiResponseStatus.classList.add("warn");
@@ -221,36 +232,101 @@
     return { mode: "ok", text: "Success" };
   }
 
+  let renderedHistoryCount = 0;
+
+  function buildReelCard(item, idx) {
+    const card = document.createElement("article");
+    card.className = "reel-turn";
+    card.dataset.idx = String(idx);
+    card.onclick = () => {
+      if (state.activeIndex !== idx) {
+        state.activeIndex = idx;
+        renderAnswer();
+      }
+    };
+
+    const qRow = document.createElement("div");
+    qRow.className = "question-row";
+    const qEcho = document.createElement("div");
+    qEcho.className = "question-echo";
+    qEcho.textContent = item.question || "Response";
+    const ts = document.createElement("span");
+    ts.className = "reel-time";
+    ts.textContent = item.timestamp || "";
+    qRow.appendChild(qEcho);
+    qRow.appendChild(ts);
+    card.appendChild(qRow);
+
+    const thesis = document.createElement("p");
+    thesis.className = "lead-thesis";
+    thesis.textContent = item.leadThesis || "";
+    card.appendChild(thesis);
+
+    if (item.bullets && item.bullets.length > 0) {
+      const ul = document.createElement("ul");
+      ul.className = "bullet-list";
+      item.bullets.forEach((b) => {
+        const text = (b.detail || b.label || "").trim();
+        if (!text) return;
+        const li = document.createElement("li");
+        li.textContent = text;
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+
+    if (item.closingCue) {
+      const cue = document.createElement("p");
+      cue.className = "closing-cue";
+      cue.textContent = item.closingCue;
+      card.appendChild(cue);
+    }
+    return card;
+  }
+
   function renderAnswer() {
     const turn = state.history[state.activeIndex];
     el.btnPrev.disabled = state.activeIndex <= 0;
     el.btnNext.disabled = state.activeIndex >= state.history.length - 1;
 
-    if (!turn) {
+    if (!state.history.length || !turn) {
+      el.responseBody.innerHTML = "";
+      renderedHistoryCount = 0;
       el.responseBody.classList.add("hidden");
       el.emptyState.classList.remove("hidden");
       el.answerTimestamp.textContent = "Answer \u2022 --:--";
+      if (el.btnMoreDetail) el.btnMoreDetail.disabled = true;
       return;
     }
 
+    if (el.btnMoreDetail) el.btnMoreDetail.disabled = false;
     el.responseBody.classList.remove("hidden");
     el.emptyState.classList.add("hidden");
-    el.questionText.textContent = turn.question;
-    el.leadThesis.textContent = turn.leadThesis;
-    el.closingCue.textContent = turn.closingCue;
-    el.answerTimestamp.textContent = `Answer \u2022 ${turn.timestamp}`;
+    el.answerTimestamp.textContent = `Answer ${state.activeIndex + 1}/${state.history.length} \u2022 ${turn.timestamp}`;
     const st = classifyTurnStatus(turn);
     setAiResponseStatus(st.mode, st.text);
 
-    el.bulletList.innerHTML = "";
-    (turn.bullets || []).forEach((b) => {
-      const li = document.createElement("li");
-      const strong = document.createElement("strong");
-      strong.textContent = `${b.label}: `;
-      li.appendChild(strong);
-      li.appendChild(document.createTextNode(b.detail));
-      el.bulletList.appendChild(li);
-    });
+    if (renderedHistoryCount === 0 || state.history.length < renderedHistoryCount) {
+      el.responseBody.innerHTML = "";
+      renderedHistoryCount = 0;
+    }
+
+    for (let idx = renderedHistoryCount; idx < state.history.length; idx++) {
+      el.responseBody.appendChild(buildReelCard(state.history[idx], idx));
+    }
+    renderedHistoryCount = state.history.length;
+
+    let activeEl = null;
+    for (let i = 0; i < el.responseBody.children.length; i++) {
+      const child = el.responseBody.children[i];
+      const isAct = i === state.activeIndex;
+      child.classList.toggle("active", isAct);
+      if (isAct) activeEl = child;
+    }
+
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
   }
 
   function renderProfiles() {
@@ -269,9 +345,51 @@
   }
 
   // Host actions
+  let autoAnswerOn = true;
+  let autoAnswerPaused = false;
+  function syncAutoButtons() {
+    if (el.btnAutoAnswer) {
+      el.btnAutoAnswer.textContent = autoAnswerOn ? "Auto: ON" : "Auto: OFF";
+      el.btnAutoAnswer.classList.toggle("subtle", !autoAnswerOn);
+    }
+    if (el.btnPauseAuto) {
+      el.btnPauseAuto.disabled = !autoAnswerOn;
+      el.btnPauseAuto.textContent = autoAnswerPaused ? "Resume" : "Pause";
+      el.btnPauseAuto.classList.toggle("subtle", !autoAnswerPaused);
+    }
+  }
+  syncAutoButtons();
+
+  if (el.btnAutoAnswer) {
+    el.btnAutoAnswer.onclick = () => {
+      autoAnswerOn = !autoAnswerOn;
+      if (!autoAnswerOn) autoAnswerPaused = false;
+      syncAutoButtons();
+      postToHost("TOGGLE_AUTO_ANSWER", { enabled: autoAnswerOn });
+    };
+  }
+  if (el.btnPauseAuto) {
+    el.btnPauseAuto.onclick = () => {
+      if (!autoAnswerOn) return;
+      autoAnswerPaused = !autoAnswerPaused;
+      syncAutoButtons();
+      postToHost("TOGGLE_AUTO_PAUSE", { paused: autoAnswerPaused });
+    };
+  }
+  if (el.btnMoreDetail) {
+    el.btnMoreDetail.onclick = () => {
+      const turn = state.history[state.activeIndex];
+      if (!turn) return;
+      postToHost("EXPAND_DETAIL", {
+        question: turn.question || "",
+        previousThesis: turn.leadThesis || ""
+      });
+    };
+  }
   el.btnAnswer.onclick = () => {
     if (!state.sessionActive) setSessionActive(true);
-    postToHost("TRIGGER_ANSWER", { question: state.transcriptChunks.join(" ") });
+    const liveQuestion = [...state.transcriptChunks, state.partialTranscript].filter(Boolean).join(" ").trim();
+    postToHost("TRIGGER_ANSWER", { question: liveQuestion });
   };
   el.btnScreenshot.onclick = () => {
     if (!state.sessionActive) setSessionActive(true);
@@ -400,7 +518,12 @@
 
   function applyWalletUi(wallet) {
     if (!wallet) return;
-    if (wallet.planTierId) selectedPlanTier = wallet.planTierId;
+    if (wallet.planTierId) {
+      selectedPlanTier = wallet.planTierId;
+      document.querySelectorAll(".plan-pill").forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.plan === selectedPlanTier);
+      });
+    }
     if (el.creditCount) {
       const c = Math.max(0, Math.round(Number(wallet.creditsRemaining) || 0));
       el.creditCount.textContent = `${wallet.planName || "Free Trial"} \u2022 ${c.toLocaleString()} credits`;
@@ -444,24 +567,41 @@
   function setSelectedModel(modelId) {
     if (!modelId) return;
     selectedModel = modelId;
-    document.querySelectorAll(".model-pill").forEach((btn) => {
+    document.querySelectorAll(".model-pill:not(.plan-pill)").forEach((btn) => {
       btn.classList.toggle("selected", btn.dataset.model === selectedModel);
     });
   }
 
-  document.querySelectorAll(".model-pill").forEach((btn) => {
+  document.querySelectorAll(".plan-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      postToHost("ACTIVATE_PLAN", { planTier: btn.dataset.plan });
+    });
+  });
+
+  let savedModel = "openai/gpt-4o-mini";
+  document.querySelectorAll(".model-pill:not(.plan-pill)").forEach((btn) => {
     btn.addEventListener("click", () => {
       setSelectedModel(btn.dataset.model);
-      if (el.settingModelPills && el.settingModelPills.contains(btn)) {
-        postToHost("SAVE_SETTINGS", {
-          apiUrl: el.settingApiUrl.value.trim(),
-          openRouterKey: el.settingOpenRouterKey.value.trim(),
-          deepgramKey: el.settingDeepgramKey.value.trim(),
-          aiModel: selectedModel
-        });
+      if (el.settingModelPills && el.settingModelPills.contains(btn) && el.btnSaveModel) {
+        el.btnSaveModel.classList.toggle("hidden", selectedModel === savedModel);
       }
     });
   });
+
+  if (el.btnSaveModel) {
+    el.btnSaveModel.onclick = () => {
+      savedModel = selectedModel;
+      postToHost("SAVE_SETTINGS", {
+        apiUrl: el.settingApiUrl.value.trim(),
+        openRouterKey: el.settingOpenRouterKey.value.trim(),
+        deepgramKey: el.settingDeepgramKey.value.trim(),
+        aiModel: selectedModel
+      });
+      el.btnSaveModel.classList.add("hidden");
+      el.settingsSavedMsg.classList.remove("hidden");
+      setTimeout(() => el.settingsSavedMsg.classList.add("hidden"), 1500);
+    };
+  }
 
   function applyOnboardingUi(onboarding, immediate = false) {
     const isOnboarded = !!(onboarding && onboarding.isOnboarded);
@@ -573,12 +713,12 @@
     el.btnEnd.title = active ? "End Session (Close Panes)" : "Start Session";
     el.btnEnd.classList.toggle("is-start", !active);
     el.dotScreen.classList.toggle("off", !active);
-    el.dotMic.classList.toggle("off", !active);
     el.dotSystemAudio.classList.toggle("off", !active);
     el.btnToggleScreen.classList.toggle("muted", !active);
-    el.btnToggleMic.classList.toggle("muted", !active);
     el.btnToggleSystemAudio.classList.toggle("muted", !active);
     if (!active) {
+      el.dotMic.classList.add("off");
+      el.btnToggleMic.classList.add("muted");
       state.sttSources = {};
       if (el.sttStatusBadge) el.sttStatusBadge.classList.add("hidden");
     }
@@ -611,7 +751,7 @@
   el.btnCopy.onclick = () => {
     const turn = state.history[state.activeIndex];
     if (!turn) return;
-    const text = [turn.leadThesis, ...(turn.bullets || []).map((b) => `\u2022 ${b.label}: ${b.detail}`), turn.closingCue].join("\n");
+    const text = [turn.leadThesis, ...(turn.bullets || []).map((b) => `\u2022 ${(b.detail || b.label || "").trim()}`), turn.closingCue].filter(Boolean).join("\n");
     navigator.clipboard?.writeText(text);
     el.btnCopy.classList.add("copied");
     setTimeout(() => el.btnCopy.classList.remove("copied"), 1200);
@@ -653,7 +793,7 @@
 
   document.addEventListener("keydown", (e) => {
     const tag = document.activeElement?.tagName;
-    const isTyping = tag === "INPUT" || tag === "TEXTAREA";
+    const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 
     if (e.key === "Escape") {
       if (!el.overflowMenu.classList.contains("hidden") ||
@@ -672,6 +812,31 @@
 
     if (isTyping) return;
 
+    if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+      const k = e.key.toLowerCase();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        el.btnAnswer?.click();
+        return;
+      }
+      if (k === "c") {
+        e.preventDefault();
+        el.btnClearTranscript?.click();
+        el.btnClearAnswer?.click();
+        return;
+      }
+      if (k === "p") {
+        e.preventDefault();
+        if (el.btnPauseAuto && !el.btnPauseAuto.disabled) el.btnPauseAuto.click();
+        return;
+      }
+      if (k === "a") {
+        e.preventDefault();
+        el.btnAutoAnswer?.click();
+        return;
+      }
+    }
+
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       if (state.activeIndex > 0) { state.activeIndex--; renderAnswer(); }
@@ -680,10 +845,10 @@
       if (state.activeIndex < state.history.length - 1) { state.activeIndex++; renderAnswer(); }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      el.responseCard?.scrollBy({ top: -60, behavior: "smooth" });
+      el.responseBody?.scrollBy({ top: -72, behavior: "smooth" });
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      el.responseCard?.scrollBy({ top: 60, behavior: "smooth" });
+      el.responseBody?.scrollBy({ top: 72, behavior: "smooth" });
     }
   });
 
@@ -716,7 +881,11 @@
           el.settingApiUrl.value = data.settings.apiUrl || "";
           el.settingOpenRouterKey.value = data.settings.openRouterKey || "";
           el.settingDeepgramKey.value = data.settings.deepgramKey || "";
-          if (data.settings.aiModel) setSelectedModel(data.settings.aiModel);
+          if (data.settings.aiModel) {
+            savedModel = data.settings.aiModel;
+            setSelectedModel(data.settings.aiModel);
+            el.btnSaveModel?.classList.add("hidden");
+          }
         }
         if (data.remote) {
           el.remoteUrl.textContent = data.remote.url || "";
@@ -755,8 +924,13 @@
       case "SESSION_SYNC":
         setSessionActive(!!data.active);
         break;
+      case "AUTO_SYNC":
+        autoAnswerOn = !!data.enabled;
+        autoAnswerPaused = !!data.paused;
+        syncAutoButtons();
+        break;
       case "SCROLL_ANSWER":
-        el.responseCard?.scrollBy({ top: data.delta || 0, behavior: "smooth" });
+        el.responseBody?.scrollBy({ top: data.delta || 0, behavior: "smooth" });
         break;
       case "TRANSCRIPT_PARTIAL":
         state.partialTranscript = data.text || "";
@@ -764,7 +938,7 @@
         break;
       case "TRANSCRIPT_CHUNK":
         state.partialTranscript = "";
-        state.transcriptChunks = [...state.transcriptChunks.slice(-4), data.text];
+        state.transcriptChunks = [...state.transcriptChunks.slice(-11), data.text];
         renderTranscript();
         break;
       case "AUDIO_LEVEL":
@@ -799,6 +973,11 @@
             el.sttStatusBadge.textContent = "Mic Live";
             el.sttStatusBadge.classList.add("ok");
             el.sttStatusBadge.title = "Microphone live on Deepgram Nova-3";
+          } else if (st === "paused") {
+            const fullMsg = data.message || "Auto-stopped after 2 min without audio \u2014 credits saved";
+            el.sttStatusBadge.textContent = "Idle 2m";
+            el.sttStatusBadge.title = fullMsg;
+            setAiResponseStatus("warn", fullMsg);
           } else if (st === "connecting" || st.startsWith("reconnecting")) {
             el.sttStatusBadge.textContent = "Connecting…";
             el.sttStatusBadge.title = data.message || "Connecting to Deepgram";
@@ -820,9 +999,28 @@
           el.tier3?.classList.remove("hidden");
           state.collapsed = false;
         }
-        setAiResponseStatus("loading", "Fetching AI...");
+        setAiResponseStatus("loading", "Streaming AI...");
+        break;
+      case "STREAM_DELTA":
+        if (data.text) {
+          el.responseBody.classList.remove("hidden");
+          el.emptyState.classList.add("hidden");
+          let previewCard = document.getElementById("streaming-preview-card");
+          if (!previewCard) {
+            previewCard = document.createElement("article");
+            previewCard.id = "streaming-preview-card";
+            previewCard.className = "reel-turn active";
+            const p = document.createElement("p");
+            p.className = "lead-thesis";
+            previewCard.appendChild(p);
+            el.responseBody.appendChild(previewCard);
+          }
+          previewCard.firstChild.textContent = data.text;
+          previewCard.scrollIntoView({ behavior: "auto", block: "end" });
+        }
         break;
       case "NEW_ANSWER":
+        document.getElementById("streaming-preview-card")?.remove();
         if (data.turn) {
           if (!state.sessionActive) setSessionActive(true);
           state.history.push(data.turn);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtellyAI HUD</title>
   <link rel="stylesheet" href="tailwind.css?v=1" />
-  <link rel="stylesheet" href="hud.css?v=46" />
+  <link rel="stylesheet" href="hud.css?v=51" />
 </head>
 <body>
   <div id="focus-toast" class="focus-toast hidden" role="status"></div>
@@ -97,9 +97,9 @@
         </div>
         <div class="setup-ready-box tw-subcard p-2.5">
           <div class="setup-ready-row flex items-center gap-2 text-[12px]">
-            <span class="font-medium text-white">CV / Resume:</span>
+            <span class="font-medium text-white">CV / Notes:</span>
             <span id="setup-cv-status" class="cv-bar-status text-muted">Optional</span>
-            <button id="btn-setup-upload-cv" class="mini-btn tw-btn-ghost ml-auto">Upload CV</button>
+            <button id="btn-setup-upload-cv" class="mini-btn tw-btn-ghost ml-auto">Upload CV / Notes</button>
           </div>
           <div class="setup-ready-note text-[11.5px] text-muted">System audio loopback &amp; mic ready. <strong class="text-white">1 Credit = 1,000 tokens</strong>.</div>
         </div>
@@ -131,17 +131,17 @@
           <line x1="16" y1="17" x2="8" y2="17" />
           <polyline points="10 9 9 9 8 9" />
         </svg>
-        <span class="cv-bar-label">CV:</span>
-        <span id="cv-bar-status" class="cv-bar-status">No CV uploaded</span>
+        <span class="cv-bar-label">CV / Notes:</span>
+        <span id="cv-bar-status" class="cv-bar-status">No CV / Notes uploaded</span>
       </div>
       <div class="cv-bar-actions">
-        <button id="btn-top-upload-cv" class="pill-btn compact" title="Upload CV / Resume (PDF, DOCX, TXT, MD)">
+        <button id="btn-top-upload-cv" class="pill-btn compact" title="Upload CV / Notes (PDF, DOCX, TXT, MD)">
           <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          <span>Upload CV</span>
+          <span>Upload CV / Notes</span>
         </button>
         <button id="btn-top-clear-cv" class="mini-btn subtle hidden" title="Remove uploaded CV">Clear</button>
         <button id="btn-shortcuts" class="pill-btn compact" title="View All Shortcut Keys">
@@ -171,14 +171,14 @@
           </svg>
           <span id="dot-screen" class="live-dot pulse"></span>
         </button>
-        <button id="btn-toggle-mic" class="status-icon status-btn" title="Toggle Microphone">
+        <button id="btn-toggle-mic" class="status-icon status-btn muted" title="Microphone OFF (Speaker-Only Mode — click to enable)">
           <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
             <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
             <line x1="12" y1="19" x2="12" y2="23" />
             <line x1="8" y1="23" x2="16" y2="23" />
           </svg>
-          <span id="dot-mic" class="live-dot"></span>
+          <span id="dot-mic" class="live-dot off"></span>
         </button>
         <button id="btn-toggle-system-audio" class="status-icon status-btn" title="Toggle Computer Audio (Loopback)">
           <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -191,10 +191,6 @@
       </div>
 
       <div class="action-cluster">
-        <button id="btn-answer" class="pill-btn" title="Generate Answer (Ctrl+Enter)">
-          <span>Answer</span>
-          <kbd class="keycap"><span>Ctrl+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg></kbd>
-        </button>
         <button id="btn-screenshot" class="pill-btn" title="Capture Screenshot & Submit to AI (Ctrl+Shift+Enter)">
           <span>Screenshot</span>
           <kbd class="keycap"><span>Ctrl+Shift+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg></kbd>
@@ -256,9 +252,9 @@
           <div id="profile-list" class="profile-list"></div>
         </div>
         <div class="menu-section">
-          <div class="menu-label">CV / Resume Context</div>
+          <div class="menu-label">CV / Notes Context</div>
           <div class="cv-row">
-            <span id="cv-status" class="cv-status">No CV uploaded</span>
+            <span id="cv-status" class="cv-status">No CV / Notes uploaded</span>
             <div class="cv-actions">
               <button id="btn-upload-cv" class="mini-btn">Upload</button>
               <button id="btn-clear-cv" class="mini-btn subtle hidden">Clear</button>
@@ -295,13 +291,29 @@
 
       <div class="win-settings-card win-settings-row">
         <div class="win-settings-row-info">
+          <div class="win-settings-card-title">Plan Tier</div>
+          <div class="win-settings-card-desc">Switch or top up credits &amp; STT cap</div>
+        </div>
+        <div id="setting-plan-pills" class="model-pills" title="Select Plan Tier">
+          <button type="button" class="plan-pill model-pill" data-plan="free">Free</button>
+          <button type="button" class="plan-pill model-pill" data-plan="starter">Starter</button>
+          <button type="button" class="plan-pill model-pill" data-plan="standard">Standard</button>
+          <button type="button" class="plan-pill model-pill" data-plan="pro">Pro</button>
+        </div>
+      </div>
+
+      <div class="win-settings-card win-settings-row">
+        <div class="win-settings-row-info">
           <div class="win-settings-card-title">AI Model</div>
           <div class="win-settings-card-desc">Choose the default model for live answers</div>
         </div>
-        <div id="setting-model-pills" class="model-pills" title="Select AI Model">
-          <button type="button" class="model-pill selected" data-model="openai/gpt-4o-mini">GPT-4o mini</button>
-          <button type="button" class="model-pill" data-model="openai/gpt-4o">GPT-4o</button>
-          <button type="button" class="model-pill" data-model="google/gemini-4-neon">Gemini</button>
+        <div class="win-settings-actions">
+          <div id="setting-model-pills" class="model-pills" title="Select AI Model">
+            <button type="button" class="model-pill selected" data-model="openai/gpt-4o-mini">GPT-4o mini</button>
+            <button type="button" class="model-pill" data-model="openai/gpt-4o">GPT-4o</button>
+            <button type="button" class="model-pill" data-model="google/gemini-4-neon">Gemini</button>
+          </div>
+          <button id="btn-save-model" class="setup-cta-btn compact-save hidden" title="Save selected AI model">Save Model</button>
         </div>
       </div>
 
@@ -350,6 +362,22 @@
       </div>
 
       <div class="shortcuts-list">
+        <div class="shortcut-row">
+          <kbd class="keycap">Enter</kbd>
+          <span class="shortcut-desc"><strong>Answer:</strong> Triggers an AI answer immediately (when not typing in a text field).</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">C</kbd>
+          <span class="shortcut-desc"><strong>Clear:</strong> Clears both the live transcript bar and the current answer pane.</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">P</kbd>
+          <span class="shortcut-desc"><strong>Pause / Resume Auto:</strong> Pauses or resumes Auto-Answer (when Auto is ON).</span>
+        </div>
+        <div class="shortcut-row">
+          <kbd class="keycap">A</kbd>
+          <span class="shortcut-desc"><strong>Auto ON/OFF:</strong> Toggles automatic AI answers after speech pauses.</span>
+        </div>
         <div class="shortcut-row">
           <kbd class="keycap">Ctrl + Alt + E</kbd>
           <span class="shortcut-desc"><strong>Focus Mode ON/OFF:</strong> Brings EtellyAI to the foreground and locks your cursor inside the HUD. Press again or <code>Esc</code> to release.</span>
@@ -490,7 +518,7 @@
 
       <!-- Inner Teleprompter Response Card -->
       <div class="response-card">
-        <div id="response-body" class="response-body">
+        <div id="response-body" class="response-body response-reel">
           <div class="question-row">
             <div class="question-echo">
               <svg class="feather-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -511,7 +539,7 @@
           </p>
 
           <ul id="bullet-list" class="bullet-list">
-            <li><strong>Setup:</strong> Click <em>Upload CV</em> (PDF/DOCX/TXT/MD) at the top bar, pick your mode in &#x22EE;, and drag the HUD with the move icon.</li>
+            <li><strong>Setup:</strong> Click <em>Upload CV / Notes</em> (PDF/DOCX/TXT/MD) at the top bar, pick your mode in &#x22EE;, and drag the HUD with the move icon.</li>
             <li><strong>AI &amp; Focus:</strong> <code>Ctrl+Enter</code> (Answer), <code>Ctrl+Shift+Enter</code> (Screenshot to AI), <code>Chat</code> (follow-up), <code>Ctrl+Alt+E</code> (Focus &amp; lock cursor), <code>Ctrl+Alt+T</code> (Click-through).</li>
             <li><strong>History &amp; Clear:</strong> <code>&#x2190;</code> / <code>&#x2192;</code> or <code>Ctrl+&#x2190;</code> / <code>&#x2192;</code> (history), <code>&#x2191;</code> / <code>&#x2193;</code> (scroll), <code>Ctrl+Backspace</code> (clear answer), <code>Ctrl+Shift+Backspace</code> (clear transcript), <code>Esc</code> (release cursor), <code>End</code> (close).</li>
           </ul>
@@ -537,16 +565,25 @@
               <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" />
             </svg>
           </button>
-          <div id="ai-response-status" class="ai-response-status hidden" role="status">
-            <span id="ai-status-spinner" class="ai-spinner hidden" aria-hidden="true"></span>
-            <span id="ai-status-dot" class="ai-status-dot"></span>
-            <span id="ai-status-text">Ready</span>
+          <div class="card-footer-right">
+            <div id="ai-response-status" class="ai-response-status hidden" role="status">
+              <span id="ai-status-spinner" class="ai-spinner hidden" aria-hidden="true"></span>
+              <span id="ai-status-dot" class="ai-status-dot"></span>
+              <span class="ai-status-viewport"><span id="ai-status-text">Ready</span></span>
+            </div>
+            <button id="btn-auto-answer" class="mini-btn" title="Toggle Auto-Answer (A)">Auto: ON</button>
+            <button id="btn-pause-auto" class="mini-btn subtle" title="Pause / Resume Auto-Answer (P)">Pause</button>
+            <button id="btn-more-detail" class="mini-btn subtle" title="Expand current answer with deeper scope and broader context" disabled>More Detail</button>
+            <button id="btn-answer" class="pill-btn compact" title="Generate Answer (Enter or Ctrl+Enter)">
+              <span>Answer</span>
+              <kbd class="keycap"><span>Ctrl+</span><svg class="keycap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg></kbd>
+            </button>
           </div>
         </footer>
       </div>
     </main>
   </div>
 
-  <script src="hud.js?v=43"></script>
+  <script src="hud.js?v=57"></script>
 </body>
 </html>

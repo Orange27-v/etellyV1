@@ -23,16 +23,29 @@ public partial class MainWindow : Window
     private SttWebSocketClient? _micSttClient;
     private SttWebSocketClient? _systemSttClient;
     private RemoteControlServer? _remoteServer;
-    private bool _micEnabled = true;
+    private bool _micEnabled = false;
     private bool _systemAudioEnabled = true;
     private double _micLevel;
     private double _systemLevel;
     private DateTime _lastLevelSentUtc = DateTime.MinValue;
     private UserWalletState _wallet = UserWalletState.Default();
     private readonly DispatcherTimer _sttMeterTimer = new() { Interval = TimeSpan.FromSeconds(15) };
+    private static readonly TimeSpan SttInactivityTimeout = TimeSpan.FromMinutes(2);
+    private const double SttAudioActivityThreshold = 0.015;
+    private readonly DispatcherTimer _sttInactivityTimer = new() { Interval = TimeSpan.FromSeconds(10) };
+    private DateTime _lastSttActivityUtc = DateTime.UtcNow;
+    private bool _sttLiveConnected;
 
     private PromptProfile _activeProfile = PromptProfile.Defaults[0];
-    private string _currentTranscript = "How do you handle state in a distributed system?";
+    private string _currentTranscript = string.Empty;
+    private string _latestPartialTranscript = string.Empty;
+    private string _lastFinalChunk = string.Empty;
+    private DateTime _lastFinalUtc = DateTime.MinValue;
+    private bool _autoAnswerEnabled = true;
+    private bool _autoAnswerPaused = false;
+    private string _lastAutoAnsweredQuestion = string.Empty;
+    private CancellationTokenSource? _answerCts;
+    private readonly DispatcherTimer _autoAnswerTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
     private TeleprompterResponse? _latestResponse;
     private byte[]? _pendingScreenshotPng;
     private bool _sessionActive;
@@ -62,6 +75,12 @@ public partial class MainWindow : Window
         _lockTimer.Tick += OnLockTimerTick;
         _sttMeterTimer.Tick += OnSttMeterTick;
         _sttMeterTimer.Start();
+        _sttInactivityTimer.Tick += OnSttInactivityTick;
+        _autoAnswerTimer.Tick += OnAutoAnswerTick;
+        _scoringClient.OnStreamPreview += preview =>
+        {
+            Dispatcher.BeginInvoke(() => PostToHud("STREAM_DELTA", new { text = preview }));
+        };
         Loaded += OnLoaded;
         Closed += OnClosed;
     }
@@ -158,6 +177,11 @@ public partial class MainWindow : Window
 
     private async Task PushInitialStateAsync()
     {
+        _ = Task.Run(async () =>
+        {
+            await DnsResolver.PrewarmAsync("api.eu.deepgram.com", "openrouter.ai");
+            await ScoringClient.PrewarmConnectionAsync();
+        });
         LoadSettings();
         await _aiMemory.InitializeAsync();
         var cv = await _cvService.GetSavedProfileAsync();
@@ -198,7 +222,7 @@ public partial class MainWindow : Window
         switch (action)
         {
             case HudHotkeyAction.Answer:
-                await TriggerAnswerAsync(_currentTranscript, _pendingScreenshotPng);
+                await TriggerAnswerAsync(GetEffectiveTranscript(), _pendingScreenshotPng);
                 break;
             case HudHotkeyAction.Screenshot:
                 await TriggerScreenshotAndSubmitAsync();
@@ -281,10 +305,6 @@ public partial class MainWindow : Window
             var root = doc.RootElement;
             var action = root.GetProperty("action").GetString();
             root.TryGetProperty("payload", out var payload);
-            var bridgeLog = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EtellyAI", "bridge.log");
-            Directory.CreateDirectory(Path.GetDirectoryName(bridgeLog)!);
-            File.AppendAllText(bridgeLog, $"[{DateTimeOffset.Now:HH:mm:ss}] {action}\n");
-
             switch (action)
             {
                 case "MOVE_WINDOW":
@@ -301,13 +321,15 @@ public partial class MainWindow : Window
 
                 case "TRIGGER_ANSWER":
                     var q = payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("question", out var qProp)
-                        ? qProp.GetString() ?? _currentTranscript
-                        : _currentTranscript;
-                    await TriggerAnswerAsync(q, _pendingScreenshotPng);
+                        ? qProp.GetString()
+                        : null;
+                    var effectiveQ = string.IsNullOrWhiteSpace(q) ? GetEffectiveTranscript() : q;
+                    await TriggerAnswerAsync(effectiveQ, _pendingScreenshotPng);
                     break;
 
                 case "CLEAR_TRANSCRIPT":
                     _currentTranscript = string.Empty;
+                    _latestPartialTranscript = string.Empty;
                     break;
 
                 case "TRIGGER_SCREENSHOT":
@@ -388,6 +410,8 @@ public partial class MainWindow : Window
 
                 case "START_SESSION":
                     _sessionActive = true;
+                    _currentTranscript = string.Empty;
+                    _latestPartialTranscript = string.Empty;
                     await StartLiveSttAsync();
                     break;
 
@@ -462,6 +486,32 @@ public partial class MainWindow : Window
                     }
                     break;
 
+                case "TOGGLE_AUTO_ANSWER":
+                    _autoAnswerEnabled = payload.TryGetProperty("enabled", out var aaProp) && aaProp.GetBoolean();
+                    if (!_autoAnswerEnabled)
+                    {
+                        _autoAnswerPaused = false;
+                        _autoAnswerTimer.Stop();
+                    }
+                    break;
+
+                case "TOGGLE_AUTO_PAUSE":
+                    _autoAnswerPaused = payload.TryGetProperty("paused", out var apProp) && apProp.GetBoolean();
+                    if (_autoAnswerPaused) _autoAnswerTimer.Stop();
+                    break;
+
+                case "EXPAND_DETAIL":
+                    {
+                        var detailQ = payload.TryGetProperty("question", out var dqProp) ? dqProp.GetString() : null;
+                        var prevThesis = payload.TryGetProperty("previousThesis", out var ptProp) ? ptProp.GetString() : null;
+                        var targetQ = !string.IsNullOrWhiteSpace(detailQ) ? detailQ : (_latestResponse?.Question ?? GetEffectiveTranscript());
+                        var expandedPrompt = string.IsNullOrWhiteSpace(prevThesis)
+                            ? $"Provide a deeper, broader-scope answer with concrete details and coverage for: {targetQ}"
+                            : $"Expand in much greater depth, scope, and practical detail on this question: {targetQ}\n(Building on initial answer: {prevThesis})";
+                        await TriggerAnswerAsync(expandedPrompt, _pendingScreenshotPng, expandedDetail: true);
+                    }
+                    break;
+
                 case "RESET_ONBOARDING":
                     {
                         await _localStore.ResetOnboardingAsync();
@@ -509,18 +559,57 @@ public partial class MainWindow : Window
         _pendingScreenshotPng = null;
     }
 
-    private async Task TriggerAnswerAsync(string question, byte[]? screenshotPng)
+    private string GetEffectiveTranscript()
     {
+        if (string.IsNullOrWhiteSpace(_latestPartialTranscript))
+            return _currentTranscript.Trim();
+        if (string.IsNullOrWhiteSpace(_currentTranscript))
+            return _latestPartialTranscript.Trim();
+        return $"{_currentTranscript} {_latestPartialTranscript}".Trim();
+    }
+
+    private async Task TriggerAnswerAsync(string question, byte[]? screenshotPng, bool consumeTranscript = false, bool expandedDetail = false)
+    {
+        _autoAnswerTimer.Stop();
+        _answerCts?.Cancel();
+        _answerCts?.Dispose();
+        _answerCts = new CancellationTokenSource();
+        var ct = _answerCts.Token;
+
         PostToHud("STREAM_START", new { });
-        var cv = await _cvService.GetSavedProfileAsync();
+        var cv = _aiMemory.CachedCv;
         var hadScreenshot = screenshotPng is { Length: > 0 };
-        _scoringClient.OpenRouterModel = _wallet.DeepReasoningEnabled ? "openai/gpt-4o" : _aiModel;
+        var useReasoningModel = _wallet.DeepReasoningEnabled ||
+            expandedDetail ||
+            string.Equals(_activeProfile.Id, "domain-reasoning", StringComparison.OrdinalIgnoreCase);
+        _scoringClient.OpenRouterModel = useReasoningModel ? "openai/gpt-4o" : _aiModel;
+        _scoringClient.ExpandedDetailMode = expandedDetail;
         _scoringClient.AdditionalMemoryContext = _aiMemory.BuildCompactContextBlock(cv);
-        var response = await _scoringClient.GenerateAnswerAsync(question, _activeProfile, cv, screenshotPng);
+
+        TeleprompterResponse response;
+        try
+        {
+            response = await _scoringClient.GenerateAnswerAsync(question, _activeProfile, cv, screenshotPng, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (ct.IsCancellationRequested) return;
+
         _latestResponse = response;
         _sessionActive = true;
         if (hadScreenshot)
             _pendingScreenshotPng = null;
+        var isErrorResponse = response.LeadThesis.StartsWith("OpenRouter error:", StringComparison.OrdinalIgnoreCase);
+        if (!isErrorResponse)
+        {
+            _currentTranscript = string.Empty;
+            _latestPartialTranscript = string.Empty;
+            _lastAutoAnsweredQuestion = string.Empty;
+            PostToHud("CLEAR_TRANSCRIPT", new { });
+        }
         PostToHud("NEW_ANSWER", new { turn = response });
 
         _ = _aiMemory.LearnFromTurnAsync(question, response, hadScreenshot);
@@ -535,8 +624,8 @@ public partial class MainWindow : Window
             CreditsRemaining = Math.Max(0, Math.Round(_wallet.CreditsRemaining - burn, 2)),
             UpdatedAt = DateTimeOffset.UtcNow
         };
-        await _localStore.SaveWalletStateAsync(_wallet, "ANSWER_BURN", -burn, response.Question);
         PostToHud("WALLET_UPDATED", BuildWalletPayload());
+        _ = _localStore.SaveWalletStateAsync(_wallet, "ANSWER_BURN", -burn, response.Question);
     }
 
     private object BuildWalletPayload()
@@ -580,8 +669,8 @@ public partial class MainWindow : Window
         BringToFocus();
         var dialog = new OpenFileDialog
         {
-            Title = "Upload CV / Resume for EtellyAI",
-            Filter = "Resume Files (*.pdf;*.docx;*.txt;*.md)|*.pdf;*.docx;*.txt;*.md|All Files (*.*)|*.*"
+            Title = "Upload CV / Notes for EtellyAI",
+            Filter = "CV & Notes (*.pdf;*.docx;*.txt;*.md)|*.pdf;*.docx;*.txt;*.md|All Files (*.*)|*.*"
         };
 
         if (dialog.ShowDialog(this) != true) return;
@@ -622,43 +711,30 @@ public partial class MainWindow : Window
 
     private void LoadSettings()
     {
-        if (!File.Exists(SettingsPath)) return;
-        try
-        {
-            using var doc = JsonDocument.Parse(File.ReadAllText(SettingsPath));
-            var root = doc.RootElement;
-            if (root.TryGetProperty("apiUrl", out var u)) _apiUrl = u.GetString() ?? string.Empty;
-            if (root.TryGetProperty("openRouterKey", out var o)) _openRouterKey = o.GetString() ?? string.Empty;
-            if (root.TryGetProperty("deepgramKey", out var d)) _deepgramKey = d.GetString() ?? string.Empty;
-            if (root.TryGetProperty("aiModel", out var m) && !string.IsNullOrWhiteSpace(m.GetString()))
-            {
-                var loadedModel = m.GetString()!;
-                _aiModel = loadedModel.StartsWith("deepseek/", StringComparison.OrdinalIgnoreCase)
-                    ? "openai/gpt-4o-mini"
-                    : loadedModel;
-            }
-            _scoringClient.OpenRouterApiKey = _openRouterKey;
-            _scoringClient.OpenRouterModel = _aiModel;
-        }
-        catch { }
+        var loaded = SettingsStore.Load();
+        _apiUrl = loaded.ApiUrl;
+        _openRouterKey = loaded.OpenRouterKey;
+        _deepgramKey = loaded.DeepgramKey;
+        _aiModel = loaded.AiModel;
+        _scoringClient.OpenRouterApiKey = _openRouterKey;
+        _scoringClient.OpenRouterModel = _aiModel;
     }
 
     private void SaveSettings()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-        var json = JsonSerializer.Serialize(new
-        {
-            apiUrl = _apiUrl,
-            openRouterKey = _openRouterKey,
-            deepgramKey = _deepgramKey,
-            aiModel = _aiModel
-        }, JsonOptions);
-        File.WriteAllText(SettingsPath, json);
+        SettingsStore.Save(new AppSettings(_apiUrl, _openRouterKey, _deepgramKey, _aiModel));
     }
 
     private async Task StartLiveSttAsync()
     {
         await StopLiveSttAsync();
+
+        var tier = PlanTierDefinition.GetById(_wallet.PlanTierId);
+        if (_wallet.CreditsRemaining <= 0 || (tier.SttCapSeconds is int cap && _wallet.SttSecondsUsed >= cap))
+        {
+            PostToHud("STT_STATUS", new { status = "error", source = "meter", message = $"{tier.Name} STT limit reached — switch plan in Settings" });
+            return;
+        }
 
         var tasks = new List<Task>(2);
         if (_systemAudioEnabled)
@@ -719,7 +795,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var uri = new Uri("wss://api.deepgram.com/v1/listen?model=nova-3&language=en-US&smart_format=true&interim_results=true&endpointing=300&no_delay=true&vad_events=true&encoding=linear16&sample_rate=16000&channels=1");
+        var uri = new Uri("wss://api.eu.deepgram.com/v1/listen?model=nova-3&language=en-US&smart_format=true&interim_results=true&endpointing=300&no_delay=true&vad_events=true&encoding=linear16&sample_rate=16000&channels=1");
         const int maxAttempts = 3;
 
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
@@ -736,21 +812,57 @@ public partial class MainWindow : Window
                 client = new SttWebSocketClient(uri, _deepgramKey, silenceGateEnabled: false);
                 client.OnPartial += evt =>
                 {
-                    Dispatcher.Invoke(() => PostToHud("TRANSCRIPT_PARTIAL", new { text = evt.Text, source }));
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (!string.IsNullOrWhiteSpace(evt.Text))
+                            MarkSttActivity();
+                        _latestPartialTranscript = evt.Text;
+                        PostToHud("TRANSCRIPT_PARTIAL", new { text = evt.Text, source });
+                    });
                 };
                 client.OnFinal += evt =>
                 {
                     Dispatcher.Invoke(() =>
                     {
+                        var text = evt.Text.Trim();
+                        if (!string.IsNullOrWhiteSpace(text))
+                            MarkSttActivity();
+                        var now = DateTime.UtcNow;
+                        if (string.Equals(text, _lastFinalChunk, StringComparison.OrdinalIgnoreCase) &&
+                            (now - _lastFinalUtc).TotalSeconds < 2.5)
+                        {
+                            return; // Deduplicate speaker-to-mic echo.
+                        }
+                        _lastFinalChunk = text;
+                        _lastFinalUtc = now;
+
+                        _latestPartialTranscript = string.Empty;
                         _currentTranscript = string.IsNullOrWhiteSpace(_currentTranscript)
-                            ? evt.Text
-                            : $"{_currentTranscript} {evt.Text}";
-                        PostToHud("TRANSCRIPT_CHUNK", new { text = evt.Text, source });
+                            ? text
+                            : $"{_currentTranscript} {text}";
+                        if (_currentTranscript.Length > 800)
+                            _currentTranscript = _currentTranscript[^800..].TrimStart();
+                        PostToHud("TRANSCRIPT_CHUNK", new { text, source });
+                        if (_autoAnswerEnabled && !_autoAnswerPaused && _sessionActive)
+                        {
+                            _autoAnswerTimer.Stop();
+                            _autoAnswerTimer.Start();
+                        }
                     });
                 };
                 client.OnStatusChanged += status =>
                 {
-                    Dispatcher.Invoke(() => PostToHud("STT_STATUS", new { status = status.ToLowerInvariant(), source, message = status }));
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (string.Equals(status, "Connected", StringComparison.OrdinalIgnoreCase) && _sessionActive)
+                        {
+                            _sttLiveConnected = true;
+                            MarkSttActivity();
+                            if (!_sttInactivityTimer.IsEnabled)
+                                _sttInactivityTimer.Start();
+                        }
+                        PostToHud("STT_STATUS", new { status = status.ToLowerInvariant(), source, message = status });
+                    });
                 };
 
                 // Assign before StartAsync so pre-connect audio enters the FIFO channel during handshake.
@@ -778,8 +890,51 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnAutoAnswerTick(object? sender, EventArgs e)
+    {
+        _autoAnswerTimer.Stop();
+        if (!_autoAnswerEnabled || _autoAnswerPaused || !_sessionActive) return;
+
+        var q = GetEffectiveTranscript();
+        var wordCount = q.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+        if (wordCount < 3 || string.Equals(q, _lastAutoAnsweredQuestion, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _lastAutoAnsweredQuestion = q;
+        await TriggerAnswerAsync(q, _pendingScreenshotPng);
+    }
+
+    private void MarkSttActivity() => _lastSttActivityUtc = DateTime.UtcNow;
+
+    private async void OnSttInactivityTick(object? sender, EventArgs e)
+    {
+        if (!_sessionActive || !_sttLiveConnected)
+        {
+            _sttInactivityTimer.Stop();
+            return;
+        }
+
+        if ((DateTime.UtcNow - _lastSttActivityUtc) < SttInactivityTimeout)
+            return;
+
+        _sttInactivityTimer.Stop();
+        _sttLiveConnected = false;
+        _sessionActive = false;
+        await StopLiveSttAsync();
+        PostToHud("SESSION_SYNC", new { active = false });
+        PostToHud("STT_STATUS", new
+        {
+            status = "paused",
+            source = "auto",
+            message = "Auto-stopped after 2 min without audio \u2014 credits saved"
+        });
+    }
+
     private async Task StopLiveSttAsync()
     {
+        _sttInactivityTimer.Stop();
+        _sttLiveConnected = false;
+        _autoAnswerTimer.Stop();
         await StopSystemAudioPipelineAsync();
         await StopMicPipelineAsync();
         _micLevel = 0;
@@ -826,12 +981,16 @@ public partial class MainWindow : Window
     private void OnSystemLevelChanged(double level)
     {
         _systemLevel = level;
+        if (_sttLiveConnected && level >= SttAudioActivityThreshold)
+            MarkSttActivity();
         PublishAudioLevel();
     }
 
     private void OnMicLevelChanged(double level)
     {
         _micLevel = level;
+        if (_sttLiveConnected && level >= SttAudioActivityThreshold)
+            MarkSttActivity();
         PublishAudioLevel();
     }
 
@@ -862,8 +1021,10 @@ public partial class MainWindow : Window
             Transcript: _currentTranscript,
             Question: _latestResponse?.Question,
             LeadThesis: _latestResponse?.LeadThesis,
-            Bullets: _latestResponse?.Bullets.Select(b => $"{b.Label}: {b.Detail}").ToList() ?? [],
-            ClosingCue: _latestResponse?.ClosingCue);
+            Bullets: _latestResponse?.Bullets.Select(b => string.IsNullOrWhiteSpace(b.Detail) ? b.Label : b.Detail).ToList() ?? [],
+            ClosingCue: _latestResponse?.ClosingCue,
+            AutoAnswerEnabled: _autoAnswerEnabled,
+            AutoAnswerPaused: _autoAnswerPaused);
     }
 
     private Task ExecuteRemoteCommandAsync(string action, string? text)
@@ -883,7 +1044,17 @@ public partial class MainWindow : Window
                     await StopLiveSttAsync();
                     break;
                 case "TRIGGER_ANSWER":
-                    await TriggerAnswerAsync(_currentTranscript, _pendingScreenshotPng);
+                    await TriggerAnswerAsync(GetEffectiveTranscript(), _pendingScreenshotPng);
+                    break;
+                case "EXPAND_DETAIL":
+                    {
+                        var targetQ = _latestResponse?.Question ?? GetEffectiveTranscript();
+                        var prevThesis = _latestResponse?.LeadThesis ?? string.Empty;
+                        var expandedPrompt = string.IsNullOrWhiteSpace(prevThesis)
+                            ? $"Provide a deeper, broader-scope answer with concrete details and coverage for: {targetQ}"
+                            : $"Expand in much greater depth, scope, and practical detail on this question: {targetQ}\n(Building on initial answer: {prevThesis})";
+                        await TriggerAnswerAsync(expandedPrompt, _pendingScreenshotPng, expandedDetail: true);
+                    }
                     break;
                 case "TRIGGER_SCREENSHOT":
                     await TriggerScreenshotAndSubmitAsync();
@@ -922,6 +1093,23 @@ public partial class MainWindow : Window
                     break;
                 case "DISMISS_REMOTE":
                     PostToHud("DISMISS_REMOTE", new { });
+                    break;
+                case "TOGGLE_AUTO_ANSWER":
+                    _autoAnswerEnabled = !_autoAnswerEnabled;
+                    if (!_autoAnswerEnabled)
+                    {
+                        _autoAnswerPaused = false;
+                        _autoAnswerTimer.Stop();
+                    }
+                    PostToHud("AUTO_SYNC", new { enabled = _autoAnswerEnabled, paused = _autoAnswerPaused });
+                    break;
+                case "TOGGLE_AUTO_PAUSE":
+                    if (_autoAnswerEnabled)
+                    {
+                        _autoAnswerPaused = !_autoAnswerPaused;
+                        if (_autoAnswerPaused) _autoAnswerTimer.Stop();
+                        PostToHud("AUTO_SYNC", new { enabled = _autoAnswerEnabled, paused = _autoAnswerPaused });
+                    }
                     break;
             }
         }).Task;
