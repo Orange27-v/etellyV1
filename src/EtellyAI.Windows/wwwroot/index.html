@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtellyAI HUD</title>
   <link rel="stylesheet" href="tailwind.css?v=1" />
-  <link rel="stylesheet" href="hud.css?v=44" />
+  <link rel="stylesheet" href="hud.css?v=46" />
 </head>
 <body>
   <div id="focus-toast" class="focus-toast hidden" role="status"></div>
@@ -280,37 +280,65 @@
       </div>
     </section>
 
-    <!-- FULL-WIDTH SETTINGS PANEL -->
-    <section id="settings-menu" class="hud-surface settings-panel hidden">
-      <div class="settings-header">
-        <span class="menu-label">Settings &amp; Controls</span>
+    <!-- FULL-WIDTH SETTINGS PANEL (Windows 11 Fluent Settings Layout) -->
+    <section id="settings-menu" class="hud-surface settings-panel win-settings hidden">
+      <div class="settings-header win-settings-header">
+        <div class="win-settings-heading">
+          <span class="win-settings-title">Settings</span>
+          <span class="win-settings-sub">AI model, API keys, and window controls</span>
+        </div>
         <div class="cv-actions">
           <span id="settings-saved-msg" class="settings-saved hidden">Saved</span>
           <button id="btn-close-settings" class="mini-btn subtle">Close</button>
         </div>
       </div>
 
-      <div class="settings-keys-row">
-        <div class="settings-grid">
-          <input id="setting-api-url" class="settings-input" type="text" placeholder="Backend URL (e.g. http://localhost:5000)" />
-          <input id="setting-openrouter-key" class="settings-input" type="password" placeholder="OpenRouter API Key (optional)" />
-          <input id="setting-deepgram-key" class="settings-input" type="password" placeholder="Deepgram API Key (optional)" />
+      <div class="win-settings-card win-settings-row">
+        <div class="win-settings-row-info">
+          <div class="win-settings-card-title">AI Model</div>
+          <div class="win-settings-card-desc">Choose the default model for live answers</div>
         </div>
         <div id="setting-model-pills" class="model-pills" title="Select AI Model">
           <button type="button" class="model-pill selected" data-model="openai/gpt-4o-mini">GPT-4o mini</button>
           <button type="button" class="model-pill" data-model="openai/gpt-4o">GPT-4o</button>
           <button type="button" class="model-pill" data-model="google/gemini-4-neon">Gemini</button>
         </div>
-        <button id="btn-save-settings" class="pill-btn compact">Save Keys</button>
       </div>
 
-      <div class="settings-footer">
+      <div class="win-settings-card">
+        <div class="win-settings-card-head">
+          <div class="win-settings-row-info">
+            <div class="win-settings-card-title">API Keys &amp; Endpoint</div>
+            <div class="win-settings-card-desc">Stored locally in Windows AppData</div>
+          </div>
+          <button id="btn-save-settings" class="setup-cta-btn compact-save">Save Keys</button>
+        </div>
+
+        <div class="win-settings-inputs">
+          <label class="vscode-field">
+            <span class="vscode-label">OpenRouter API Key</span>
+            <input id="setting-openrouter-key" class="settings-input" type="password" placeholder="sk-or-v1-..." />
+          </label>
+          <label class="vscode-field">
+            <span class="vscode-label">Deepgram API Key</span>
+            <input id="setting-deepgram-key" class="settings-input" type="password" placeholder="Deepgram Nova-3 key" />
+          </label>
+          <label class="vscode-field win-field-full">
+            <span class="vscode-label">Backend URL (Optional)</span>
+            <input id="setting-api-url" class="settings-input" type="text" placeholder="e.g. http://localhost:5000" />
+          </label>
+        </div>
+      </div>
+
+      <div class="win-settings-card win-settings-row">
         <button id="btn-hover-through" class="menu-toggle compact-toggle">
           <span>Hover Through (Ctrl+Alt+T)</span>
           <span id="hoverthrough-badge" class="badge">OFF</span>
         </button>
-        <button id="btn-reset-onboarding" class="mini-btn subtle" title="Reset onboarding status and re-run setup">Reset Setup</button>
-        <button id="btn-exit-app" class="end-btn" title="Close the Application">Exit</button>
+        <div class="win-settings-actions">
+          <button id="btn-reset-onboarding" class="mini-btn subtle" title="Reset onboarding status and re-run setup">Reset Setup</button>
+          <button id="btn-exit-app" class="end-btn" title="Close the Application">Exit</button>
+        </div>
       </div>
     </section>
 
@@ -519,6 +547,6 @@
     </main>
   </div>
 
-  <script src="hud.js?v=42"></script>
+  <script src="hud.js?v=43"></script>
 </body>
 </html>

@@ -249,7 +249,8 @@ public sealed class SttWebSocketClient(
             }
             catch (Exception ex)
             {
-                await HandleUnexpectedDisconnectAsync(_socket!, ex.InnerException?.Message ?? ex.Message);
+                if (!_isDisposed && _socket is not null)
+                    await HandleUnexpectedDisconnectAsync(_socket, ex.InnerException?.Message ?? ex.Message);
             }
             return;
         }

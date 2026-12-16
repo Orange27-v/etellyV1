@@ -62,7 +62,6 @@
     settingsSavedMsg: document.getElementById("settings-saved-msg"),
     btnResetOnboarding: document.getElementById("btn-reset-onboarding"),
     launchSplash: document.getElementById("launch-splash"),
-    onboardingStatusPill: document.getElementById("onboarding-status-pill"),
     onboardingWelcome: document.getElementById("onboarding-welcome"),
     btnStartSetup: document.getElementById("btn-start-setup"),
     setupWizard: document.getElementById("setup-wizard"),
@@ -145,6 +144,7 @@
     const label = fileName || "No CV uploaded";
     el.cvStatus.textContent = label;
     el.cvBarStatus.textContent = label;
+    if (el.setupCvStatus) el.setupCvStatus.textContent = fileName || "Optional";
     el.cvStatus.classList.remove("cv-uploading");
     el.cvBarStatus.classList.remove("cv-uploading");
     el.btnTopUploadCv.classList.remove("uploading");
@@ -472,7 +472,6 @@
     }
 
     if (isOnboarded) {
-      el.onboardingStatusPill?.classList.add("hidden");
       el.onboardingWelcome?.classList.add("hidden");
       el.setupWizard?.classList.add("hidden");
       if (immediate) {
@@ -493,7 +492,6 @@
       el.launchSplash?.classList.remove("hidden", "fade-out");
       el.setupWizard?.classList.add("hidden");
       setTimeout(() => {
-        el.onboardingStatusPill?.classList.remove("hidden");
         el.onboardingWelcome?.classList.remove("hidden");
       }, 950);
     }
@@ -515,7 +513,6 @@
     el.btnCancelSetup.onclick = () => {
       el.setupWizard?.classList.add("hidden");
       el.launchSplash?.classList.remove("hidden", "fade-out");
-      el.onboardingStatusPill?.classList.remove("hidden");
       el.onboardingWelcome?.classList.remove("hidden");
     };
   }
@@ -581,8 +578,9 @@
     el.btnToggleScreen.classList.toggle("muted", !active);
     el.btnToggleMic.classList.toggle("muted", !active);
     el.btnToggleSystemAudio.classList.toggle("muted", !active);
-    if (!active && el.sttStatusBadge) {
-      el.sttStatusBadge.classList.add("hidden");
+    if (!active) {
+      state.sttSources = {};
+      if (el.sttStatusBadge) el.sttStatusBadge.classList.add("hidden");
     }
   }
 
