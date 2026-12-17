@@ -53,10 +53,12 @@ public partial class MainWindow : Window
     private byte[]? _pendingScreenshotPng;
     private bool _sessionActive;
     private bool _isClosing;
+    private bool _isOwnDialogOpen;
     private bool _isClickThrough;
     private bool _isCursorLocked;
     private DateTime _lockStartedUtc;
     private readonly DispatcherTimer _lockTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    private readonly DispatcherTimer _topmostWatchdog = new() { Interval = TimeSpan.FromMilliseconds(450) };
 
     private string _apiUrl = string.Empty;
     private string _openRouterKey = string.Empty;
@@ -76,6 +78,9 @@ public partial class MainWindow : Window
         _cvService = new CvContextService(_localStore);
         _aiMemory = new AiMemoryService(_localStore);
         _lockTimer.Tick += OnLockTimerTick;
+        _topmostWatchdog.Tick += OnTopmostWatchdogTick;
+        _topmostWatchdog.Start();
+        Deactivated += (_, _) => ReassertTopmost();
         _sttMeterTimer.Tick += OnSttMeterTick;
         _sttMeterTimer.Start();
         _sttInactivityTimer.Tick += OnSttInactivityTick;
@@ -93,6 +98,16 @@ public partial class MainWindow : Window
     /// Windows silently resetting ClipCursor), and auto-release if the HUD is no longer the foreground
     /// window so the user is never trapped inside an inactive window.
     /// </summary>
+    private void OnTopmostWatchdogTick(object? sender, EventArgs e) => ReassertTopmost();
+
+    private void ReassertTopmost()
+    {
+        if (_isClosing || _isOwnDialogOpen || WindowState == WindowState.Minimized) return;
+        var hWnd = new WindowInteropHelper(this).Handle;
+        if (hWnd != IntPtr.Zero)
+            Win32Interop.EnsureTopmostAboveModals(hWnd);
+    }
+
     private void OnLockTimerTick(object? sender, EventArgs e)
     {
         if (!_isCursorLocked)
@@ -828,7 +843,18 @@ public partial class MainWindow : Window
             Filter = "CV & Notes (*.pdf;*.docx;*.txt;*.md)|*.pdf;*.docx;*.txt;*.md|All Files (*.*)|*.*"
         };
 
-        if (dialog.ShowDialog(this) != true) return;
+        _isOwnDialogOpen = true;
+        bool? picked;
+        try
+        {
+            picked = dialog.ShowDialog(this);
+        }
+        finally
+        {
+            _isOwnDialogOpen = false;
+            ReassertTopmost();
+        }
+        if (picked != true) return;
 
         PostToHud("CV_UPLOADING", new { fileName = Path.GetFileName(dialog.FileName) });
         var profile = await _cvService.LoadFromFileAsync(dialog.FileName);
@@ -1273,6 +1299,7 @@ public partial class MainWindow : Window
     private async void OnClosed(object? sender, EventArgs e)
     {
         _isClosing = true;
+        _topmostWatchdog.Stop();
         ReleaseCursorLock();
         _hotkeyService.Dispose();
         if (_remoteServer is not null) await _remoteServer.DisposeAsync();

@@ -8,10 +8,17 @@ internal static class Win32Interop
     public const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
 
     public const int GWL_EXSTYLE = -20;
+    public const int WS_EX_TOPMOST = 0x00000008;
     public const int WS_EX_TRANSPARENT = 0x00000020;
     public const int WS_EX_TOOLWINDOW = 0x00000080;
     public const int WS_EX_LAYERED = 0x00080000;
     public const int WS_EX_NOACTIVATE = 0x08000000;
+
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const uint SWP_SHOWWINDOW = 0x0040;
     public const uint LWA_COLORKEY = 0x00000001;
     public const uint LWA_ALPHA = 0x00000002;
     private const uint TransparentColorKey = 0x00010101; // RGB(1, 1, 1)
@@ -53,10 +60,26 @@ internal static class Win32Interop
             SetWindowLong32(hWnd, GWL_EXSTYLE, unchecked((int)style));
     }
 
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SetWindowPos(
+        IntPtr hWnd,
+        IntPtr hWndInsertAfter,
+        int x,
+        int y,
+        int cx,
+        int cy,
+        uint uFlags);
+
+    public static void EnsureTopmostAboveModals(IntPtr hWnd)
+    {
+        if (hWnd == IntPtr.Zero) return;
+        SetWindowPos(hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+
     public static void ApplyStealthWindowStyles(IntPtr hWnd, bool excludeFromCapture = true, bool clickThrough = false)
     {
         var exStyle = GetExtendedWindowStyle(hWnd);
-        exStyle |= WS_EX_TOOLWINDOW;
+        exStyle |= WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
         exStyle &= ~WS_EX_NOACTIVATE;
 
         if (clickThrough)
@@ -66,6 +89,7 @@ internal static class Win32Interop
 
         SetExtendedWindowStyle(hWnd, exStyle);
         SetWindowDisplayAffinity(hWnd, excludeFromCapture ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+        EnsureTopmostAboveModals(hWnd);
     }
 
     [DllImport("user32.dll", SetLastError = true)]

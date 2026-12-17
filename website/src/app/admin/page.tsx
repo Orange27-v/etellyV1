@@ -73,10 +73,10 @@ interface LicenseRow {
 }
 
 export default function AdminDashboardPage() {
-  // Auth state
-  const [adminKey, setAdminKey] = useState("");
+  // Auth state (server-side HttpOnly session cookie — no secrets stored in browser storage)
   const [usernameInput, setUsernameInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
@@ -106,66 +106,64 @@ export default function AdminDashboardPage() {
   const [statusFilter, setStatusFilter] = useState("all");
 
   const apiFetch = useCallback(
-    async <T,>(path: string, keyOverride?: string, init?: RequestInit): Promise<T> => {
+    async <T,>(path: string, init?: RequestInit): Promise<T> => {
       const res = await fetch(`${API_BASE}${path}`, {
         ...init,
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          "X-Admin-Key": keyOverride ?? adminKey,
           ...(init?.headers || {})
         }
       });
-      if (res.status === 401) throw new Error("Invalid Admin Key.");
+      if (res.status === 401) {
+        setIsAuthenticated(false);
+        throw new Error("Session expired. Please sign in again.");
+      }
+      if (res.status === 429) {
+        throw new Error("Too many requests. Please wait a minute.");
+      }
       if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
       return (await res.json()) as T;
     },
-    [adminKey]
+    []
   );
 
-  const loadDashboard = useCallback(
-    async (keyOverride?: string) => {
-      const keyToUse = keyOverride ?? adminKey;
-      if (!keyToUse) return;
-      setLoading(true);
-      try {
-        const health = await fetch(`${API_BASE}/api/health`).then((r) => r.json());
-        setDbConnected(!!health.mysqlConnected);
-      } catch {
-        setDbConnected(false);
-        setLoading(false);
-        return;
-      }
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    try {
+      const health = await fetch(`${API_BASE}/api/health`).then((r) => r.json());
+      setDbConnected(!!health.mysqlConnected);
+    } catch {
+      setDbConnected(false);
+      setLoading(false);
+      return;
+    }
 
-      try {
-        const [s, u, l] = await Promise.all([
-          apiFetch<Stats>("/api/admin/stats", keyToUse),
-          apiFetch<UserRow[]>("/api/admin/users", keyToUse),
-          apiFetch<LicenseRow[]>("/api/admin/licenses", keyToUse)
-        ]);
-        setStats(s);
-        setUsers(u);
-        setLicenses(l);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [adminKey, apiFetch]
-  );
+    try {
+      const [s, u, l] = await Promise.all([
+        apiFetch<Stats>("/api/admin/stats"),
+        apiFetch<UserRow[]>("/api/admin/users"),
+        apiFetch<LicenseRow[]>("/api/admin/licenses")
+      ]);
+      setStats(s);
+      setUsers(u);
+      setLicenses(l);
+    } finally {
+      setLoading(false);
+    }
+  }, [apiFetch]);
 
-  // Restore session if already signed in
+  // Verify existing HttpOnly cookie session on mount
   useEffect(() => {
-    const saved = sessionStorage.getItem("etelly_admin_key");
-    if (!saved) return;
-    apiFetch<Stats>("/api/admin/stats", saved)
-      .then(() => {
-        setAdminKey(saved);
-        setIsAuthenticated(true);
-        loadDashboard(saved);
+    fetch(`${API_BASE}/api/admin/me`, { credentials: "include" })
+      .then((res) => {
+        if (res.ok) {
+          setIsAuthenticated(true);
+          loadDashboard();
+        }
       })
-      .catch(() => {
-        sessionStorage.removeItem("etelly_admin_key");
-      });
-  }, [apiFetch, loadDashboard]);
+      .catch(() => {});
+  }, [loadDashboard]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -177,21 +175,22 @@ export default function AdminDashboardPage() {
     try {
       const res = await fetch(`${API_BASE}/api/admin/login`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ username, password, website: honeypot })
       });
+      if (res.status === 429) {
+        throw new Error("Too many login attempts. Try again in 1 minute.");
+      }
       if (res.status === 401) {
         throw new Error("Invalid username or password.");
       }
       if (!res.ok) {
         throw new Error(`Login failed (HTTP ${res.status}).`);
       }
-      const data = (await res.json()) as { ok: boolean; adminKey: string };
-      sessionStorage.setItem("etelly_admin_key", data.adminKey);
-      setAdminKey(data.adminKey);
       setIsAuthenticated(true);
       setPasswordInput("");
-      await loadDashboard(data.adminKey);
+      await loadDashboard();
     } catch (err) {
       setLoginError(
         err instanceof Error && err.message !== "Failed to fetch"
@@ -203,9 +202,11 @@ export default function AdminDashboardPage() {
     }
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem("etelly_admin_key");
-    setAdminKey("");
+  async function handleLogout() {
+    await fetch(`${API_BASE}/api/admin/logout`, {
+      method: "POST",
+      credentials: "include"
+    }).catch(() => {});
     setIsAuthenticated(false);
     setStats(null);
     setUsers([]);
@@ -223,7 +224,6 @@ export default function AdminDashboardPage() {
     try {
       const res = await apiFetch<{ licenseId: string; signedKey: string; user: { email: string } }>(
         "/api/admin/licenses/issue",
-        undefined,
         {
           method: "POST",
           body: JSON.stringify({
@@ -247,7 +247,7 @@ export default function AdminDashboardPage() {
 
   async function handleRevoke(lic: LicenseRow) {
     if (!window.confirm(`Revoke license ${lic.licenseId} for ${lic.email}?`)) return;
-    await apiFetch(`/api/admin/licenses/${encodeURIComponent(lic.licenseId)}/revoke`, undefined, {
+    await apiFetch(`/api/admin/licenses/${encodeURIComponent(lic.licenseId)}/revoke`, {
       method: "POST"
     });
     await loadDashboard();
@@ -303,6 +303,17 @@ export default function AdminDashboardPage() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
+                {/* Hidden bot honeypot field */}
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  className="hidden"
+                  aria-hidden="true"
+                />
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium text-ink-2">Username</span>
                   <Input
@@ -386,7 +397,7 @@ export default function AdminDashboardPage() {
                   onClick={() => setActiveTab(item.id)}
                   className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-brand-tint text-brand-ink"
+                      ? "bg-ink text-white"
                       : "text-ink-2 hover:bg-surface-2 hover:text-ink"
                   }`}
                 >
@@ -395,7 +406,7 @@ export default function AdminDashboardPage() {
                     {item.label}
                   </span>
                   {item.count !== undefined && (
-                    <span className="text-xs text-ink-3">{item.count}</span>
+                    <span className={`text-xs ${active ? "text-zinc-300" : "text-ink-3"}`}>{item.count}</span>
                   )}
                 </button>
               );
@@ -414,7 +425,7 @@ export default function AdminDashboardPage() {
               View Website
             </Button>
           </Link>
-          <Button variant="ghost" size="sm" className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700" onClick={handleLogout}>
+          <Button variant="ghost" size="sm" className="w-full justify-start text-ink-2 hover:bg-surface-2 hover:text-ink" onClick={handleLogout}>
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </Button>

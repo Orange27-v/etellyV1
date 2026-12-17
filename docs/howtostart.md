@@ -15,10 +15,10 @@ dotnet test EtellyAI.slnx --no-build
 1. Open **Laragon** (`C:\laragon`) and ensure **MySQL** is running (`127.0.0.1:3306`).
 2. Start the ASP.NET Core backend (serves API + built Next.js website at port `5000`):
 ```powershell
-dotnet run --project backend/EtellyAI.Api/EtellyAI.Api.csproj
+$env:ASPNETCORE_ENVIRONMENT="Development"; dotnet run --project backend/EtellyAI.Api/EtellyAI.Api.csproj
 ```
 - **Landing Page:** http://127.0.0.1:5000/
-- **User & Admin License Portal:** http://127.0.0.1:5000/admin/ *(Default local Admin Key: `etelly-local-admin-2026`)*
+- **User & Admin License Portal:** http://127.0.0.1:5000/admin/ *(or http://localhost:3000/admin — Login: `admin` / `admin`)*
 - **API Health:** http://127.0.0.1:5000/api/health
 
 ### Optional — Next.js Website Dev / Rebuild (`website/`)
@@ -55,9 +55,9 @@ taskkill /IM EtellyAI.Windows.exe /F
 - `Ctrl + Alt + T` — Toggle Hover / Click-Through
 - `Esc` — Release cursor lock
 
-```powershellx
+```powershell
 cd C:\Users\EMMANUEL\Documents\EtellyAI
-dotnet run --project backend/EtellyAI.Api/EtellyAI.Api.csproj
+$env:ASPNETCORE_ENVIRONMENT="Development"; dotnet run --project backend/EtellyAI.Api/EtellyAI.Api.csproj
 dotnet run --project src/EtellyAI.Windows/EtellyAI.Windows.csproj
 cd C:\Users\EMMANUEL\Documents\EtellyAI\website; npm run dev
 ```

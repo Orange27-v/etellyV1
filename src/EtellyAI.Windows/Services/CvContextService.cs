@@ -9,6 +9,8 @@ namespace EtellyAI.Windows.Services;
 
 public sealed class CvContextService(ILocalStore localStore) : ICvContextService
 {
+    private const long MaxUploadBytes = 10 * 1024 * 1024; // 10 MB
+
     public CvProfile? CurrentProfile { get; private set; }
 
     public async Task<CvProfile> LoadFromFileAsync(string filePath, CancellationToken ct = default)
@@ -16,13 +18,20 @@ public sealed class CvContextService(ILocalStore localStore) : ICvContextService
         if (!File.Exists(filePath))
             throw new FileNotFoundException("CV file not found.", filePath);
 
+        var fileInfo = new FileInfo(filePath);
+        if (fileInfo.Length > MaxUploadBytes)
+            throw new InvalidOperationException("CV / Notes file exceeds the 10 MB safety limit.");
+
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext is not (".txt" or ".md" or ".docx" or ".pdf"))
+            throw new InvalidOperationException($"Unsupported file type '{ext}'. Allowed: .pdf, .docx, .txt, .md.");
+
         var rawText = ext switch
         {
             ".txt" or ".md" => await File.ReadAllTextAsync(filePath, ct),
             ".docx" => ExtractDocxText(filePath),
             ".pdf" => ExtractReadablePdfText(await File.ReadAllBytesAsync(filePath, ct)),
-            _ => await File.ReadAllTextAsync(filePath, ct)
+            _ => throw new InvalidOperationException("Unsupported file type.")
         };
 
         var profile = new CvProfile(Path.GetFileName(filePath), rawText, DateTimeOffset.UtcNow);

@@ -1,0 +1,6 @@
+-- Production least-privilege MySQL user for CloudPanel / VPS deployments.
+-- Run as root once after creating the `etellyai` database and schema:
+--   CREATE USER IF NOT EXISTS 'etelly_app'@'127.0.0.1' IDENTIFIED BY 'CHANGE_ME_STRONG_PASSWORD';
+--   GRANT SELECT, INSERT, UPDATE ON etellyai.* TO 'etelly_app'@'127.0.0.1';
+--   FLUSH PRIVILEGES;
+-- Never grant DROP, ALTER, SUPER, or GRANT OPTION to the runtime API user.

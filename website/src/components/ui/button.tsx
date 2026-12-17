@@ -7,12 +7,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-brand-strong text-white hover:bg-brand-ink shadow-1",
-        ink: "bg-ink text-white hover:bg-ink/90 shadow-1",
+        default: "bg-ink text-white hover:bg-zinc-800 shadow-1",
+        ink: "bg-ink text-white hover:bg-zinc-800 shadow-1",
         secondary: "bg-surface text-ink border border-line hover:bg-surface-2 shadow-1",
         outline: "border border-line bg-transparent text-ink hover:bg-surface-2",
         ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink",
-        destructive: "bg-red-50 text-red-700 border border-red-200 hover:bg-red-100"
+        destructive: "bg-surface-2 text-ink border border-ink/30 hover:bg-ink hover:text-white"
       },
       size: {
         default: "h-10 px-5",

@@ -23,7 +23,10 @@ import {
   X,
   Zap
 } from "lucide-react";
+import { AutomaraHero } from "@/components/automara-hero";
 import { BrandMark } from "@/components/brand-mark";
+import { ChromeExtensionMockup, PhoneWebRemoteMockup } from "@/components/etelly-ui-mockups";
+import { HeroShowcaseSlider } from "@/components/hero-showcase-slider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -363,46 +366,13 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* 1. APPLE-STYLE EDITORIAL HERO */}
-        <section className="bg-surface pt-24 pb-12 lg:pt-28 lg:pb-16">
-          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
-            <div className="mx-auto max-w-[var(--container-measure)] text-center">
-              <p className="text-eyebrow uppercase text-brand-ink mb-4">
-                Real-Time Stealth Interview Copilot
-              </p>
-              <h1 className="text-display text-ink text-balance">
-                Clear answers. Invisible on screen.
-              </h1>
-              <p className="mt-5 mx-auto max-w-[54ch] text-body text-ink-2">
-                EtellyAI listens to your computer speaker with Deepgram Nova-3, streams concise first-person answers tailored to your CV, and stays completely hidden from screen capture.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
-                  <Button size="lg">
-                    <Download className="h-4 w-4" />
-                    Download for Windows (.exe)
-                  </Button>
-                </a>
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-                  <Button variant="secondary" size="lg">
-                    <WhatsAppIcon className="h-4 w-4 text-brand" />
-                    Get License
-                  </Button>
-                </a>
-              </div>
-              <p className="mt-3.5 text-xs text-ink-3">
-                Windows 10 / 11 (64-bit) &bull; Stealth HUD included &bull; Free Trial built in
-              </p>
-            </div>
+        {/* 1. AUTOMARA-INSPIRED INTERACTIVE MONOCHROME HERO */}
+        <AutomaraHero />
 
-            {/* Hero Studio Product Showcase Image */}
-            <div className="mt-14 overflow-hidden rounded-[8px] border border-line bg-surface-2 shadow-2">
-              <img
-                src="/images/hero-hud.jpg"
-                alt="EtellyAI Windows Stealth HUD floating cleanly over a live video interview"
-                className="w-full h-auto block object-cover"
-              />
-            </div>
+        {/* 1B. PRODUCT SLIDER + METRICS + PLATFORMS */}
+        <section className="bg-surface pt-4 pb-12">
+          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+            <HeroShowcaseSlider />
 
             {/* Key Metrics Strip */}
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -511,30 +481,28 @@ export default function LandingPage() {
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              {/* Tile 1: Dark contained showcase — Phone Web Remote */}
+              {/* Tile 1: Dark contained showcase — Browser Web Remote */}
               <div className="overflow-hidden rounded-[8px] border border-line bg-surface-3 text-white shadow-2 flex flex-col justify-between">
-                <div className="p-8 pb-6 space-y-2.5">
-                  <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-brand">
-                    <Smartphone className="h-3.5 w-3.5" />
-                    Phone Web Remote
+                <div className="p-8 pb-5 space-y-2.5">
+                  <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-zinc-400">
+                    <Smartphone className="h-3.5 w-3.5 text-white" />
+                    Browser Web Remote
                   </div>
-                  <h3 className="text-2xl font-semibold tracking-tight">Control silently from your desk.</h3>
+                  <h3 className="text-2xl font-semibold tracking-tight">Runs right in your phone&apos;s web browser.</h3>
                   <p className="text-caption text-zinc-300 max-w-[44ch]">
-                    Scan the QR code over local Wi-Fi to trigger Answer, toggle Auto or Pause, and request More Detail with large full-width buttons.
+                    Scan the QR code to open the local Web Remote URL in Safari or Chrome—no extra app to install—with full-width Answer, Auto, Pause, and Detail buttons.
                   </p>
                 </div>
                 <div className="px-6 pb-6">
-                  <img
-                    src="/images/phone-remote.jpg"
-                    alt="EtellyAI Phone Web Remote beside a laptop"
-                    className="w-full h-64 object-cover rounded-[8px] border border-white/10"
-                  />
+                  <div className="h-72 overflow-hidden rounded-[8px] border border-white/10">
+                    <PhoneWebRemoteMockup compact />
+                  </div>
                 </div>
               </div>
 
               {/* Tile 2: Light showcase — Standalone Chrome Extension */}
               <div className="overflow-hidden rounded-[8px] border border-line bg-surface text-ink shadow-1 flex flex-col justify-between">
-                <div className="p-8 pb-6 space-y-2.5">
+                <div className="p-8 pb-5 space-y-2.5">
                   <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-brand-ink">
                     <Chrome className="h-3.5 w-3.5" />
                     Standalone Chrome Extension
@@ -545,44 +513,8 @@ export default function LandingPage() {
                   </p>
                 </div>
                 <div className="px-6 pb-6">
-                  <div className="h-64 rounded-[8px] border border-line bg-[#111216] p-3.5 text-white grid grid-cols-12 gap-3 overflow-hidden">
-                    <div className="col-span-7 rounded-[8px] border border-white/10 bg-[#18191f] p-3 font-mono text-[11px] text-zinc-300 space-y-1.5">
-                      <div className="flex items-center gap-1.5 pb-1.5 border-b border-white/10 text-[10px] text-zinc-400">
-                        <span className="h-2 w-2 rounded-full bg-zinc-600" />
-                        <span className="h-2 w-2 rounded-full bg-zinc-600" />
-                        <span>twoSum.ts</span>
-                      </div>
-                      <p><span className="text-emerald-400">function</span> twoSum(nums, target) {"{"}</p>
-                      <p className="pl-3 text-zinc-400">const seen = new Map();</p>
-                      <p className="pl-3 text-zinc-400">for (let i = 0; i &lt; nums.length; i++) {"{"}</p>
-                      <p className="pl-6 text-zinc-300">const diff = target - nums[i];</p>
-                      <p className="pl-6 text-zinc-300">if (seen.has(diff)) return [seen.get(diff), i];</p>
-                      <p className="pl-3 text-zinc-400">{"}"}</p>
-                      <p>{"}"}</p>
-                    </div>
-                    <div className="col-span-5 rounded-[8px] border border-white/10 bg-[#141416] p-3 flex flex-col justify-between">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className="font-semibold text-white">Etelly</span>
-                          <span className="inline-flex items-center gap-1 rounded-[8px] bg-brand/20 px-1.5 py-0.5 text-emerald-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                            Live
-                          </span>
-                        </div>
-                        <p className="text-[11px] font-medium text-white leading-snug">
-                          Use a single-pass hash map for O(n) time and O(n) space.
-                        </p>
-                        <ul className="space-y-1 text-[10px] text-zinc-300">
-                          <li>– Store each value&apos;s index as you scan.</li>
-                          <li>– Check complement before inserting.</li>
-                        </ul>
-                      </div>
-                      <div className="grid grid-cols-3 gap-1 pt-2 border-t border-white/10 text-[10px]">
-                        <span className="rounded-[8px] bg-white text-ink font-semibold text-center py-1">Answer</span>
-                        <span className="rounded-[8px] bg-brand/15 text-emerald-300 text-center py-1">Auto</span>
-                        <span className="rounded-[8px] bg-white/10 text-zinc-300 text-center py-1">Detail</span>
-                      </div>
-                    </div>
+                  <div className="h-72 overflow-hidden rounded-[8px] border border-line">
+                    <ChromeExtensionMockup compact />
                   </div>
                 </div>
               </div>
@@ -771,22 +703,26 @@ export default function LandingPage() {
               {PLANS.map((p) => (
                 <Card
                   key={p.name}
-                  className={p.featured ? "border-brand shadow-2 ring-1 ring-brand/25" : undefined}
+                  className={p.featured ? "bg-surface-3 text-white border-ink shadow-2" : undefined}
                 >
                   <CardHeader>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-eyebrow uppercase text-ink-3">{p.name}</span>
-                      {p.featured && <Badge variant="success">Popular</Badge>}
+                      <span className={`text-eyebrow uppercase ${p.featured ? "text-zinc-400" : "text-ink-3"}`}>{p.name}</span>
+                      {p.featured && (
+                        <span className="inline-flex items-center rounded-[8px] bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">
+                          Popular
+                        </span>
+                      )}
                     </div>
-                    <div className="pt-2 text-3xl font-semibold tracking-tight text-ink">{p.price}</div>
-                    <div className="text-caption font-semibold text-brand-ink">{p.credits}</div>
-                    <div className="text-xs text-ink-3">{p.capacity}</div>
+                    <div className={`pt-2 text-3xl font-semibold tracking-tight ${p.featured ? "text-white" : "text-ink"}`}>{p.price}</div>
+                    <div className={`text-caption font-semibold ${p.featured ? "text-zinc-200" : "text-ink"}`}>{p.credits}</div>
+                    <div className={`text-xs ${p.featured ? "text-zinc-400" : "text-ink-3"}`}>{p.capacity}</div>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-2.5 text-caption text-ink-2">
+                    <ul className={`space-y-2.5 text-caption ${p.featured ? "text-zinc-300" : "text-ink-2"}`}>
                       {p.items.map((item) => (
                         <li key={item} className="flex items-start gap-2.5">
-                          <Check className="mt-0.5 h-4 w-4 text-brand shrink-0" />
+                          <Check className={`mt-0.5 h-4 w-4 shrink-0 ${p.featured ? "text-white" : "text-ink"}`} />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -866,21 +802,21 @@ export default function LandingPage() {
         <section className="bg-surface py-12">
           <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="rounded-[8px] bg-surface-3 px-8 py-14 text-center text-white shadow-2 border border-white/10">
-              <p className="text-eyebrow uppercase text-brand mb-3">EtellyAI</p>
+              <p className="text-eyebrow uppercase text-zinc-400 mb-3">EtellyAI</p>
               <h2 className="text-h2 text-white text-balance">Walk into your next interview prepared.</h2>
               <p className="mt-4 mx-auto max-w-[50ch] text-body text-zinc-300">
                 Stealth Windows HUD, speaker-only Deepgram Nova-3, Phone Web Remote, and standalone Chrome Side Panel.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
-                  <Button size="lg">
+                  <Button size="lg" className="bg-white text-ink hover:bg-zinc-200">
                     <Download className="h-4 w-4" />
                     Download for Windows (.exe)
                   </Button>
                 </a>
                 <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-                  <Button variant="secondary" size="lg">
-                    <WhatsAppIcon className="h-4 w-4 text-brand" />
+                  <Button variant="outline" size="lg" className="border-white/25 text-white hover:bg-white/10 hover:text-white">
+                    <WhatsAppIcon className="h-4 w-4 text-white" />
                     Get License
                   </Button>
                 </a>
