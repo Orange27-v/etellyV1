@@ -109,10 +109,12 @@ app.MapPost("/api/admin/licenses/issue", async (HttpRequest req, IssueLicenseReq
     if (!IsAdmin(req)) return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(body.Email))
         return Results.BadRequest(new { error = "User email is required." });
+    if (string.IsNullOrWhiteSpace(body.MachineId) || string.Equals(body.MachineId.Trim(), "*", StringComparison.Ordinal))
+        return Results.BadRequest(new { error = "Machine ID (HWID-XXXX-XXXX) is required." });
 
     var tier = PlanTierDefinition.GetById(body.PlanTier ?? "starter");
     var credits = body.Credits is > 0 ? body.Credits.Value : tier.Credits;
-    var validDays = body.ValidDays is > 0 ? body.ValidDays.Value : 30;
+    var validDays = body.ValidDays is > 0 ? body.ValidDays.Value : 3650;
     var now = DateTimeOffset.UtcNow;
 
     var user = await repo.UpsertUserAsync(body.Email, body.FullName ?? string.Empty, body.Role ?? "user", ct);

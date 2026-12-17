@@ -95,7 +95,6 @@ export default function AdminDashboardPage() {
   const [role, setRole] = useState("user");
   const [planTier, setPlanTier] = useState("starter");
   const [credits, setCredits] = useState(15000);
-  const [validDays, setValidDays] = useState(30);
   const [machineId, setMachineId] = useState("");
   const [notes, setNotes] = useState("");
   const [issueStatus, setIssueStatus] = useState("");
@@ -216,7 +215,10 @@ export default function AdminDashboardPage() {
 
   async function handleIssue(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() || !machineId.trim()) {
+      setIssueStatus("Error: User Email and Machine ID (HWID) are required.");
+      return;
+    }
     setIssueStatus("Signing key & saving to MySQL…");
     try {
       const res = await apiFetch<{ licenseId: string; signedKey: string; user: { email: string } }>(
@@ -230,8 +232,7 @@ export default function AdminDashboardPage() {
             role,
             planTier,
             credits: Number(credits),
-            validDays: Number(validDays),
-            machineId: machineId.trim() || null,
+            machineId: machineId.trim().toUpperCase(),
             notes: notes.trim() || null
           })
         }
@@ -490,8 +491,8 @@ export default function AdminDashboardPage() {
                         <TableHead>User</TableHead>
                         <TableHead>Plan</TableHead>
                         <TableHead>Credits</TableHead>
+                        <TableHead>Machine ID</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead>Expires</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -500,12 +501,12 @@ export default function AdminDashboardPage() {
                           <TableCell className="font-medium">{l.email}</TableCell>
                           <TableCell className="capitalize">{l.planTier}</TableCell>
                           <TableCell>{Number(l.creditsAllocated).toLocaleString()}</TableCell>
+                          <TableCell className="font-mono text-xs">{l.machineId || "—"}</TableCell>
                           <TableCell>
                             <Badge variant={l.status === "active" ? "success" : l.status === "revoked" ? "destructive" : "warning"}>
                               {l.status}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-ink-3">{fmtDate(l.expiresAtUtc)}</TableCell>
                         </TableRow>
                       ))}
                       {licenses.length === 0 && (
@@ -592,24 +593,15 @@ export default function AdminDashboardPage() {
                     />
                   </label>
                   <label className="space-y-1.5">
-                    <span className="text-xs font-medium text-ink-2">Valid Days</span>
+                    <span className="text-xs font-medium text-ink-2">Machine ID (HWID) *</span>
                     <Input
-                      type="number"
-                      min={1}
-                      max={3650}
-                      value={validDays}
-                      onChange={(e) => setValidDays(Number(e.target.value))}
-                    />
-                  </label>
-                  <label className="space-y-1.5">
-                    <span className="text-xs font-medium text-ink-2">Machine ID (Optional)</span>
-                    <Input
+                      required
                       value={machineId}
                       onChange={(e) => setMachineId(e.target.value)}
-                      placeholder="Leave blank for any PC or HWID-XXXX-XXXX"
+                      placeholder="HWID-XXXX-XXXX"
                     />
                   </label>
-                  <label className="space-y-1.5">
+                  <label className="space-y-1.5 sm:col-span-2">
                     <span className="text-xs font-medium text-ink-2">Notes</span>
                     <Input
                       value={notes}
@@ -731,8 +723,7 @@ export default function AdminDashboardPage() {
                     <TableRow>
                       <TableHead>User</TableHead>
                       <TableHead>Plan / Credits</TableHead>
-                      <TableHead>HWID</TableHead>
-                      <TableHead>Expires</TableHead>
+                      <TableHead>Machine ID</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Sync</TableHead>
                       <TableHead>Actions</TableHead>
@@ -749,8 +740,7 @@ export default function AdminDashboardPage() {
                           <span className="capitalize">{l.planTier}</span> &bull;{" "}
                           {Number(l.creditsAllocated).toLocaleString()}
                         </TableCell>
-                        <TableCell className="font-mono text-xs">{l.machineId || "Any PC"}</TableCell>
-                        <TableCell className="text-ink-3">{fmtDate(l.expiresAtUtc)}</TableCell>
+                        <TableCell className="font-mono text-xs">{l.machineId || "—"}</TableCell>
                         <TableCell>
                           <Badge
                             variant={
@@ -787,7 +777,7 @@ export default function AdminDashboardPage() {
                     ))}
                     {filteredLicenses.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center text-ink-3 py-8">
+                        <TableCell colSpan={6} className="text-center text-ink-3 py-8">
                           No licenses found.
                         </TableCell>
                       </TableRow>

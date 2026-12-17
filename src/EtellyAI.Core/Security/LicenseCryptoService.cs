@@ -104,17 +104,22 @@ public static class LicenseCryptoService
         if (lastSeenUtc is DateTimeOffset last && now < last.AddMinutes(-5))
             return new LicenseVerificationResult(LicenseVerificationStatus.ClockRollbackDetected, "System clock rollback detected. Sync your Windows date & time.", payload);
 
-        if (!string.IsNullOrWhiteSpace(payload.MachineId) &&
-            !string.Equals(payload.MachineId.Trim(), "*", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(payload.MachineId) ||
+            string.Equals(payload.MachineId.Trim(), "*", StringComparison.Ordinal))
         {
-            if (string.IsNullOrWhiteSpace(currentMachineId) ||
-                !string.Equals(payload.MachineId.Trim(), currentMachineId.Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                return new LicenseVerificationResult(
-                    LicenseVerificationStatus.MachineMismatch,
-                    $"This license is bound to machine {payload.MachineId}, not {currentMachineId ?? "this PC"}.",
-                    payload);
-            }
+            return new LicenseVerificationResult(
+                LicenseVerificationStatus.MachineMismatch,
+                "This license is missing a required Machine ID binding.",
+                payload);
+        }
+
+        if (string.IsNullOrWhiteSpace(currentMachineId) ||
+            !string.Equals(payload.MachineId.Trim(), currentMachineId.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return new LicenseVerificationResult(
+                LicenseVerificationStatus.MachineMismatch,
+                $"This license is bound to machine {payload.MachineId}, not {currentMachineId ?? "this PC"}.",
+                payload);
         }
 
         if (now < payload.ValidFromUtc.AddMinutes(-5))

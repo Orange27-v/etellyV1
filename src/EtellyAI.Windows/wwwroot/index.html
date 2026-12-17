@@ -35,81 +35,27 @@
             <line x1="12" y1="2" x2="12" y2="22" />
           </svg>
         </button>
+        <button id="btn-splash-power-exit" class="power-exit-btn" title="Quit EtellyAI">
+          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+            <line x1="12" y1="2" x2="12" y2="12" />
+          </svg>
+        </button>
       </div>
 
-      <div id="onboarding-welcome" class="onboarding-welcome hidden flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-        <p class="onboarding-desc text-[12px] leading-relaxed text-muted">Complete a quick 3-step setup to pick your plan, AI model, and audio/CV context.</p>
-        <div class="onboarding-actions shrink-0">
-          <button id="btn-start-setup" class="setup-cta-btn tw-btn-primary">Set Up</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3-STEP SETUP WIZARD -->
-    <section id="setup-wizard" class="hud-surface setup-wizard tw-card hidden">
-      <div class="settings-header flex items-center justify-between">
-        <span class="menu-label text-[12px] font-semibold text-white">EtellyAI Setup <span class="text-muted font-normal">&mdash;</span> <span id="setup-step-label" class="text-success">Step 1 of 3</span></span>
-        <button id="btn-cancel-setup" class="mini-btn subtle tw-btn-ghost">Back</button>
-      </div>
-
-      <div class="setup-progress">
-        <div id="setup-progress-bar" class="setup-progress-bar" style="width: 33%"></div>
-      </div>
-
-      <div id="setup-step-1" class="setup-step space-y-2">
-        <div class="setup-step-title text-[12.5px] font-semibold text-white">1. Your Profile</div>
-        <div class="setup-fields grid grid-cols-2 gap-2.5">
-          <label class="vscode-field">
-            <span class="vscode-label tw-label">Full Name</span>
-            <input id="setup-user-name" class="settings-input tw-input" type="text" placeholder="Enter your full name" />
-          </label>
-          <label class="vscode-field">
-            <span class="vscode-label tw-label">Target Role</span>
-            <input id="setup-target-role" class="settings-input tw-input" type="text" placeholder="e.g. Senior Software Engineer" />
-          </label>
-        </div>
-      </div>
-
-      <div id="setup-step-2" class="setup-step hidden space-y-2">
-        <div class="setup-step-title text-[12.5px] font-semibold text-white">2. Choose Your Plan</div>
-        <div id="setup-tier-grid" class="setup-tier-grid grid grid-cols-2 gap-2"></div>
-      </div>
-
-      <div id="setup-step-3" class="setup-step hidden space-y-2.5">
-        <div class="setup-step-title text-[12.5px] font-semibold text-white">3. AI Model &amp; Ready</div>
-        <div class="setup-fields grid grid-cols-2 gap-2.5">
-          <div class="vscode-field col-span-2">
-            <span class="vscode-label tw-label">Default AI Model</span>
-            <div id="setup-model-pills" class="model-pills">
-              <button type="button" class="model-pill selected" data-model="openai/gpt-4o-mini">GPT-4o mini</button>
-              <button type="button" class="model-pill" data-model="openai/gpt-4o">GPT-4o</button>
-              <button type="button" class="model-pill" data-model="google/gemini-4-neon">Gemini</button>
-            </div>
+      <div id="license-gate" class="hidden space-y-2.5 border-t border-white/10 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-medium text-white">Enter License Key</span>
+          <div class="flex items-center gap-1.5">
+            <span id="gate-hwid" class="badge" title="Your PC Machine ID">HWID</span>
+            <button id="btn-gate-copy-hwid" class="mini-btn subtle" title="Copy Machine ID">Copy ID</button>
           </div>
-          <label class="vscode-field">
-            <span class="vscode-label tw-label">OpenRouter API Key</span>
-            <input id="setup-openrouter-key" class="settings-input tw-input" type="password" placeholder="sk-or-v1-..." />
-          </label>
-          <label class="vscode-field col-span-2">
-            <span class="vscode-label tw-label">Deepgram API Key</span>
-            <input id="setup-deepgram-key" class="settings-input tw-input" type="password" placeholder="Live audio STT key" />
-          </label>
         </div>
-        <div class="setup-ready-box tw-subcard p-2.5">
-          <div class="setup-ready-row flex items-center gap-2 text-[12px]">
-            <span class="font-medium text-white">CV / Notes:</span>
-            <span id="setup-cv-status" class="cv-bar-status text-muted">Optional</span>
-            <button id="btn-setup-upload-cv" class="mini-btn tw-btn-ghost ml-auto">Upload CV / Notes</button>
-          </div>
-          <div class="setup-ready-note text-[11.5px] text-muted">System audio loopback &amp; mic ready. <strong class="text-white">1 Credit = 1,000 tokens</strong>.</div>
+        <div class="flex items-center gap-2">
+          <input id="gate-license-input" class="settings-input" type="text" placeholder="Paste your signed license key…" style="flex:1;" />
+          <button id="btn-gate-activate" class="setup-cta-btn compact-save">Activate</button>
         </div>
-      </div>
-
-      <div class="setup-nav flex items-center gap-2 pt-1">
-        <button id="btn-setup-back" class="mini-btn subtle tw-btn-ghost hidden">Back</button>
-        <div style="flex:1"></div>
-        <button id="btn-setup-next" class="pill-btn compact tw-btn-primary">Next</button>
-        <button id="btn-setup-finish" class="setup-cta-btn tw-btn-primary hidden">Finish Setup</button>
+        <div id="gate-license-msg" class="text-[11.5px] text-muted hidden"></div>
       </div>
     </section>
 
@@ -371,7 +317,6 @@
           <span id="hoverthrough-badge" class="badge">OFF</span>
         </button>
         <div class="win-settings-actions">
-          <button id="btn-reset-onboarding" class="mini-btn subtle" title="Reset onboarding status and re-run setup">Reset Setup</button>
           <button id="btn-exit-app" class="end-btn" title="Close the Application">Exit</button>
         </div>
       </div>

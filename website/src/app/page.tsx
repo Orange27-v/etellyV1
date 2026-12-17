@@ -312,6 +312,12 @@ export default function LandingPage() {
           </nav>
 
           <div className="hidden md:flex items-center gap-2">
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+              <Button variant="secondary" size="sm">
+                <WhatsAppIcon className="h-3.5 w-3.5 text-brand" />
+                Get License
+              </Button>
+            </a>
             <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
               <Button size="sm">
                 <Download className="h-3.5 w-3.5" />
@@ -338,12 +344,20 @@ export default function LandingPage() {
             <a href="#features" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Features</a>
             <a href="#pricing" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Plans</a>
             <a href="#faq" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">FAQ</a>
-            <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe" onClick={() => setMenuOpen(false)} className="block pt-1">
-              <Button className="w-full" size="sm">
-                <Download className="h-3.5 w-3.5" />
-                Download for Windows (.exe)
-              </Button>
-            </a>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>
+                <Button variant="secondary" className="w-full" size="sm">
+                  <WhatsAppIcon className="h-3.5 w-3.5 text-brand" />
+                  Get License
+                </Button>
+              </a>
+              <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe" onClick={() => setMenuOpen(false)}>
+                <Button className="w-full" size="sm">
+                  <Download className="h-3.5 w-3.5" />
+                  Download .exe
+                </Button>
+              </a>
+            </div>
           </div>
         )}
       </header>

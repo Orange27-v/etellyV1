@@ -55,7 +55,7 @@ taskkill /IM EtellyAI.Windows.exe /F
 - `Ctrl + Alt + T` — Toggle Hover / Click-Through
 - `Esc` — Release cursor lock
 
-```powershell
+```powershellx
 cd C:\Users\EMMANUEL\Documents\EtellyAI
 dotnet run --project backend/EtellyAI.Api/EtellyAI.Api.csproj
 dotnet run --project src/EtellyAI.Windows/EtellyAI.Windows.csproj

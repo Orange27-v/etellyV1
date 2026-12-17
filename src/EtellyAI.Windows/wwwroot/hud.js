@@ -57,6 +57,13 @@
     settingsMenu: document.getElementById("settings-menu"),
     btnCloseSettings: document.getElementById("btn-close-settings"),
     settingApiUrl: document.getElementById("setting-api-url"),
+    licenseGate: document.getElementById("license-gate"),
+    gateHwid: document.getElementById("gate-hwid"),
+    btnGateCopyHwid: document.getElementById("btn-gate-copy-hwid"),
+    gateLicenseInput: document.getElementById("gate-license-input"),
+    btnGateActivate: document.getElementById("btn-gate-activate"),
+    gateLicenseMsg: document.getElementById("gate-license-msg"),
+    btnSplashPowerExit: document.getElementById("btn-splash-power-exit"),
     settingOpenRouterKey: document.getElementById("setting-openrouter-key"),
     settingDeepgramKey: document.getElementById("setting-deepgram-key"),
     settingLicenseKey: document.getElementById("setting-license-key"),
@@ -608,17 +615,13 @@
     };
   }
 
-  function applyOnboardingUi(onboarding, immediate = false) {
-    const isOnboarded = !!(onboarding && onboarding.isOnboarded);
-    if (onboarding) {
-      if (el.setupUserName) el.setupUserName.value = onboarding.userName || "";
-      if (el.setupTargetRole) el.setupTargetRole.value = onboarding.targetRole || "";
-      if (onboarding.preferredModel) setSelectedModel(onboarding.preferredModel);
-    }
+  function applyLicenseGate(lic, immediate = false) {
+    if (el.gateHwid && lic?.machineId) el.gateHwid.textContent = lic.machineId;
+    const isExpired = !!(lic?.expiresAtUtc && new Date(lic.expiresAtUtc) <= new Date());
+    const hasValidLicense = !!(lic && lic.activeLicenseId && !lic.isRevoked && !isExpired);
 
-    if (isOnboarded) {
-      el.onboardingWelcome?.classList.add("hidden");
-      el.setupWizard?.classList.add("hidden");
+    if (hasValidLicense) {
+      el.licenseGate?.classList.add("hidden");
       if (immediate) {
         el.launchSplash?.classList.add("hidden");
         setMainHudVisible(true);
@@ -629,17 +632,65 @@
           setTimeout(() => {
             el.launchSplash?.classList.add("hidden");
             setMainHudVisible(true);
-          }, 360);
-        }, 1050);
+          }, 320);
+        }, 700);
       }
     } else {
       setMainHudVisible(false);
       el.launchSplash?.classList.remove("hidden", "fade-out");
-      el.setupWizard?.classList.add("hidden");
-      setTimeout(() => {
-        el.onboardingWelcome?.classList.remove("hidden");
-      }, 950);
+      const showGate = () => {
+        el.licenseGate?.classList.remove("hidden");
+        if (lic?.isRevoked && el.gateLicenseMsg) {
+          el.gateLicenseMsg.textContent = "Your previous license was revoked. Enter a new license key.";
+          el.gateLicenseMsg.style.color = "#f87171";
+          el.gateLicenseMsg.classList.remove("hidden");
+        } else if (isExpired && el.gateLicenseMsg) {
+          el.gateLicenseMsg.textContent = "Your license expired. Enter a new license key to continue.";
+          el.gateLicenseMsg.style.color = "#fbbf24";
+          el.gateLicenseMsg.classList.remove("hidden");
+        }
+        el.gateLicenseInput?.focus();
+      };
+      if (immediate) showGate();
+      else setTimeout(showGate, 650);
     }
+  }
+
+  function submitGateLicense() {
+    const key = el.gateLicenseInput?.value.trim();
+    if (!key) return;
+    if (el.gateLicenseMsg) {
+      el.gateLicenseMsg.textContent = "Verifying signature…";
+      el.gateLicenseMsg.style.color = "rgba(255,255,255,0.65)";
+      el.gateLicenseMsg.classList.remove("hidden");
+    }
+    postToHost("ACTIVATE_LICENSE", { licenseKey: key });
+  }
+
+  if (el.btnGateActivate) el.btnGateActivate.onclick = submitGateLicense;
+  if (el.gateLicenseInput) {
+    el.gateLicenseInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitGateLicense();
+      }
+    });
+  }
+  if (el.btnGateCopyHwid) {
+    el.btnGateCopyHwid.onclick = () => {
+      const hwid = el.gateHwid?.textContent?.trim();
+      if (!hwid) return;
+      navigator.clipboard?.writeText(hwid);
+      el.btnGateCopyHwid.textContent = "Copied";
+      setTimeout(() => (el.btnGateCopyHwid.textContent = "Copy ID"), 1200);
+    };
+  }
+  if (el.btnSplashPowerExit) {
+    el.btnSplashPowerExit.onclick = () => postToHost("EXIT_APP");
+  }
+
+  function applyOnboardingUi(_onboarding, _immediate = false) {
+    // Onboarding wizard removed; startup is gated exclusively by applyLicenseGate().
   }
 
   if (el.btnStartSetup) {
@@ -933,12 +984,23 @@
         if (Array.isArray(data.tiers) && data.tiers.length > 0) availableTiers = data.tiers;
         applyWalletUi(data.wallet);
         applyLicenseUi(data.license);
-        applyOnboardingUi(data.onboarding);
+        applyLicenseGate(data.license, false);
         break;
       case "LICENSE_RESULT":
         applyLicenseUi(data.license);
         if (el.licenseStatusDesc) el.licenseStatusDesc.textContent = data.message || "";
-        if (data.ok && el.settingLicenseKey) el.settingLicenseKey.value = "";
+        if (el.gateLicenseMsg) {
+          el.gateLicenseMsg.textContent = data.message || "";
+          el.gateLicenseMsg.style.color = data.ok ? "#86efac" : "#f87171";
+          el.gateLicenseMsg.classList.remove("hidden");
+        }
+        if (data.ok) {
+          if (el.settingLicenseKey) el.settingLicenseKey.value = "";
+          if (el.gateLicenseInput) el.gateLicenseInput.value = "";
+          applyLicenseGate(data.license, true);
+        } else if (data.status === "Revoked") {
+          applyLicenseGate(data.license, true);
+        }
         setAiResponseStatus(data.ok ? "ok" : "error", data.message || (data.ok ? "License activated" : "Invalid license"));
         break;
       case "ONBOARDING_UPDATED":

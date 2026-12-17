@@ -215,7 +215,7 @@ button, input, select, textarea {
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 9999px;
   border: 1px solid rgba(239, 68, 68, 0.42);
   background: rgba(239, 68, 68, 0.14);
   color: #ef4444;
@@ -1618,6 +1618,43 @@ button, input, select, textarea {
 @keyframes splashEnter {
   from { opacity: 0; transform: translateY(-10px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Crisp 2px inner radius system (outer main HUD cards retain 8px; power button is fully rounded) */
+.hud-surface button:not(.power-exit-btn),
+.hud-surface input,
+.hud-surface textarea,
+.hud-surface select,
+.pill-btn,
+.mini-btn,
+.icon-btn,
+.status-btn,
+.end-btn,
+.setup-cta-btn,
+.model-pill,
+.plan-pill,
+.profile-item,
+.menu-toggle,
+.feedback-btn,
+.badge,
+.keycap,
+.settings-input,
+.chat-input,
+.phrase-pill,
+.voice-orb,
+.stt-status-badge,
+.response-card,
+.win-settings-card,
+.screenshot-bar,
+.screenshot-thumb,
+.shortcut-row,
+.remote-qr-box,
+.remote-url-box {
+  border-radius: 2px !important;
+}
+
+.power-exit-btn {
+  border-radius: 9999px !important;
 }
 
 @keyframes logoPop {
