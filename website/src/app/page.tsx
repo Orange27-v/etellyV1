@@ -27,6 +27,7 @@ import { AutomaraHero } from "@/components/automara-hero";
 import { BrandMark } from "@/components/brand-mark";
 import { ChromeExtensionMockup, PhoneWebRemoteMockup } from "@/components/etelly-ui-mockups";
 import { HeroShowcaseSlider } from "@/components/hero-showcase-slider";
+import { PlatformCompatibilityStrip } from "@/components/platform-icons";
 import { TaskMarquee } from "@/components/task-marquee";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,8 +43,6 @@ function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
     </svg>
   );
 }
-
-const PLATFORMS = ["Zoom", "Google Meet", "Microsoft Teams", "HackerRank", "LeetCode", "CodeSignal", "Mercor"];
 
 const METRICS = [
   { value: "300ms", label: "Deepgram Nova-3 endpointing" },
@@ -388,15 +387,8 @@ export default function LandingPage() {
               ))}
             </div>
 
-            {/* Minimalist Platform Compatibility Strip */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-caption font-medium text-ink-3">
-              <span className="text-eyebrow uppercase text-ink-3/80">Works seamlessly with</span>
-              {PLATFORMS.map((p) => (
-                <span key={p} className="text-ink-2 font-semibold">
-                  {p}
-                </span>
-              ))}
-            </div>
+            {/* Video Conferencing & Coding Platform Icons Strip */}
+            <PlatformCompatibilityStrip />
           </div>
         </section>
 
@@ -469,58 +461,89 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 4. APPLE-STYLE 2-TILE PRODUCT ECOSYSTEM SHOWCASE */}
+        {/* 4A. STANDALONE SECTION — BROWSER WEB REMOTE (PHONE + LAPTOP) */}
         <section
           id="ecosystem"
           className="bg-surface-2"
           style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
         >
           <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
-            <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
-              <p className="text-eyebrow uppercase text-brand-ink mb-3">Ecosystem</p>
-              <h2 className="text-h2 text-ink text-balance">Desktop, Phone Remote, and Chrome.</h2>
-              <p className="mt-4 text-body text-ink-2">
-                Control your Windows HUD silently from your phone, or run the standalone Chrome Side Panel on any coding tab.
-              </p>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-2">
-              {/* Tile 1: Dark contained showcase — Browser Web Remote */}
-              <div className="overflow-hidden rounded-[8px] border border-line bg-surface-3 text-white shadow-2 flex flex-col justify-between">
-                <div className="p-8 pb-5 space-y-2.5">
-                  <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-zinc-400">
-                    <Smartphone className="h-3.5 w-3.5 text-white" />
-                    Browser Web Remote
-                  </div>
-                  <h3 className="text-2xl font-semibold tracking-tight">Runs right in your phone&apos;s web browser.</h3>
-                  <p className="text-caption text-zinc-300 max-w-[44ch]">
-                    Scan the QR code to open the local Web Remote URL in Safari or Chrome—no extra app to install—with full-width Answer, Auto, Pause, and Detail buttons.
-                  </p>
+            <div className="overflow-hidden rounded-[8px] border border-line bg-surface shadow-2 grid lg:grid-cols-12">
+              {/* Left: Clear, concise explanation */}
+              <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center space-y-5">
+                <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-brand-ink">
+                  <Smartphone className="h-4 w-4 text-brand" />
+                  <span>Browser Web Remote</span>
                 </div>
-                <div className="px-6 pb-6">
-                  <div className="h-72 overflow-hidden rounded-[8px] border border-white/10">
-                    <PhoneWebRemoteMockup compact />
-                  </div>
-                </div>
+                <h2 className="text-h2 text-ink text-balance">
+                  Control your HUD silently from your phone.
+                </h2>
+                <p className="text-body text-ink-2 leading-relaxed">
+                  Scan the local Wi-Fi QR code from your Windows HUD to open the Etelly Web Remote right in Safari or Chrome—no app download required.
+                </p>
+                <ul className="space-y-2.5 text-caption text-ink-2">
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
+                    <span>Trigger <strong className="text-ink">Answer Now</strong>, <strong className="text-ink">Auto</strong>, <strong className="text-ink">More Detail</strong>, or <strong className="text-ink">Screenshot</strong> without touching your laptop keyboard.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
+                    <span>Read live streamed answers directly on your phone screen during calls.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
+                    <span>Runs strictly over your private local Wi-Fi network with token-protected pairing.</span>
+                  </li>
+                </ul>
               </div>
 
-              {/* Tile 2: Light showcase — Standalone Chrome Extension */}
-              <div className="overflow-hidden rounded-[8px] border border-line bg-surface text-ink shadow-1 flex flex-col justify-between">
-                <div className="p-8 pb-5 space-y-2.5">
-                  <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-brand-ink">
-                    <Chrome className="h-3.5 w-3.5" />
-                    Standalone Chrome Extension
-                  </div>
-                  <h3 className="text-2xl font-semibold tracking-tight">100% independent in your browser.</h3>
-                  <p className="text-caption text-ink-2 max-w-[44ch]">
-                    Minimalist Manifest V3 Side Panel that captures live tab audio via Deepgram Nova-3, reads Monaco/CodeMirror editors, and streams answers directly.
-                  </p>
+              {/* Right: Studio Phone Image with Interactive Web Control layered over it */}
+              <div className="lg:col-span-7 border-t lg:border-t-0 lg:border-l border-line">
+                <PhoneWebRemoteMockup />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4B. STANDALONE SECTION — INDEPENDENT CHROME EXTENSION */}
+        <section
+          id="chrome-extension"
+          className="bg-surface"
+          style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
+        >
+          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+            <div className="overflow-hidden rounded-[8px] border border-line bg-surface-2/60 shadow-1 grid lg:grid-cols-12">
+              {/* Left: Full-bleed Standalone Chrome Side Panel preview */}
+              <div className="lg:col-span-7 order-2 lg:order-1 border-t lg:border-t-0 lg:border-r border-line min-h-[440px]">
+                <ChromeExtensionMockup />
+              </div>
+
+              {/* Right: Clear, concise explanation */}
+              <div className="lg:col-span-5 order-1 lg:order-2 p-8 sm:p-10 flex flex-col justify-center space-y-5 bg-surface">
+                <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-brand-ink">
+                  <Chrome className="h-4 w-4 text-brand" />
+                  <span>Standalone Chrome Extension</span>
                 </div>
-                <div className="px-6 pb-6">
-                  <div className="h-72 overflow-hidden rounded-[8px] border border-line">
-                    <ChromeExtensionMockup compact />
-                  </div>
-                </div>
+                <h2 className="text-h2 text-ink text-balance">
+                  100% independent inside Chrome&apos;s Side Panel.
+                </h2>
+                <p className="text-body text-ink-2 leading-relaxed">
+                  Works completely on its own with zero connection required to the Windows desktop app—built for browser-based coding tests and web calls.
+                </p>
+                <ul className="space-y-2.5 text-caption text-ink-2">
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
+                    <span>Streams live browser tab audio directly to <strong className="text-ink">Deepgram Nova-3</strong>.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
+                    <span>Reads visible problem statements and <strong className="text-ink">Monaco / CodeMirror</strong> editors automatically.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
+                    <span>Switch between <strong className="text-ink">GPT-4o mini</strong>, <strong className="text-ink">GPT-4o</strong>, and <strong className="text-ink">Gemini 2.5 Flash</strong> in one click.</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>

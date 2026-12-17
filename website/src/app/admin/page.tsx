@@ -77,6 +77,7 @@ export default function AdminDashboardPage() {
   const [usernameInput, setUsernameInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
@@ -109,6 +110,7 @@ export default function AdminDashboardPage() {
     async <T,>(path: string, init?: RequestInit): Promise<T> => {
       const res = await fetch(`${API_BASE}${path}`, {
         ...init,
+        cache: "no-store",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
@@ -155,14 +157,16 @@ export default function AdminDashboardPage() {
 
   // Verify existing HttpOnly cookie session on mount
   useEffect(() => {
-    fetch(`${API_BASE}/api/admin/me`, { credentials: "include" })
+    fetch(`${API_BASE}/api/admin/me`, { credentials: "include", cache: "no-store" })
       .then((res) => {
         if (res.ok) {
           setIsAuthenticated(true);
-          loadDashboard();
+          return loadDashboard();
         }
+        return undefined;
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCheckingAuth(false));
   }, [loadDashboard]);
 
   async function handleLogin(e: React.FormEvent) {
@@ -281,6 +285,14 @@ export default function AdminDashboardPage() {
   // ---------------------------------------------------------------------------
   // CLEAN ADMIN LOGIN SCREEN
   // ---------------------------------------------------------------------------
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-surface-2 text-xs text-ink-3">
+        Checking session…
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-surface-2 px-5 py-12">
@@ -303,12 +315,13 @@ export default function AdminDashboardPage() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
-                {/* Hidden bot honeypot field */}
+                {/* Hidden bot honeypot field (readOnly prevents browser password-manager autofill) */}
                 <input
                   type="text"
-                  name="website"
+                  name="etelly_hp_trap"
                   tabIndex={-1}
-                  autoComplete="off"
+                  readOnly
+                  autoComplete="new-password"
                   value={honeypot}
                   onChange={(e) => setHoneypot(e.target.value)}
                   className="hidden"

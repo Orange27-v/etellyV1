@@ -56,8 +56,15 @@ taskkill /IM EtellyAI.Windows.exe /F
 - `Esc` — Release cursor lock
 
 ```powershell
+# Project folder
 cd C:\Users\EMMANUEL\Documents\EtellyAI
+
+# Backend API (port 5000)
 $env:ASPNETCORE_ENVIRONMENT="Development"; dotnet run --project backend/EtellyAI.Api/EtellyAI.Api.csproj
+
+# Windows desktop app
 dotnet run --project src/EtellyAI.Windows/EtellyAI.Windows.csproj
+
+# Website & Admin UI (port 3000)
 cd C:\Users\EMMANUEL\Documents\EtellyAI\website; npm run dev
 ```

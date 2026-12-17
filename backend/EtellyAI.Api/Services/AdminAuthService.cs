@@ -136,28 +136,28 @@ public sealed class AdminAuthService
         return false;
     }
 
-    public void AppendSessionCookie(HttpResponse res, IWebHostEnvironment env)
+    public void AppendSessionCookie(HttpRequest req, HttpResponse res)
     {
         var token = IssueSessionToken();
         res.Cookies.Append(SessionCookieName, token, new CookieOptions
         {
             HttpOnly = true,
-            Secure = !env.IsDevelopment(),
-            SameSite = env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict,
-            Path = "/api/admin",
+            Secure = req.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            Path = "/api",
             MaxAge = SessionLifetime,
             IsEssential = true
         });
     }
 
-    public void ClearSessionCookie(HttpResponse res, IWebHostEnvironment env)
+    public void ClearSessionCookie(HttpRequest req, HttpResponse res)
     {
         res.Cookies.Delete(SessionCookieName, new CookieOptions
         {
             HttpOnly = true,
-            Secure = !env.IsDevelopment(),
-            SameSite = env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict,
-            Path = "/api/admin"
+            Secure = req.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            Path = "/api"
         });
     }
 

@@ -126,7 +126,7 @@ app.MapGet("/api/health", async (CancellationToken ct) =>
 app.MapGet("/api/public-key", () => Results.Ok(new { publicKeyPem = keys.PublicKeyPem }))
    .RequireRateLimiting("api");
 
-app.MapPost("/api/admin/login", (AdminLoginRequest body, HttpResponse res) =>
+app.MapPost("/api/admin/login", (AdminLoginRequest body, HttpRequest req, HttpResponse res) =>
 {
     // Bot honeypot trap: real users never fill hidden `website` field.
     if (!string.IsNullOrWhiteSpace(body.Website))
@@ -135,13 +135,13 @@ app.MapPost("/api/admin/login", (AdminLoginRequest body, HttpResponse res) =>
     if (!auth.VerifyCredentials(body.Username, body.Password))
         return Results.Unauthorized();
 
-    auth.AppendSessionCookie(res, app.Environment);
+    auth.AppendSessionCookie(req, res);
     return Results.Ok(new { ok = true, username = body.Username?.Trim() });
 }).RequireRateLimiting("login");
 
-app.MapPost("/api/admin/logout", (HttpResponse res) =>
+app.MapPost("/api/admin/logout", (HttpRequest req, HttpResponse res) =>
 {
-    auth.ClearSessionCookie(res, app.Environment);
+    auth.ClearSessionCookie(req, res);
     return Results.Ok(new { ok = true });
 });
 

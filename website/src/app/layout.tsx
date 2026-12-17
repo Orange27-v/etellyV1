@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Urbanist } from "next/font/google";
+import { InspectGuard } from "@/components/inspect-guard";
 import "./globals.css";
 
 const urbanist = Urbanist({
@@ -35,6 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${urbanist.variable} ${instrumentSerif.variable}`}>
       <body className="min-h-screen bg-surface text-ink font-sans antialiased">
+        <InspectGuard />
         {children}
       </body>
     </html>
