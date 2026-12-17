@@ -378,7 +378,7 @@ export default function AdminDashboardPage() {
                   aria-hidden="true"
                 />
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-ink-2">Username</span>
+                  <span className="text-xs font-semibold text-ink-2">Username</span>
                   <Input
                     type="text"
                     required
@@ -387,11 +387,12 @@ export default function AdminDashboardPage() {
                     value={usernameInput}
                     onChange={(e) => setUsernameInput(e.target.value)}
                     placeholder="admin"
+                    className="font-bold text-ink"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-ink-2">Password</span>
+                  <span className="text-xs font-semibold text-ink-2">Password</span>
                   <Input
                     type="password"
                     required
@@ -399,6 +400,7 @@ export default function AdminDashboardPage() {
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="••••••••"
+                    className="font-bold text-ink"
                   />
                 </label>
 
