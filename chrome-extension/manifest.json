@@ -5,6 +5,7 @@
   "description": "Standalone AI side panel with live Deepgram Nova-3 tab audio transcription and instant answers in Chrome.",
   "permissions": [
     "activeTab",
+    "tabs",
     "tabCapture",
     "scripting",
     "sidePanel",
@@ -12,6 +13,8 @@
     "storage"
   ],
   "host_permissions": [
+    "https://*/*",
+    "http://*/*",
     "https://openrouter.ai/*",
     "wss://api.eu.deepgram.com/*",
     "https://api.eu.deepgram.com/*"

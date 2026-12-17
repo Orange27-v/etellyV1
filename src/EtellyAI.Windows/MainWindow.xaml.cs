@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using EtellyAI.Core.Models;
+using EtellyAI.Core.Security;
 using EtellyAI.Windows.Services;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
@@ -29,6 +30,8 @@ public partial class MainWindow : Window
     private double _systemLevel;
     private DateTime _lastLevelSentUtc = DateTime.MinValue;
     private UserWalletState _wallet = UserWalletState.Default();
+    private StoredLicenseVault _licenseVault = StoredLicenseVault.Empty();
+    private static readonly System.Net.Http.HttpClient LicenseSyncHttp = new() { Timeout = TimeSpan.FromSeconds(4) };
     private readonly DispatcherTimer _sttMeterTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private static readonly TimeSpan SttInactivityTimeout = TimeSpan.FromMinutes(2);
     private const double SttAudioActivityThreshold = 0.015;
@@ -183,10 +186,12 @@ public partial class MainWindow : Window
             await ScoringClient.PrewarmConnectionAsync();
         });
         LoadSettings();
+        _licenseVault = LicenseGuardStore.TouchClock(LicenseGuardStore.Load());
         await _aiMemory.InitializeAsync();
         var cv = await _cvService.GetSavedProfileAsync();
         var onboarding = await _localStore.GetOnboardingStateAsync();
         _wallet = await _localStore.GetWalletStateAsync();
+        _ = SyncLicenseOnlineAsync();
         PostToHud("INIT_STATE", new
         {
             profiles = PromptProfile.Defaults,
@@ -201,6 +206,7 @@ public partial class MainWindow : Window
                 preferredModel = onboarding.PreferredModel
             },
             wallet = BuildWalletPayload(),
+            license = BuildLicensePayload(),
             tiers = PlanTierDefinition.All,
             settings = new
             {
@@ -477,6 +483,76 @@ public partial class MainWindow : Window
                     }
                     break;
 
+                case "ACTIVATE_LICENSE":
+                    {
+                        var rawKey = payload.TryGetProperty("licenseKey", out var lkProp) ? lkProp.GetString()?.Trim() ?? string.Empty : string.Empty;
+                        var hwid = MachineIdProvider.GetMachineId();
+                        var check = LicenseCryptoService.VerifyLicense(
+                            rawKey,
+                            EmbeddedLicensePublicKey.Pem,
+                            currentMachineId: hwid,
+                            nowUtc: DateTimeOffset.UtcNow,
+                            lastSeenUtc: _licenseVault.LastSeenUtc,
+                            redeemedLicenseIds: _licenseVault.RedeemedLicenseIds);
+
+                        if (!check.IsValid || check.Payload is null)
+                        {
+                            PostToHud("LICENSE_RESULT", new
+                            {
+                                ok = false,
+                                status = check.Status.ToString(),
+                                message = check.Message,
+                                license = BuildLicensePayload()
+                            });
+                            break;
+                        }
+
+                        var lp = check.Payload;
+                        _licenseVault = LicenseGuardStore.RecordActivation(_licenseVault, lp);
+                        _wallet = _wallet with
+                        {
+                            PlanTierId = PlanTierDefinition.GetById(lp.PlanTier).Id,
+                            CreditsRemaining = lp.Credits,
+                            SttSecondsUsed = 0,
+                            UpdatedAt = DateTimeOffset.UtcNow
+                        };
+                        await _localStore.SaveWalletStateAsync(_wallet, "LICENSE_ACTIVATE", lp.Credits, $"License {lp.LicenseId}");
+
+                        var ob = await _localStore.GetOnboardingStateAsync();
+                        if (!ob.IsOnboarded)
+                        {
+                            var completed = ob with
+                            {
+                                IsOnboarded = true,
+                                UserName = string.IsNullOrWhiteSpace(lp.UserName) ? lp.Email : lp.UserName,
+                                CompletedAt = DateTimeOffset.UtcNow,
+                                UpdatedAt = DateTimeOffset.UtcNow
+                            };
+                            await _localStore.SaveOnboardingStateAsync(completed);
+                            PostToHud("ONBOARDING_UPDATED", new
+                            {
+                                isOnboarded = true,
+                                userName = completed.UserName,
+                                targetRole = completed.TargetRole,
+                                preferredModel = _aiModel,
+                                aiModel = _aiModel,
+                                wallet = BuildWalletPayload()
+                            });
+                        }
+
+                        PostToHud("WALLET_UPDATED", BuildWalletPayload());
+                        PostToHud("LICENSE_RESULT", new
+                        {
+                            ok = true,
+                            status = "Valid",
+                            message = $"Activated {lp.PlanTier.ToUpperInvariant()} ({lp.Credits:N0} credits) — valid until {lp.ExpiresAtUtc:yyyy-MM-dd}",
+                            license = BuildLicensePayload()
+                        });
+
+                        _ = SyncLicenseOnlineAsync();
+                    }
+                    break;
+
                 case "TOGGLE_DEEP_REASONING":
                     {
                         var enabled = payload.TryGetProperty("enabled", out var drProp) && drProp.GetBoolean();
@@ -570,6 +646,23 @@ public partial class MainWindow : Window
 
     private async Task TriggerAnswerAsync(string question, byte[]? screenshotPng, bool consumeTranscript = false, bool expandedDetail = false)
     {
+        var blockReason = GetLicenseOrCreditBlockReason();
+        if (blockReason is not null)
+        {
+            await StopLiveSttAsync();
+            PostToHud("NEW_ANSWER", new
+            {
+                turn = new TeleprompterResponse(
+                    Id: Guid.NewGuid().ToString("N"),
+                    Question: string.IsNullOrWhiteSpace(question) ? "License Check" : question,
+                    LeadThesis: blockReason,
+                    Bullets: [new("", "Open Settings (gear icon) and paste a new signed EtellyAI license key to continue.")],
+                    ClosingCue: $"Machine ID: {MachineIdProvider.GetMachineId()}",
+                    Timestamp: DateTime.Now.ToString("HH:mm"))
+            });
+            return;
+        }
+
         _autoAnswerTimer.Stop();
         _answerCts?.Cancel();
         _answerCts?.Dispose();
@@ -626,6 +719,68 @@ public partial class MainWindow : Window
         };
         PostToHud("WALLET_UPDATED", BuildWalletPayload());
         _ = _localStore.SaveWalletStateAsync(_wallet, "ANSWER_BURN", -burn, response.Question);
+    }
+
+    private object BuildLicensePayload() => new
+    {
+        machineId = MachineIdProvider.GetMachineId(),
+        activeLicenseId = _licenseVault.ActiveLicenseId,
+        email = _licenseVault.ActiveEmail,
+        role = _licenseVault.ActiveRole,
+        planTier = _licenseVault.ActivePlanTier,
+        expiresAtUtc = _licenseVault.ExpiresAtUtc,
+        isRevoked = _licenseVault.IsRevoked
+    };
+
+    private string? GetLicenseOrCreditBlockReason()
+    {
+        if (_licenseVault.IsRevoked)
+            return "This license key has been revoked by the administrator.";
+        if (_licenseVault.ExpiresAtUtc is DateTimeOffset exp && DateTimeOffset.UtcNow > exp)
+            return $"Your license expired on {exp:yyyy-MM-dd}.";
+        if (_wallet.CreditsRemaining <= 0)
+            return "Credits exhausted (0 remaining).";
+        return null;
+    }
+
+    private async Task SyncLicenseOnlineAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_licenseVault.ActiveLicenseId)) return;
+        var baseUrl = string.IsNullOrWhiteSpace(_apiUrl) ? "http://127.0.0.1:5000" : _apiUrl.TrimEnd('/');
+        try
+        {
+            var body = JsonSerializer.Serialize(new
+            {
+                licenseId = _licenseVault.ActiveLicenseId,
+                machineId = MachineIdProvider.GetMachineId(),
+                appVersion = "1.0",
+                creditsRemaining = _wallet.CreditsRemaining
+            }, JsonOptions);
+
+            using var content = new System.Net.Http.StringContent(body, System.Text.Encoding.UTF8, "application/json");
+            using var res = await LicenseSyncHttp.PostAsync($"{baseUrl}/api/licenses/sync", content);
+            if (!res.IsSuccessStatusCode) return;
+
+            var json = await res.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("status", out var stProp) &&
+                string.Equals(stProp.GetString(), "revoked", StringComparison.OrdinalIgnoreCase))
+            {
+                _licenseVault = _licenseVault with { IsRevoked = true, LastSeenUtc = DateTimeOffset.UtcNow };
+                LicenseGuardStore.Save(_licenseVault);
+                Dispatcher.Invoke(() => PostToHud("LICENSE_RESULT", new
+                {
+                    ok = false,
+                    status = "Revoked",
+                    message = "License revoked by administrator.",
+                    license = BuildLicensePayload()
+                }));
+            }
+        }
+        catch
+        {
+            // Offline or backend unreachable: never hinder offline login/usage.
+        }
     }
 
     private object BuildWalletPayload()

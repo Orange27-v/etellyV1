@@ -59,6 +59,11 @@
     settingApiUrl: document.getElementById("setting-api-url"),
     settingOpenRouterKey: document.getElementById("setting-openrouter-key"),
     settingDeepgramKey: document.getElementById("setting-deepgram-key"),
+    settingLicenseKey: document.getElementById("setting-license-key"),
+    btnActivateLicense: document.getElementById("btn-activate-license"),
+    licenseHwidBadge: document.getElementById("license-hwid-badge"),
+    btnCopyHwid: document.getElementById("btn-copy-hwid"),
+    licenseStatusDesc: document.getElementById("license-status-desc"),
     settingModelPills: document.getElementById("setting-model-pills"),
     setupModelPills: document.getElementById("setup-model-pills"),
     btnSaveSettings: document.getElementById("btn-save-settings"),
@@ -694,6 +699,35 @@
     };
   }
 
+  if (el.btnCopyHwid) {
+    el.btnCopyHwid.onclick = () => {
+      const hwid = el.licenseHwidBadge?.textContent?.trim();
+      if (!hwid) return;
+      navigator.clipboard?.writeText(hwid);
+      el.btnCopyHwid.textContent = "Copied";
+      setTimeout(() => (el.btnCopyHwid.textContent = "Copy ID"), 1200);
+    };
+  }
+  if (el.btnActivateLicense) {
+    el.btnActivateLicense.onclick = () => {
+      const key = el.settingLicenseKey?.value.trim();
+      if (!key) return;
+      if (el.licenseStatusDesc) el.licenseStatusDesc.textContent = "Verifying signature offline…";
+      postToHost("ACTIVATE_LICENSE", { licenseKey: key });
+    };
+  }
+
+  function applyLicenseUi(lic) {
+    if (!lic) return;
+    if (el.licenseHwidBadge && lic.machineId) el.licenseHwidBadge.textContent = lic.machineId;
+    if (el.licenseStatusDesc && lic.activeLicenseId) {
+      const exp = lic.expiresAtUtc ? new Date(lic.expiresAtUtc).toLocaleDateString() : "";
+      el.licenseStatusDesc.textContent = lic.isRevoked
+        ? "License revoked — enter a new key"
+        : `Active: ${lic.email || lic.activeLicenseId} (${lic.planTier || ""}${exp ? ` • exp ${exp}` : ""})`;
+    }
+  }
+
   el.btnSaveSettings.onclick = () => {
     postToHost("SAVE_SETTINGS", {
       apiUrl: el.settingApiUrl.value.trim(),
@@ -764,6 +798,11 @@
     el.btnThumbDown.classList.toggle("active");
     el.btnThumbUp.classList.remove("active");
   };
+
+  const btnPowerExit = document.getElementById("btn-power-exit");
+  if (btnPowerExit) {
+    btnPowerExit.onclick = () => postToHost("EXIT_APP");
+  }
 
   el.btnClearScreenshot.onclick = () => {
     el.screenshotBar.classList.add("hidden");
@@ -893,7 +932,14 @@
         }
         if (Array.isArray(data.tiers) && data.tiers.length > 0) availableTiers = data.tiers;
         applyWalletUi(data.wallet);
+        applyLicenseUi(data.license);
         applyOnboardingUi(data.onboarding);
+        break;
+      case "LICENSE_RESULT":
+        applyLicenseUi(data.license);
+        if (el.licenseStatusDesc) el.licenseStatusDesc.textContent = data.message || "";
+        if (data.ok && el.settingLicenseKey) el.settingLicenseKey.value = "";
+        setAiResponseStatus(data.ok ? "ok" : "error", data.message || (data.ok ? "License activated" : "Invalid license"));
         break;
       case "ONBOARDING_UPDATED":
         if (data.aiModel) setSelectedModel(data.aiModel);

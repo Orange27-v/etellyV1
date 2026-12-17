@@ -73,9 +73,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "GET_TAB_STREAM_ID") {
     (async () => {
       try {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
         if (!tab?.id) throw new Error("No active tab to capture.");
-        if (!tab.url || /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
+        if (tab.url && /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
           throw new Error("Switch to a webpage tab with audio (Meet, Zoom, YouTube, etc.).");
         }
         const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
@@ -90,10 +90,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "EXTRACT_ACTIVE_TAB") {
     (async () => {
       try {
-        const tabId = msg.tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+        const tabId = msg.tabId ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
         if (!tabId) throw new Error("No active tab found.");
         const tab = await chrome.tabs.get(tabId);
-        if (!tab.url || /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
+        if (tab.url && /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
           throw new Error("Switch to a webpage or coding portal.");
         }
         const payload = await extractFromTab(tabId);

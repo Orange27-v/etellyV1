@@ -3,6 +3,9 @@
     <Project Path="src/EtellyAI.Core/EtellyAI.Core.csproj" />
     <Project Path="src/EtellyAI.Windows/EtellyAI.Windows.csproj" />
   </Folder>
+  <Folder Name="/backend/">
+    <Project Path="backend/EtellyAI.Api/EtellyAI.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EtellyAI.Core.Tests/EtellyAI.Core.Tests.csproj" />
   </Folder>

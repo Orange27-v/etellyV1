@@ -179,28 +179,56 @@
     }
 
     el.listenLabel.textContent = "Connecting…";
-    const res = await chrome.runtime.sendMessage({ type: "GET_TAB_STREAM_ID" });
-    if (!res?.ok || !res.streamId) {
-      el.listenLabel.textContent = "Listen";
-      appendAnswer({ leadThesis: res?.error || "Open a webpage tab with audio first.", bullets: [], closingCue: "" });
-      return;
-    }
+    let usedTabCapture = false;
 
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          mandatory: {
-            chromeMediaSource: "tab",
-            chromeMediaSourceId: res.streamId
-          }
-        },
-        video: false
+      const res = await chrome.runtime.sendMessage({ type: "GET_TAB_STREAM_ID" });
+      if (res?.ok && res.streamId) {
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              mandatory: {
+                chromeMediaSource: "tab",
+                chromeMediaSourceId: res.streamId
+              }
+            },
+            video: false
+          });
+          usedTabCapture = true;
+        } catch {
+          mediaStream = null;
+        }
+      }
+
+      // Fallback when activeTab wasn't invoked on a switched tab: use Chrome's native tab/audio picker.
+      if (!mediaStream) {
+        const displayStream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true
+        });
+        displayStream.getVideoTracks().forEach((t) => t.stop());
+        if (displayStream.getAudioTracks().length === 0) {
+          displayStream.getTracks().forEach((t) => t.stop());
+          throw new Error("No audio track shared — check 'Share tab audio' when selecting a tab.");
+        }
+        mediaStream = displayStream;
+      }
+
+      mediaStream.getAudioTracks().forEach((track) => {
+        track.onended = () => {
+          if (isListening) stopListening();
+        };
       });
 
       audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
       const source = audioCtx.createMediaStreamSource(mediaStream);
-      // Keep tab audio audible to the user while capturing!
-      source.connect(audioCtx.destination);
+      // Keep tab audio audible to the user only when captured via chrome.tabCapture (getDisplayMedia stays audible).
+      if (usedTabCapture) {
+        source.connect(audioCtx.destination);
+      }
 
       processor = audioCtx.createScriptProcessor(2048, 1, 1);
       const silentGain = audioCtx.createGain();
@@ -269,8 +297,13 @@
         stopListening("Deepgram connection error");
       };
 
-      dgSocket.onclose = () => {
-        if (isListening) stopListening();
+      dgSocket.onclose = (ev) => {
+        if (isListening) {
+          const detail = ev.code && ev.code !== 1000 && ev.code !== 1005
+            ? `Deepgram closed (${ev.code}${ev.reason ? `: ${ev.reason}` : ""})`
+            : "";
+          stopListening(detail);
+        }
       };
 
       processor.onaudioprocess = (e) => {
@@ -288,7 +321,9 @@
       };
     } catch (err) {
       stopListening();
-      appendAnswer({ leadThesis: `Audio capture error: ${err?.message || "Blocked"}`, bullets: [], closingCue: "" });
+      if (err?.name !== "NotAllowedError") {
+        appendAnswer({ leadThesis: `Audio error: ${err?.message || "Blocked"}`, bullets: [], closingCue: "" });
+      }
     }
   }
 
@@ -421,6 +456,20 @@
       detailRule;
 
     try {
+      const reqBody = {
+        model: activeModel,
+        stream: true,
+        temperature: 0.25,
+        max_tokens: expandedDetail ? 700 : 360,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: question }
+        ]
+      };
+      if (activeModel.startsWith("openai/")) {
+        reqBody.response_format = { type: "json_object" };
+      }
+
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
         signal: abortCtrl.signal,
@@ -430,20 +479,19 @@
           "HTTP-Referer": "https://etelly.ai",
           "X-Title": "EtellyAI"
         },
-        body: JSON.stringify({
-          model: activeModel,
-          stream: true,
-          temperature: 0.25,
-          max_tokens: expandedDetail ? 700 : 360,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: question }
-          ]
-        })
+        body: JSON.stringify(reqBody)
       });
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        let errDetail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error?.message) errDetail = `${errDetail}: ${errJson.error.message}`;
+        } catch {
+          // Keep status code.
+        }
+        throw new Error(errDetail);
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -579,7 +627,10 @@
 
   (async () => {
     const stored = await chrome.storage.local.get(["aiModel"]);
-    if (stored.aiModel) setModel(stored.aiModel);
+    if (stored.aiModel) {
+      const migrated = stored.aiModel === "google/gemini-4-neon" ? "google/gemini-2.5-flash" : stored.aiModel;
+      setModel(migrated);
+    }
     await consumePendingPrompt();
   })();
 })();

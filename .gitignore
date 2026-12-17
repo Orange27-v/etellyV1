@@ -484,3 +484,11 @@ $RECYCLE.BIN/
 # Local API keys (never commit)
 docs/key.md
 chrome-extension/local.config.js
+backend/EtellyAI.Api/secrets/
+backend/EtellyAI.Api/appsettings.Development.json
+
+# Next.js website build artifacts
+website/node_modules/
+website/.next/
+website/out/
+website/public/downloads/*.exe
