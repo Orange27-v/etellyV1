@@ -424,122 +424,147 @@ export function PhoneWebRemoteMockup({ compact = false }: { compact?: boolean })
 
   return (
     <div
-      className={`relative w-full h-full bg-gradient-to-br from-[#F7F4FD] via-[#FFFFFF] to-[#EEE8FA] flex items-center justify-center overflow-hidden select-none ${
-        compact ? "py-6 px-4 min-h-[420px]" : "py-10 px-6 sm:py-12 sm:px-10 min-h-[540px]"
+      className={`relative w-full h-full flex items-center justify-center overflow-visible select-none ${
+        compact ? "p-3 min-h-[420px]" : "p-6 lg:p-0 min-h-[430px] lg:h-full"
       }`}
     >
-      {/* Subtle studio ambient glow behind the phone */}
+      {/* Clipped Studio Dotted Backdrop (stays inside the card bounds) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute h-80 w-80 rounded-full bg-[#C9B5FF]/35 blur-3xl"
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-b-[8px] lg:rounded-r-[8px] lg:rounded-bl-none"
+        style={{
+          backgroundColor: "#F6F3FC",
+          backgroundImage: "radial-gradient(rgba(42, 22, 80, 0.18) 1px, transparent 1px)",
+          backgroundSize: "24px 24px"
+        }}
+      >
+        <div className="absolute inset-0 m-auto h-80 w-80 rounded-full bg-[#C9B5FF]/40 blur-3xl" />
+      </div>
 
-      {/* 3D Titanium iPhone Device Frame (matches nelo_mockup_discover.png silhouette & angle) */}
-      <div className="relative z-10 transition-transform duration-500 ease-out [transform:perspective(1200px)_rotateY(-10deg)_rotateX(2deg)] hover:[transform:perspective(1200px)_rotateY(0deg)_rotateX(0deg)]">
+      {/* Floating 3D Titanium iPhone Overlay (z-30) — pops over card edges without stretching section height */}
+      <div className="relative z-30 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 flex w-full max-w-[330px] sm:max-w-[348px] transition-transform duration-500 ease-out [transform:perspective(1200px)_rotateY(-7deg)_rotateX(1.5deg)] hover:[transform:perspective(1200px)_rotateY(0deg)_rotateX(0deg)]">
         {/* Left Titanium Hardware Buttons */}
         <span
           aria-hidden="true"
-          className="absolute -left-[4px] top-[92px] h-7 w-[4px] rounded-l-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b] shadow-sm"
+          className="absolute -left-[4px] top-[104px] h-8 w-[4px] rounded-l-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b] shadow-sm"
         />
         <span
           aria-hidden="true"
-          className="absolute -left-[4px] top-[134px] h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b] shadow-sm"
+          className="absolute -left-[4px] top-[152px] h-14 w-[4px] rounded-l-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b] shadow-sm"
         />
         <span
           aria-hidden="true"
-          className="absolute -left-[4px] top-[192px] h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b] shadow-sm"
+          className="absolute -left-[4px] top-[218px] h-14 w-[4px] rounded-l-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b] shadow-sm"
         />
         {/* Right Power Button */}
         <span
           aria-hidden="true"
-          className="absolute -right-[3px] top-[156px] h-16 w-[3px] rounded-r-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b]"
+          className="absolute -right-[3px] top-[174px] h-20 w-[3px] rounded-r-sm bg-gradient-to-b from-[#d4d4d8] via-[#8e8e93] to-[#52525b]"
         />
 
         {/* Outer Brushed-Titanium Chassis */}
-        <div className="relative w-[290px] sm:w-[308px] rounded-[46px] bg-gradient-to-br from-[#e4e4e7] via-[#9ca3af] to-[#52525b] p-[4px] shadow-[22px_32px_60px_rgba(30,14,56,0.28),_-6px_0_18px_rgba(0,0,0,0.12)]">
+        <div className="relative flex w-full rounded-[48px] bg-gradient-to-br from-[#e4e4e7] via-[#9ca3af] to-[#52525b] p-[4px] shadow-[22px_32px_60px_rgba(30,14,56,0.28),_-6px_0_18px_rgba(0,0,0,0.12)]">
           {/* Inner Glossy Black Bezel */}
-          <div className="relative rounded-[42px] bg-[#09090b] p-[9px] ring-1 ring-inset ring-white/15">
-            {/* OLED Display Surface */}
-            <div className="relative overflow-hidden rounded-[34px] bg-[#0c0c0f] text-white flex flex-col">
-              {/* iOS Status Bar + Dynamic Island */}
-              <div className="relative flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-semibold tracking-tight text-white">
-                <span>10:48</span>
-                {/* Dynamic Island Pill */}
-                <span
-                  aria-hidden="true"
-                  className="absolute left-1/2 top-2.5 -translate-x-1/2 flex h-[22px] w-[86px] items-center justify-end rounded-full bg-black px-2 ring-1 ring-white/10"
-                >
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#171728] ring-1 ring-[#3b3b5c]/60" />
-                </span>
-                {/* Signal + Wi-Fi + Battery */}
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-end gap-[1.5px] h-2.5">
-                    <span className="w-[2px] h-1 bg-white rounded-full" />
-                    <span className="w-[2px] h-1.5 bg-white rounded-full" />
-                    <span className="w-[2px] h-2 bg-white rounded-full" />
-                    <span className="w-[2px] h-2.5 bg-white rounded-full" />
+          <div className="relative flex w-full rounded-[44px] bg-[#09090b] p-[10px] ring-1 ring-inset ring-white/15">
+            {/* Full-Height OLED Display Surface */}
+            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[36px] bg-[#0c0c0f] text-white">
+              {/* Top: iOS Status Bar + Dynamic Island + Browser Bar */}
+              <div>
+                <div className="relative flex items-center justify-between px-6 pt-3.5 pb-2.5 text-[11.5px] font-semibold tracking-tight text-white">
+                  <span>10:48</span>
+                  {/* Dynamic Island Pill */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-1/2 top-3 -translate-x-1/2 flex h-[24px] w-[96px] items-center justify-end rounded-full bg-black px-2.5 ring-1 ring-white/10"
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#171728] ring-1 ring-[#3b3b5c]/60" />
                   </span>
-                  <span className="inline-flex h-[10px] w-[19px] items-center rounded-[3px] border border-white/60 p-[1.5px]">
-                    <span className="h-full w-full rounded-[1px] bg-white" />
-                  </span>
-                </span>
-              </div>
-
-              {/* Mobile Web Browser Address Bar */}
-              <div className="mx-3 mt-1 rounded-[8px] border border-white/10 bg-[#18181d] px-2.5 py-1.5 flex items-center gap-2 text-[10px] text-zinc-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#34c759] shrink-0" />
-                <span className="flex-1 font-mono truncate">192.168.1.42:5077</span>
-                <RefreshCw className="h-2.5 w-2.5 shrink-0 text-zinc-400" />
-              </div>
-
-              {/* EtellyAI Web Control App Body */}
-              <div className="p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#252526] border border-white/80">
-                      <span className="block w-2.5 space-y-[2px]">
-                        <span className="block h-[1.5px] bg-white rounded-full" />
-                        <span className="block h-[1.5px] w-2 bg-white rounded-full" />
-                        <span className="block h-[1.5px] bg-white rounded-full" />
-                      </span>
+                  {/* Signal + Wi-Fi + Battery */}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-end gap-[1.5px] h-2.5">
+                      <span className="w-[2px] h-1 bg-white rounded-full" />
+                      <span className="w-[2px] h-1.5 bg-white rounded-full" />
+                      <span className="w-[2px] h-2 bg-white rounded-full" />
+                      <span className="w-[2px] h-2.5 bg-white rounded-full" />
                     </span>
-                    <span className="text-xs font-semibold tracking-tight text-white">Etelly Remote</span>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#34c759]/40 bg-[#34c759]/15 px-2 py-0.5 text-[9.5px] font-medium text-[#86efac]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#34c759] animate-pulse" />
-                    Live
+                    <span className="inline-flex h-[10px] w-[20px] items-center rounded-[3px] border border-white/60 p-[1.5px]">
+                      <span className="h-full w-full rounded-[1px] bg-white" />
+                    </span>
                   </span>
                 </div>
 
-                {/* Live Answer Feed Box */}
-                <div className="rounded-[8px] border border-white/10 bg-[#15151a] p-2.5 space-y-1">
-                  <div className="flex items-center justify-between text-[9.5px] uppercase tracking-wider text-zinc-400">
-                    <span>Live Answer</span>
-                    <span className="text-[#C9B5FF] normal-case font-medium">{lastAction}</span>
+                {/* Mobile Web Browser Address Bar */}
+                <div className="mx-3.5 mt-1 rounded-[8px] border border-white/10 bg-[#18181d] px-3 py-2 flex items-center gap-2 text-[10.5px] text-zinc-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#34c759] shrink-0" />
+                  <span className="flex-1 font-mono truncate">http://192.168.1.42:5077</span>
+                  <RefreshCw className="h-3 w-3 shrink-0 text-zinc-400" />
+                </div>
+              </div>
+
+              {/* Middle: Full-Screen EtellyAI Web Control Content */}
+              <div className="flex flex-1 flex-col justify-between p-4 gap-3">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#252526] border border-white/80">
+                        <span className="block w-3 space-y-[2px]">
+                          <span className="block h-[1.5px] bg-white rounded-full" />
+                          <span className="block h-[1.5px] w-2 bg-white rounded-full" />
+                          <span className="block h-[1.5px] bg-white rounded-full" />
+                        </span>
+                      </span>
+                      <span className="text-sm font-semibold tracking-tight text-white">Etelly Remote</span>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34c759]/40 bg-[#34c759]/15 px-2.5 py-0.5 text-[10px] font-medium text-[#86efac]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#34c759] animate-pulse" />
+                      Connected
+                    </span>
                   </div>
-                  <p className="text-[11px] text-zinc-100 leading-snug">
-                    I enforce an Idempotency-Key header stored atomically with the ledger write so retries return the cached result.
-                  </p>
+
+                  {/* Live Question Strip */}
+                  <div className="rounded-[8px] border border-white/10 bg-[#141419] px-3 py-2 space-y-1">
+                    <div className="text-[9.5px] font-semibold uppercase tracking-wider text-zinc-400">
+                      Live Question
+                    </div>
+                    <p className="text-[11.5px] text-zinc-200 leading-snug">
+                      How do you design an idempotent payment API that handles retries safely?
+                    </p>
+                  </div>
+
+                  {/* Live Answer Feed Box */}
+                  <div className="rounded-[8px] border border-white/10 bg-[#15151a] p-3 space-y-2">
+                    <div className="flex items-center justify-between text-[9.5px] font-semibold uppercase tracking-wider text-zinc-400">
+                      <span>Live Answer</span>
+                      <span className="text-[#C9B5FF] normal-case font-medium">{lastAction}</span>
+                    </div>
+                    <p className="text-[12px] font-medium text-white leading-snug">
+                      I enforce an Idempotency-Key header stored atomically with the ledger write so retries return the cached result.
+                    </p>
+                    <ul className="space-y-1 text-[11px] text-zinc-300 leading-snug">
+                      <li>– Hash the request payload and persist the response keyed by token.</li>
+                      <li>– Combine unique DB constraints with short locks to stop race conditions.</li>
+                    </ul>
+                  </div>
                 </div>
 
-                {/* Primary & Secondary Touch Controls */}
-                <div className="space-y-1.5">
+                {/* Bottom Touch Controls */}
+                <div className="space-y-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setLastAction("Answer triggered")}
-                    className="w-full rounded-[6px] bg-[#C9B5FF] hover:bg-[#d8c8ff] active:scale-[0.99] transition-all py-2.5 text-center text-xs font-semibold text-[#2A1650] cursor-pointer"
+                    className="w-full rounded-[6px] bg-[#C9B5FF] hover:bg-[#d8c8ff] active:scale-[0.99] transition-all py-3 text-center text-xs font-semibold text-[#2A1650] cursor-pointer"
                   >
                     Answer Now
                   </button>
 
-                  <div className="grid grid-cols-2 gap-1.5 text-[10.5px] font-medium">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] font-medium">
                     <button
                       type="button"
                       onClick={() => {
                         setAutoOn((v) => !v);
                         setLastAction(autoOn ? "Auto paused" : "Auto enabled");
                       }}
-                      className={`rounded-[6px] border py-2 text-center transition-colors cursor-pointer ${
+                      className={`rounded-[6px] border py-2.5 text-center transition-colors cursor-pointer ${
                         autoOn
                           ? "border-[#34c759]/45 bg-[#34c759]/15 text-[#86efac]"
                           : "border-white/15 bg-white/[0.05] text-zinc-300"
@@ -550,38 +575,38 @@ export function PhoneWebRemoteMockup({ compact = false }: { compact?: boolean })
                     <button
                       type="button"
                       onClick={() => setLastAction("Paused Auto")}
-                      className="rounded-[6px] border border-white/12 bg-white/[0.05] hover:bg-white/10 py-2 text-center text-zinc-200 cursor-pointer"
+                      className="rounded-[6px] border border-white/12 bg-white/[0.05] hover:bg-white/10 py-2.5 text-center text-zinc-200 cursor-pointer"
                     >
                       Pause Auto
                     </button>
                     <button
                       type="button"
                       onClick={() => setLastAction("More Detail sent")}
-                      className="rounded-[6px] border border-white/12 bg-white/[0.05] hover:bg-white/10 py-2 text-center text-zinc-200 cursor-pointer"
+                      className="rounded-[6px] border border-white/12 bg-white/[0.05] hover:bg-white/10 py-2.5 text-center text-zinc-200 cursor-pointer"
                     >
                       More Detail
                     </button>
                     <button
                       type="button"
                       onClick={() => setLastAction("Screenshot sent")}
-                      className="rounded-[6px] border border-white/12 bg-white/[0.05] hover:bg-white/10 py-2 text-center text-zinc-200 cursor-pointer"
+                      className="rounded-[6px] border border-white/12 bg-white/[0.05] hover:bg-white/10 py-2.5 text-center text-zinc-200 cursor-pointer"
                     >
                       Screenshot
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 text-[10.5px] font-medium">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] font-medium">
                     <button
                       type="button"
                       onClick={() => setLastAction("Cleared")}
-                      className="rounded-[6px] border border-white/10 hover:bg-white/5 py-1.5 text-center text-zinc-400 cursor-pointer"
+                      className="rounded-[6px] border border-white/10 hover:bg-white/5 py-2 text-center text-zinc-400 cursor-pointer"
                     >
                       Clear
                     </button>
                     <button
                       type="button"
                       onClick={() => setLastAction("Session ended")}
-                      className="rounded-[6px] border border-[#ef4444]/40 bg-[#ef4444]/12 hover:bg-[#ef4444]/20 py-1.5 text-center text-[#fca5a5] cursor-pointer"
+                      className="rounded-[6px] border border-[#ef4444]/40 bg-[#ef4444]/12 hover:bg-[#ef4444]/20 py-2 text-center text-[#fca5a5] cursor-pointer"
                     >
                       End Session
                     </button>
@@ -590,8 +615,8 @@ export function PhoneWebRemoteMockup({ compact = false }: { compact?: boolean })
               </div>
 
               {/* iOS Bottom Home Indicator */}
-              <div className="flex justify-center pt-1 pb-2.5">
-                <span className="h-[4px] w-[104px] rounded-full bg-white/75" />
+              <div className="flex justify-center pt-1 pb-3">
+                <span className="h-[4px] w-[116px] rounded-full bg-white/75" />
               </div>
             </div>
           </div>

@@ -1,7 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Code2, Cpu, Download, EyeOff, FileText, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Chrome,
+  Code2,
+  Cpu,
+  Download,
+  EyeOff,
+  FileText,
+  Headphones,
+  Smartphone,
+  Sparkles
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const WHATSAPP_URL =
@@ -38,15 +51,29 @@ const TRANSCRIPTS = [
 
 const WAVE_HEIGHTS = [55, 95, 45, 80, 30, 70, 40, 90, 50, 85, 35, 75, 60, 45];
 
+const HERO_SLIDES = [
+  { id: "copilot", step: "01", label: "Stealth Copilot" },
+  { id: "pipeline", step: "02", label: "Live Pipeline" },
+  { id: "companion", step: "03", label: "Phone & Chrome" }
+];
+
 export function EtellyHero() {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [tIdx, setTIdx] = useState(0);
 
   useEffect(() => {
     const id = setInterval(() => setTIdx((i) => (i + 1) % TRANSCRIPTS.length), 4800);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => setSlideIdx((s) => (s + 1) % HERO_SLIDES.length), 6500);
+    return () => clearInterval(id);
+  }, [paused]);
 
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     if (!frameRef.current) return;
@@ -56,7 +83,10 @@ export function EtellyHero() {
     setParallax({ x: nx * 16, y: ny * 12 });
   }
 
+  const prevSlide = () => setSlideIdx((s) => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  const nextSlide = () => setSlideIdx((s) => (s + 1) % HERO_SLIDES.length);
   const currentTranscript = TRANSCRIPTS[tIdx];
+  const isLightSlide = slideIdx === 1;
 
   return (
     <section className="bg-surface pt-20 pb-8">
@@ -64,224 +94,545 @@ export function EtellyHero() {
         <div
           ref={frameRef}
           onMouseMove={handleMouseMove}
-          onMouseLeave={() => setParallax({ x: 0, y: 0 })}
-          className="relative isolate overflow-hidden rounded-[8px] border border-[#3D2470] text-white shadow-2 min-h-[680px] lg:h-[710px]"
-          style={{
-            background:
-              "radial-gradient(ellipse 28% 64% at 51% 46%, #9C9DDD 0%, #8E89BE 48%, transparent 100%), linear-gradient(110deg, #1E0E38 0%, #3A2468 46%, #3A2468 56%, #1E0E38 100%)"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => {
+            setPaused(false);
+            setParallax({ x: 0, y: 0 });
           }}
+          className="relative isolate overflow-hidden rounded-[8px] border border-[#3D2470]/30 shadow-2 min-h-[700px] lg:h-[730px]"
         >
-          {/* Giant Architectural Watermark */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-x-0 top-4 -z-10 text-center font-extrabold uppercase leading-[0.84] tracking-[-0.05em] text-white/[0.1] whitespace-nowrap text-[clamp(4.5rem,14vw,12.5rem)]"
+          {/* SLIDING TRACK (3 FULL HERO SLIDES) */}
+          <div
+            className="flex h-full transition-transform duration-700 ease-out"
+            style={{ transform: `translateX(-${slideIdx * 100}%)` }}
           >
-            STEALTH AI
-          </span>
-
-          {/* Centered Full-Color Portrait with Feathered Edge Mask */}
-          <div className="pointer-events-none absolute inset-0 -z-10">
-            <img
-              src="/images/hero-voice-person.jpg"
-              alt="Candidate speaking live with EtellyAI Stealth HUD"
-              className="mx-auto h-full w-full object-cover object-top opacity-75"
+            {/* ================================================================
+                SLIDE 1: DEEP PLUM + DOTTED GRID + PORTRAIT + FLOATING HUD CARDS
+               ================================================================ */}
+            <div
+              className="relative isolate w-full shrink-0 min-h-[700px] lg:h-[730px] text-white overflow-hidden"
               style={{
-                WebkitMaskImage:
-                  "linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), linear-gradient(180deg, transparent, #000 14%)",
-                WebkitMaskComposite: "source-in",
-                maskImage:
-                  "linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), linear-gradient(180deg, transparent, #000 14%)",
-                maskComposite: "intersect"
+                background:
+                  "radial-gradient(rgba(201, 181, 255, 0.24) 1px, transparent 1px), radial-gradient(ellipse 28% 64% at 51% 46%, #9C9DDD 0%, #8E89BE 48%, transparent 100%), linear-gradient(110deg, #1E0E38 0%, #3A2468 46%, #3A2468 56%, #1E0E38 100%)",
+                backgroundSize: "26px 26px, 100% 100%, 100% 100%"
               }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#1E0E38]/90 via-transparent to-[#1E0E38]/70" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1E0E38]/85 via-transparent to-transparent" />
-          </div>
+            >
+              {/* Giant Architectural Watermark */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-x-0 top-4 -z-10 text-center font-extrabold uppercase leading-[0.84] tracking-[-0.05em] text-white/[0.1] whitespace-nowrap text-[clamp(4.5rem,14vw,12.5rem)]"
+              >
+                STEALTH AI
+              </span>
 
-          {/* Responsive Inner Stage */}
-          <div className="relative z-10 grid h-full gap-8 p-6 sm:p-10 lg:p-12 lg:grid-cols-12">
-            {/* LEFT COLUMN: Editorial Headline + CTAs + Bottom Preview Card */}
-            <div className="lg:col-span-6 flex flex-col justify-between gap-8">
-              <div className="max-w-[560px]">
-                <div className="animate-hero-up flex items-center justify-between max-w-[380px] border-b border-white/20 pb-3 mb-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-300">
-                  <span>Stealth Interview Copilot</span>
-                  <span>Windows + Chrome</span>
-                </div>
-
-                <h1 className="animate-hero-up-delay-1 text-[clamp(2.35rem,4.2vw,3.8rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-white">
-                  AI copilot that{" "}
-                  <span className="font-editorial-serif text-[1.12em] text-[#C9B5FF]">
-                    listens, answers
-                  </span>{" "}
-                  and stays invisible.
-                </h1>
-
-                <p className="animate-hero-up-delay-2 mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
-                  EtellyAI captures your computer speaker in real time, streams concise first-person answers from GPT-4o &amp; Gemini, and stays 100% hidden from screen capture.
-                </p>
-
-                <div className="animate-hero-up-delay-2 mt-7 flex flex-wrap items-center gap-3">
-                  <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
-                    <Button size="lg" className="bg-[#C9B5FF] text-[#2A1650] hover:bg-[#d8c8ff]">
-                      <Download className="h-4 w-4" />
-                      Download for Windows (.exe)
-                    </Button>
-                  </a>
-                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
-                    >
-                      <WhatsAppIcon className="h-4 w-4 text-[#C9B5FF]" />
-                      Get License
-                    </Button>
-                  </a>
-                </div>
-
-                <div className="animate-hero-up-delay-3 mt-5 flex flex-wrap items-center gap-3 text-xs text-white/80">
-                  <span className="inline-flex items-center -space-x-2" aria-hidden="true">
-                    <img src="/images/team-2.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
-                    <img src="/images/team-3.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
-                    <img src="/images/team-4.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="tracking-tight text-[#C9B5FF]">★★★★★</span>
-                    <strong className="text-white">4.9/5</strong>
-                    <span className="text-white/70">from 200+ candidates</span>
-                  </span>
-                </div>
+              {/* Centered Full-Color Portrait with Feathered Edge Mask */}
+              <div className="pointer-events-none absolute inset-0 -z-10">
+                <img
+                  src="/images/hero-voice-person.jpg"
+                  alt="Candidate speaking live with EtellyAI Stealth HUD"
+                  className="mx-auto h-full w-full object-cover object-top opacity-75"
+                  style={{
+                    WebkitMaskImage:
+                      "linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), linear-gradient(180deg, transparent, #000 14%)",
+                    WebkitMaskComposite: "source-in",
+                    maskImage:
+                      "linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), linear-gradient(180deg, transparent, #000 14%)",
+                    maskComposite: "intersect"
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#1E0E38]/90 via-transparent to-[#1E0E38]/70" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1E0E38]/90 via-transparent to-transparent" />
               </div>
 
-              {/* Bottom-Left Preview Thumb */}
-              <div className="animate-hero-up-delay-3 hidden sm:flex items-center gap-4 max-w-[430px] rounded-[8px] border border-white/20 bg-white/10 p-3 backdrop-blur-md">
-                <a
-                  href="#ecosystem"
-                  className="relative h-20 w-32 shrink-0 overflow-hidden rounded-[8px] border border-white/20 block group"
-                >
-                  <img
-                    src="/images/banner-voice.jpg"
-                    alt="Live interview audio with EtellyAI"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center bg-[#1E0E38]/30">
-                    <EyeOff className="h-4 w-4 text-[#C9B5FF]" />
-                  </span>
-                </a>
-                <div className="space-y-1">
-                  <div className="text-xs font-semibold text-white">Speaker-Only Stealth Audio</div>
-                  <p className="text-[12px] leading-snug text-white/80">
-                    Captures interviewer audio cleanly via WASAPI loopback while staying hidden from screen capture.
-                  </p>
+              {/* Inner Stage */}
+              <div className="relative z-10 grid h-full gap-8 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
+                <div className="lg:col-span-6 flex flex-col justify-between gap-6">
+                  <div className="max-w-[560px]">
+                    <div className="flex items-center justify-between max-w-[380px] border-b border-white/20 pb-3 mb-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-300">
+                      <span>Stealth Interview Copilot</span>
+                      <span>Windows + Chrome</span>
+                    </div>
+
+                    <h1 className="text-[clamp(2.35rem,4.2vw,3.8rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-white">
+                      AI copilot that{" "}
+                      <span className="font-editorial-serif text-[1.12em] text-[#C9B5FF]">
+                        listens, answers
+                      </span>{" "}
+                      and stays invisible.
+                    </h1>
+
+                    <p className="mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
+                      EtellyAI captures your computer speaker in real time, streams concise first-person answers from GPT-4o &amp; Gemini, and stays 100% hidden from screen capture.
+                    </p>
+
+                    <div className="mt-7 flex flex-wrap items-center gap-3">
+                      <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
+                        <Button size="lg" className="bg-[#C9B5FF] text-[#2A1650] hover:bg-[#d8c8ff]">
+                          <Download className="h-4 w-4" />
+                          Download for Windows (.exe)
+                        </Button>
+                      </a>
+                      <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                        <Button
+                          variant="outline"
+                          size="lg"
+                          className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
+                        >
+                          <WhatsAppIcon className="h-4 w-4 text-[#C9B5FF]" />
+                          Get License
+                        </Button>
+                      </a>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-white/80">
+                      <span className="inline-flex items-center -space-x-2" aria-hidden="true">
+                        <img src="/images/team-2.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
+                        <img src="/images/team-3.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
+                        <img src="/images/team-4.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="tracking-tight text-[#C9B5FF]">★★★★★</span>
+                        <strong className="text-white">4.9/5</strong>
+                        <span className="text-white/70">from 200+ candidates</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-4 max-w-[430px] rounded-[8px] border border-white/20 bg-white/10 p-3 backdrop-blur-md">
+                    <a
+                      href="#ecosystem"
+                      className="relative h-16 w-28 shrink-0 overflow-hidden rounded-[8px] border border-white/20 block group"
+                    >
+                      <img
+                        src="/images/banner-voice.jpg"
+                        alt="Live interview audio with EtellyAI"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-[#1E0E38]/30">
+                        <EyeOff className="h-4 w-4 text-[#C9B5FF]" />
+                      </span>
+                    </a>
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-semibold text-white">Speaker-Only Stealth Audio</div>
+                      <p className="text-[11.5px] leading-snug text-white/80">
+                        Captures interviewer audio cleanly via WASAPI loopback while staying hidden from screen capture.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Parallax Widgets */}
+                <div className="lg:col-span-6 flex flex-col justify-between gap-4 lg:items-end">
+                  <div
+                    className="w-full lg:w-[340px] transition-transform duration-200 ease-out"
+                    style={{ transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.45}px, 0)` }}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-white">Active interview modes</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                        3 ready
+                      </span>
+                    </div>
+                    <ul className="space-y-2">
+                      {LIVE_MODES.map((m) => {
+                        const Icon = m.icon;
+                        return (
+                          <li
+                            key={m.title}
+                            className="flex items-center gap-3 rounded-[8px] border border-white/15 bg-white/[0.08] p-2.5 backdrop-blur-md"
+                          >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <b className="block text-xs font-semibold text-white truncate">{m.title}</b>
+                              <span className="block text-[11px] text-zinc-300 truncate">{m.sub}</span>
+                            </span>
+                            <time className="font-mono text-[11px] text-zinc-400">{m.time}</time>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+
+                  <div
+                    className="w-full lg:w-[340px] rounded-[8px] border border-white/15 bg-white/[0.08] p-4 backdrop-blur-md transition-transform duration-200 ease-out space-y-2.5"
+                    style={{ transform: `translate3d(${parallax.x * 0.8}px, ${parallax.y * 0.8}px, 0)` }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-white">Live transcript</span>
+                      <span className="rounded-[8px] bg-white/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-zinc-200">
+                        Live STT &middot; 300ms
+                      </span>
+                    </div>
+                    <p className="max-w-[90%] rounded-[8px] bg-white/12 px-3 py-2 text-xs leading-relaxed text-zinc-100">
+                      <b className="block text-[10px] uppercase tracking-wider text-zinc-400 mb-0.5">Interviewer</b>
+                      {currentTranscript.q}
+                    </p>
+                    <p className="ml-auto max-w-[92%] rounded-[8px] bg-[#C9B5FF] px-3 py-2 text-xs leading-relaxed text-[#2A1650] shadow-1">
+                      <b className="block text-[10px] uppercase tracking-wider text-[#2A1650]/70 mb-0.5">EtellyAI</b>
+                      {currentTranscript.a}
+                    </p>
+                  </div>
+
+                  <div
+                    className="hidden sm:flex items-center gap-3 rounded-[8px] border border-white/20 bg-[#1E0E38]/90 px-4 py-2.5 backdrop-blur-md shadow-2 transition-transform duration-200 ease-out"
+                    style={{ transform: `translate3d(${parallax.x * 1.1}px, ${parallax.y * 1.1}px, 0)` }}
+                  >
+                    <span className="relative flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
+                      <span className="animate-ring-white absolute inset-0 rounded-[8px] border border-[#C9B5FF]" />
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <span className="leading-tight">
+                      <b className="block text-xs font-semibold text-white">Etelly &middot; Live HUD</b>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-[#C9B5FF]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#C9B5FF] animate-pulse" />
+                        Listening &middot; Hidden
+                      </span>
+                    </span>
+                    <span className="ml-2 flex h-7 items-center gap-[3px]" aria-hidden="true">
+                      {WAVE_HEIGHTS.map((h, i) => (
+                        <span
+                          key={i}
+                          className="animate-wave-bar w-[2.5px] rounded-full bg-[#C9B5FF]/90"
+                          style={{ height: `${h}%`, animationDelay: `${i * 0.08}s` }}
+                        />
+                      ))}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Mouse-Parallax Floating Glass HUD Widgets */}
-            <div className="lg:col-span-6 flex flex-col justify-between gap-4 lg:items-end">
-              {/* Floating Card 1: Active Modes List */}
-              <div
-                className="w-full lg:w-[340px] transition-transform duration-200 ease-out"
-                style={{
-                  transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.45}px, 0)`
-                }}
+            {/* ================================================================
+                SLIDE 2: DOTTED ARCHITECTURAL CANVAS + LIVE PIPELINE (0.0s -> 0.6s)
+               ================================================================ */}
+            <div
+              className="relative isolate w-full shrink-0 min-h-[700px] lg:h-[730px] text-[#2A1650] overflow-hidden"
+              style={{
+                backgroundColor: "#F6F3FC",
+                backgroundImage: "radial-gradient(rgba(42, 22, 80, 0.22) 1px, transparent 1px)",
+                backgroundSize: "26px 26px"
+              }}
+            >
+              {/* Giant Subtle Watermark */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-x-0 bottom-8 -z-10 text-center font-extrabold uppercase leading-none tracking-[-0.05em] text-[#2A1650]/[0.05] whitespace-nowrap text-[clamp(5rem,15vw,14rem)]"
               >
-                <div className="flex items-center justify-between mb-2.5">
-                  <span className="text-xs font-semibold text-white">Active interview modes</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                    3 ready
-                  </span>
-                </div>
-                <ul className="space-y-2">
-                  {LIVE_MODES.map((m) => {
-                    const Icon = m.icon;
-                    return (
-                      <li
-                        key={m.title}
-                        className="flex items-center gap-3 rounded-[8px] border border-white/15 bg-white/[0.08] p-2.5 backdrop-blur-md"
+                REAL-TIME
+              </span>
+
+              {/* Centered Feathered Human Portrait (Live Headset Call) */}
+              <div className="pointer-events-none absolute inset-0 -z-10">
+                <img
+                  src="/images/banner-voice.jpg"
+                  alt="Candidate wearing headset during live interview"
+                  className="mx-auto h-full w-full object-cover object-top opacity-45"
+                  style={{
+                    WebkitMaskImage:
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                    WebkitMaskComposite: "source-in",
+                    maskImage:
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                    maskComposite: "intersect"
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#F6F3FC]/90 via-[#F6F3FC]/35 to-[#F6F3FC]/80" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#F6F3FC]/85 via-transparent to-transparent" />
+              </div>
+
+              <div className="relative z-10 grid h-full items-center gap-10 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
+                {/* Left Copy */}
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="inline-flex items-center gap-2 rounded-[8px] border border-[#2A1650]/15 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2A1650]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#7B57E0]" />
+                    <span>Zero-Latency Pipeline</span>
+                    <span className="text-[#7B718F]">&middot;</span>
+                    <span className="text-[#7B57E0]">Speaker-Only</span>
+                  </div>
+
+                  <h2 className="text-[clamp(2.35rem,4.3vw,3.9rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-[#2A1650]">
+                    Instant answers that stay{" "}
+                    <span className="relative inline-block font-editorial-serif text-[1.12em] text-[#7B57E0] px-1">
+                      invisible
+                      <svg
+                        viewBox="0 0 200 70"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-x-2 -inset-y-1 h-[120%] w-[112%] text-[#C9B5FF]"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <b className="block text-xs font-semibold text-white truncate">{m.title}</b>
-                          <span className="block text-[11px] text-zinc-300 truncate">{m.sub}</span>
-                        </span>
-                        <time className="font-mono text-[11px] text-zinc-400">{m.time}</time>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+                        <path
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          vectorEffect="non-scaling-stroke"
+                          d="M14 42 C 8 14, 186 4, 192 34 C 198 62, 36 72, 12 46 C 2 34, 44 12, 124 10"
+                        />
+                      </svg>
+                    </span>{" "}
+                    on every call.
+                  </h2>
 
-              {/* Floating Card 2: Live Transcript + Direct Answer */}
-              <div
-                className="w-full lg:w-[340px] rounded-[8px] border border-white/15 bg-white/[0.08] p-4 backdrop-blur-md transition-transform duration-200 ease-out space-y-2.5"
-                style={{
-                  transform: `translate3d(${parallax.x * 0.8}px, ${parallax.y * 0.8}px, 0)`
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">Live transcript</span>
-                  <span className="rounded-[8px] bg-white/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-zinc-200">
-                    Live STT &middot; 300ms
-                  </span>
-                </div>
-                <p className="max-w-[90%] rounded-[8px] bg-white/12 px-3 py-2 text-xs leading-relaxed text-zinc-100">
-                  <b className="block text-[10px] uppercase tracking-wider text-zinc-400 mb-0.5">
-                    Interviewer
-                  </b>
-                  {currentTranscript.q}
-                </p>
-                <p className="ml-auto max-w-[92%] rounded-[8px] bg-[#C9B5FF] px-3 py-2 text-xs leading-relaxed text-[#2A1650] font-medium">
-                  <b className="block text-[10px] uppercase tracking-wider text-[#2A1650]/70 mb-0.5">
-                    EtellyAI
-                  </b>
-                  {currentTranscript.a}
-                </p>
-              </div>
+                  <p className="max-w-[46ch] text-[15.5px] leading-relaxed text-[#54486B]">
+                    From the moment your interviewer finishes a question, EtellyAI transcribes speaker output, applies your CV context, and streams spoken-ready answers in under a second.
+                  </p>
 
-              {/* Floating Card 3: Live Speaker Audio Waveform Pill */}
-              <div
-                className="w-full lg:w-[340px] transition-transform duration-200 ease-out"
-                style={{
-                  transform: `translate3d(${parallax.x * 1.1}px, ${parallax.y * 1.1}px, 0)`
-                }}
-              >
-                <div className="mb-1.5 hidden lg:flex items-center justify-end gap-1.5 text-[11px] italic text-[#C9B5FF]">
-                  <span>speaker-only, hidden from screen capture</span>
-                  <svg className="h-4 w-6 text-[#C9B5FF]" viewBox="0 0 36 20" fill="none" stroke="currentColor" strokeWidth="1.4">
-                    <path d="M2 4 C 14 4, 24 8, 30 17" />
-                    <path d="M24 15 L30 17 L32 11" />
-                  </svg>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
+                      <Button size="lg" className="bg-[#2A1650] text-white hover:bg-[#3D2470]">
+                        <Download className="h-4 w-4" />
+                        Download for Windows (.exe)
+                      </Button>
+                    </a>
+                    <a href="#how-it-works">
+                      <Button variant="secondary" size="lg">
+                        See How It Works
+                      </Button>
+                    </a>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 rounded-[8px] border border-white/20 bg-[#140A28]/70 px-3.5 py-2.5 backdrop-blur-md">
-                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
-                    <Sparkles className="h-4 w-4" />
-                    <span className="animate-ring-white absolute inset-0 rounded-[8px] border border-[#C9B5FF]" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-white">Etelly &middot; Speaker Live</div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-white/75">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#C9B5FF] animate-pulse" />
-                      <span>Listening &middot; Auto ON</span>
+
+                {/* Right Live Pipeline Diagram (service-ai-voice-agents inspired) */}
+                <div className="lg:col-span-6 flex justify-center lg:justify-end">
+                  <div className="relative w-full max-w-[480px] space-y-3.5">
+                    {/* Vertical Connector Line */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-9 top-10 bottom-20 w-[2px] bg-gradient-to-b from-[#C9B5FF] via-[#7B57E0] to-[#2A1650]/20"
+                    />
+
+                    {/* Node 1 */}
+                    <div className="relative z-10 flex items-center justify-between gap-3 rounded-[8px] border border-[#2A1650]/12 bg-white p-4 shadow-1">
+                      <div className="flex items-center gap-3.5">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-[#F1ECFA] text-[#7B57E0]">
+                          <Headphones className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <small className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#7B718F]">
+                            Trigger &middot; WASAPI Loopback
+                          </small>
+                          <b className="text-sm font-semibold text-[#2A1650]">
+                            Interviewer asks a live question
+                          </b>
+                        </div>
+                      </div>
+                      <span className="rounded-[6px] bg-[#F6F3FC] px-2 py-1 font-mono text-xs font-semibold text-[#7B57E0]">
+                        0.0s
+                      </span>
+                    </div>
+
+                    {/* Node 2 (Highlighted Deep Plum AI Node) */}
+                    <div className="relative z-10 flex items-center justify-between gap-3 rounded-[8px] border border-[#3D2470] bg-[#2A1650] p-4 text-white shadow-2">
+                      <div className="flex items-center gap-3.5">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
+                          <Cpu className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <small className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#C9B5FF]">
+                            EtellyAI Engine &middot; CV Context
+                          </small>
+                          <b className="text-sm font-semibold text-white">
+                            Transcribes, reasons &amp; streams answer
+                          </b>
+                        </div>
+                      </div>
+                      <span className="rounded-[6px] bg-[#C9B5FF] px-2 py-1 font-mono text-xs font-semibold text-[#2A1650]">
+                        0.6s
+                      </span>
+                    </div>
+
+                    {/* Outputs Chips */}
+                    <div className="relative z-10 grid grid-cols-3 gap-2 pt-1">
+                      {["Hidden HUD", "Phone Synced", "Credits Guarded"].map((item) => (
+                        <div
+                          key={item}
+                          className="flex items-center justify-center gap-1.5 rounded-[8px] border border-[#2A1650]/12 bg-white px-2.5 py-2.5 text-[11.5px] font-semibold text-[#2A1650] shadow-1"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#7B57E0] shrink-0" />
+                          <span className="truncate">{item}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Bottom Stat Strip */}
+                    <div className="relative z-10 flex items-center justify-between rounded-[8px] border border-[#2A1650]/12 bg-white px-4 py-3 text-xs shadow-1">
+                      <div>
+                        <b className="text-lg font-bold text-[#2A1650]">300ms</b>{" "}
+                        <span className="text-[#54486B]">avg endpoint detection</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#F1ECFA] px-2.5 py-1 font-semibold text-[#7B57E0]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#7B57E0] animate-pulse" />
+                        100% Undetectable
+                      </span>
                     </div>
                   </div>
-                  <div className="ml-auto flex h-5 items-end gap-[2.5px]" aria-hidden="true">
-                    {WAVE_HEIGHTS.map((h, i) => (
-                      <span
-                        key={i}
-                        className="animate-wave-bar w-[2.5px] rounded-[2px] bg-[#C9B5FF]"
-                        style={{
-                          height: `${h}%`,
-                          animationDelay: `${(i % 5) * 0.14}s`
-                        }}
-                      />
-                    ))}
+                </div>
+              </div>
+            </div>
+
+            {/* ================================================================
+                SLIDE 3: DOTTED PLUM + PHONE WEB REMOTE & CHROME SIDE PANEL
+               ================================================================ */}
+            <div
+              className="relative isolate w-full shrink-0 min-h-[700px] lg:h-[730px] text-white overflow-hidden"
+              style={{
+                background:
+                  "radial-gradient(rgba(201, 181, 255, 0.24) 1px, transparent 1px), linear-gradient(125deg, #1E0E38 0%, #2A1650 55%, #3A2468 100%)",
+                backgroundSize: "26px 26px, 100% 100%"
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-x-0 top-6 -z-10 text-center font-extrabold uppercase leading-[0.84] tracking-[-0.05em] text-white/[0.07] whitespace-nowrap text-[clamp(4.5rem,14vw,12rem)]"
+              >
+                EVERYWHERE
+              </span>
+
+              {/* Centered Feathered Human Portrait */}
+              <div className="pointer-events-none absolute inset-0 -z-10">
+                <img
+                  src="/images/team-3.jpg"
+                  alt="Candidate controlling EtellyAI from phone and Chrome"
+                  className="mx-auto h-full w-full object-cover object-top opacity-65"
+                  style={{
+                    WebkitMaskImage:
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                    WebkitMaskComposite: "source-in",
+                    maskImage:
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                    maskComposite: "intersect"
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#1E0E38]/92 via-[#1E0E38]/35 to-[#1E0E38]/82" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1E0E38]/90 via-transparent to-transparent" />
+              </div>
+
+              <div className="relative z-10 grid h-full items-center gap-10 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C9B5FF]">
+                    <span>Phone Remote + Chrome Extension</span>
+                  </div>
+
+                  <h2 className="text-[clamp(2.35rem,4.2vw,3.8rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-white">
+                    Control silently from{" "}
+                    <span className="font-editorial-serif text-[1.12em] text-[#C9B5FF]">
+                      any screen
+                    </span>{" "}
+                    you choose.
+                  </h2>
+
+                  <p className="max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
+                    Trigger answers quietly from your phone&apos;s web browser over local Wi-Fi, or run the 100% independent Chrome Side Panel right beside HackerRank and LeetCode.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <a href="#ecosystem">
+                      <Button size="lg" className="bg-[#C9B5FF] text-[#2A1650] hover:bg-[#d8c8ff]">
+                        <Smartphone className="h-4 w-4" />
+                        Explore Phone Remote
+                      </Button>
+                    </a>
+                    <a href="#chrome-extension">
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
+                      >
+                        <Chrome className="h-4 w-4 text-[#C9B5FF]" />
+                        Chrome Side Panel
+                      </Button>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Right Companion Cards */}
+                <div className="lg:col-span-6 grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-[8px] border border-white/15 bg-white/[0.08] p-5 backdrop-blur-md space-y-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
+                      <Smartphone className="h-5 w-5" />
+                    </span>
+                    <h3 className="text-base font-semibold text-white">Browser Web Remote</h3>
+                    <p className="text-xs leading-relaxed text-white/75">
+                      Scan a local QR code to open full-width Answer, Auto, Pause, and Screenshot controls directly in Safari or Chrome—no app install.
+                    </p>
+                    <div className="pt-1 text-[11px] font-mono text-[#C9B5FF]">LAN Wi-Fi &middot; Zero Install</div>
+                  </div>
+
+                  <div className="rounded-[8px] border border-white/15 bg-white/[0.08] p-5 backdrop-blur-md space-y-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
+                      <Chrome className="h-5 w-5" />
+                    </span>
+                    <h3 className="text-base font-semibold text-white">Standalone Chrome Panel</h3>
+                    <p className="text-xs leading-relaxed text-white/75">
+                      Runs completely independently inside Chrome, captures tab audio, reads Monaco/CodeMirror editors, and streams clean answers.
+                    </p>
+                    <div className="pt-1 text-[11px] font-mono text-[#C9B5FF]">Manifest V3 &middot; 100% Independent</div>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* BOTTOM HERO SLIDER NAVIGATION BAR */}
+          <div
+            className={`absolute inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t px-4 py-3 sm:px-8 backdrop-blur-md transition-colors ${
+              isLightSlide
+                ? "border-[#2A1650]/12 bg-white/85 text-[#2A1650]"
+                : "border-white/15 bg-[#140B29]/80 text-white"
+            }`}
+          >
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+              {HERO_SLIDES.map((s, idx) => {
+                const active = idx === slideIdx;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSlideIdx(idx)}
+                    className={`relative overflow-hidden rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      active
+                        ? isLightSlide
+                          ? "bg-[#2A1650] text-white"
+                          : "bg-[#C9B5FF] text-[#2A1650]"
+                        : isLightSlide
+                        ? "text-[#54486B] hover:bg-[#F1ECFA]"
+                        : "text-white/75 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <span className="font-mono opacity-75 mr-1.5">{s.step}</span>
+                    <span>{s.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label="Previous hero slide"
+                className={`flex h-8 w-8 items-center justify-center rounded-[6px] border transition-colors cursor-pointer ${
+                  isLightSlide
+                    ? "border-[#2A1650]/15 bg-white text-[#2A1650] hover:bg-[#F1ECFA]"
+                    : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label="Next hero slide"
+                className={`flex h-8 w-8 items-center justify-center rounded-[6px] border transition-colors cursor-pointer ${
+                  isLightSlide
+                    ? "border-[#2A1650]/15 bg-white text-[#2A1650] hover:bg-[#F1ECFA]"
+                    : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </div>

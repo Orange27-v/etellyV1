@@ -464,11 +464,10 @@ export default function LandingPage() {
         {/* 4A. STANDALONE SECTION — BROWSER WEB REMOTE (PHONE + LAPTOP) */}
         <section
           id="ecosystem"
-          className="bg-surface-2"
-          style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
+          className="bg-surface-2 py-14 lg:py-24"
         >
           <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
-            <div className="overflow-hidden rounded-[8px] border border-line bg-surface shadow-2 grid lg:grid-cols-12">
+            <div className="relative overflow-visible rounded-[8px] border border-line bg-surface shadow-2 grid lg:grid-cols-12 lg:min-h-[430px]">
               {/* Left: Clear, concise explanation */}
               <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center space-y-5">
                 <div className="inline-flex items-center gap-2 text-eyebrow uppercase text-brand-ink">
@@ -497,8 +496,8 @@ export default function LandingPage() {
                 </ul>
               </div>
 
-              {/* Right: Studio Phone Image with Interactive Web Control layered over it */}
-              <div className="lg:col-span-7 border-t lg:border-t-0 lg:border-l border-line">
+              {/* Right: Floating 3D Phone overlay (z-30) — does not stretch section height */}
+              <div className="lg:col-span-7 relative border-t lg:border-t-0 lg:border-l border-line">
                 <PhoneWebRemoteMockup />
               </div>
             </div>
