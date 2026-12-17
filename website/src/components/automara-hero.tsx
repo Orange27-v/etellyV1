@@ -65,25 +65,37 @@ export function AutomaraHero() {
           ref={frameRef}
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setParallax({ x: 0, y: 0 })}
-          className="relative isolate overflow-hidden rounded-[8px] border border-ink bg-[#0A0A0C] text-white shadow-2 min-h-[680px] lg:h-[710px]"
+          className="relative isolate overflow-hidden rounded-[8px] border border-[#3D2470] text-white shadow-2 min-h-[680px] lg:h-[710px]"
+          style={{
+            background:
+              "radial-gradient(ellipse 28% 64% at 51% 46%, #9C9DDD 0%, #8E89BE 48%, transparent 100%), linear-gradient(110deg, #1E0E38 0%, #3A2468 46%, #3A2468 56%, #1E0E38 100%)"
+          }}
         >
           {/* Giant Architectural Watermark */}
           <span
             aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-x-0 top-4 -z-10 text-center font-extrabold uppercase leading-[0.84] tracking-[-0.05em] text-white/[0.045] whitespace-nowrap text-[clamp(4.5rem,14vw,12.5rem)]"
+            className="pointer-events-none select-none absolute inset-x-0 top-4 -z-10 text-center font-extrabold uppercase leading-[0.84] tracking-[-0.05em] text-white/[0.1] whitespace-nowrap text-[clamp(4.5rem,14vw,12.5rem)]"
           >
             STEALTH AI
           </span>
 
-          {/* Centered Editorial Portrait + Monochrome Vignette */}
+          {/* Centered Full-Color Portrait with Feathered Edge Mask */}
           <div className="pointer-events-none absolute inset-0 -z-10">
             <img
               src="/images/hero-voice-person.jpg"
               alt="Candidate speaking live with EtellyAI Stealth HUD"
-              className="mx-auto h-full w-full object-cover object-top opacity-65 grayscale contrast-110"
+              className="mx-auto h-full w-full object-cover object-top opacity-75"
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), linear-gradient(180deg, transparent, #000 14%)",
+                WebkitMaskComposite: "source-in",
+                maskImage:
+                  "linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), linear-gradient(180deg, transparent, #000 14%)",
+                maskComposite: "intersect"
+              }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0C] via-[#0A0A0C]/65 to-[#0A0A0C]/55" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0C] via-transparent to-[#0A0A0C]/40" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#1E0E38]/90 via-transparent to-[#1E0E38]/70" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1E0E38]/85 via-transparent to-transparent" />
           </div>
 
           {/* Responsive Inner Stage */}
@@ -98,19 +110,19 @@ export function AutomaraHero() {
 
                 <h1 className="animate-hero-up-delay-1 text-[clamp(2.35rem,4.2vw,3.8rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-white">
                   AI copilot that{" "}
-                  <span className="font-editorial-serif text-[1.12em] text-white">
+                  <span className="font-editorial-serif text-[1.12em] text-[#C9B5FF]">
                     listens, answers
                   </span>{" "}
                   and stays invisible.
                 </h1>
 
-                <p className="animate-hero-up-delay-2 mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-zinc-300">
+                <p className="animate-hero-up-delay-2 mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
                   EtellyAI captures your computer speaker with Deepgram Nova-3, streams concise first-person answers from GPT-4o &amp; Gemini, and stays 100% hidden from screen capture.
                 </p>
 
                 <div className="animate-hero-up-delay-2 mt-7 flex flex-wrap items-center gap-3">
                   <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
-                    <Button size="lg" className="bg-white text-ink hover:bg-zinc-200">
+                    <Button size="lg" className="bg-[#C9B5FF] text-[#2A1650] hover:bg-[#d8c8ff]">
                       <Download className="h-4 w-4" />
                       Download for Windows (.exe)
                     </Button>
@@ -119,46 +131,46 @@ export function AutomaraHero() {
                     <Button
                       variant="outline"
                       size="lg"
-                      className="border-white/25 bg-white/5 text-white hover:bg-white/15 hover:text-white"
+                      className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
                     >
-                      <WhatsAppIcon className="h-4 w-4 text-white" />
+                      <WhatsAppIcon className="h-4 w-4 text-[#C9B5FF]" />
                       Get License
                     </Button>
                   </a>
                 </div>
 
-                <div className="animate-hero-up-delay-3 mt-5 flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+                <div className="animate-hero-up-delay-3 mt-5 flex flex-wrap items-center gap-3 text-xs text-white/80">
                   <span className="inline-flex items-center -space-x-2" aria-hidden="true">
-                    <img src="/images/team-2.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#0A0A0C] object-cover grayscale" />
-                    <img src="/images/team-3.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#0A0A0C] object-cover grayscale" />
-                    <img src="/images/team-4.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#0A0A0C] object-cover grayscale" />
+                    <img src="/images/team-2.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
+                    <img src="/images/team-3.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
+                    <img src="/images/team-4.jpg" alt="" className="h-7 w-7 rounded-full border-2 border-[#2A1650] object-cover" />
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="tracking-tight text-white">★★★★★</span>
+                    <span className="tracking-tight text-[#C9B5FF]">★★★★★</span>
                     <strong className="text-white">4.9/5</strong>
-                    <span className="text-zinc-400">from 200+ candidates</span>
+                    <span className="text-white/70">from 200+ candidates</span>
                   </span>
                 </div>
               </div>
 
               {/* Bottom-Left Preview Thumb (Automara hero-s__video pattern) */}
-              <div className="animate-hero-up-delay-3 hidden sm:flex items-center gap-4 max-w-[430px] rounded-[8px] border border-white/15 bg-white/[0.08] p-3 backdrop-blur-md">
+              <div className="animate-hero-up-delay-3 hidden sm:flex items-center gap-4 max-w-[430px] rounded-[8px] border border-white/20 bg-white/10 p-3 backdrop-blur-md">
                 <a
                   href="#ecosystem"
-                  className="relative h-20 w-32 shrink-0 overflow-hidden rounded-[8px] border border-white/15 block group"
+                  className="relative h-20 w-32 shrink-0 overflow-hidden rounded-[8px] border border-white/20 block group"
                 >
                   <img
                     src="/images/banner-voice.jpg"
                     alt="Live interview audio with EtellyAI"
-                    className="h-full w-full object-cover grayscale transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/30">
-                    <EyeOff className="h-4 w-4 text-white" />
+                  <span className="absolute inset-0 flex items-center justify-center bg-[#1E0E38]/30">
+                    <EyeOff className="h-4 w-4 text-[#C9B5FF]" />
                   </span>
                 </a>
                 <div className="space-y-1">
                   <div className="text-xs font-semibold text-white">Speaker-Only Stealth Audio</div>
-                  <p className="text-[12px] leading-snug text-zinc-300">
+                  <p className="text-[12px] leading-snug text-white/80">
                     Captures interviewer audio cleanly via WASAPI loopback while staying hidden from screen capture.
                   </p>
                 </div>
@@ -189,7 +201,7 @@ export function AutomaraHero() {
                         key={m.title}
                         className="flex items-center gap-3 rounded-[8px] border border-white/15 bg-white/[0.08] p-2.5 backdrop-blur-md"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white text-ink">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
                           <Icon className="h-4 w-4" />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -222,8 +234,8 @@ export function AutomaraHero() {
                   </b>
                   {currentTranscript.q}
                 </p>
-                <p className="ml-auto max-w-[92%] rounded-[8px] bg-white px-3 py-2 text-xs leading-relaxed text-ink font-medium">
-                  <b className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">
+                <p className="ml-auto max-w-[92%] rounded-[8px] bg-[#C9B5FF] px-3 py-2 text-xs leading-relaxed text-[#2A1650] font-medium">
+                  <b className="block text-[10px] uppercase tracking-wider text-[#2A1650]/70 mb-0.5">
                     EtellyAI
                   </b>
                   {currentTranscript.a}
@@ -237,22 +249,22 @@ export function AutomaraHero() {
                   transform: `translate3d(${parallax.x * 1.1}px, ${parallax.y * 1.1}px, 0)`
                 }}
               >
-                <div className="mb-1.5 hidden lg:flex items-center justify-end gap-1.5 text-[11px] italic text-zinc-400">
+                <div className="mb-1.5 hidden lg:flex items-center justify-end gap-1.5 text-[11px] italic text-[#C9B5FF]">
                   <span>speaker-only, hidden from screen capture</span>
-                  <svg className="h-4 w-6 text-zinc-400" viewBox="0 0 36 20" fill="none" stroke="currentColor" strokeWidth="1.4">
+                  <svg className="h-4 w-6 text-[#C9B5FF]" viewBox="0 0 36 20" fill="none" stroke="currentColor" strokeWidth="1.4">
                     <path d="M2 4 C 14 4, 24 8, 30 17" />
                     <path d="M24 15 L30 17 L32 11" />
                   </svg>
                 </div>
-                <div className="flex items-center gap-3 rounded-[8px] border border-white/20 bg-black/70 px-3.5 py-2.5 backdrop-blur-md">
-                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white text-ink">
+                <div className="flex items-center gap-3 rounded-[8px] border border-white/20 bg-[#140A28]/70 px-3.5 py-2.5 backdrop-blur-md">
+                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
                     <Sparkles className="h-4 w-4" />
-                    <span className="animate-ring-white absolute inset-0 rounded-[8px] border border-white" />
+                    <span className="animate-ring-white absolute inset-0 rounded-[8px] border border-[#C9B5FF]" />
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-white">Etelly &middot; Speaker Live</div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                    <div className="flex items-center gap-1.5 text-[11px] text-white/75">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#C9B5FF] animate-pulse" />
                       <span>Listening &middot; Auto ON</span>
                     </div>
                   </div>
@@ -260,7 +272,7 @@ export function AutomaraHero() {
                     {WAVE_HEIGHTS.map((h, i) => (
                       <span
                         key={i}
-                        className="animate-wave-bar w-[2.5px] rounded-[2px] bg-white/85"
+                        className="animate-wave-bar w-[2.5px] rounded-[2px] bg-[#C9B5FF]"
                         style={{
                           height: `${h}%`,
                           animationDelay: `${(i % 5) * 0.14}s`

@@ -1,28 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  /* Pure Monochrome Black & White System */
-  --color-brand:        #0A0A0C;
-  --color-brand-strong: #0A0A0C;
-  --color-brand-ink:    #0A0A0C;
-  --color-brand-tint:   #EFEFF1;
+  /* Automara Home 2: Deep Plum + Lilac Palette */
+  --color-brand:        #7B57E0;
+  --color-brand-strong: #2A1650;
+  --color-brand-ink:    #7B57E0;
+  --color-brand-tint:   #F1ECFA;
+  --color-hl:           #C9B5FF;
+  --color-hl-ink:       #2A1650;
 
   /* Neutrals */
-  --color-ink:       #0A0A0C;
-  --color-ink-2:     #52525B;
-  --color-ink-3:     #71717A;
+  --color-ink:       #2A1650;
+  --color-ink-2:     #54486B;
+  --color-ink-3:     #7B718F;
   --color-surface:   #FFFFFF;
-  --color-surface-2: #F5F5F7;
-  --color-surface-3: #0A0A0C;
-  --color-line:      #E4E4E7;
-  --color-line-dark: rgba(255, 255, 255, 0.12);
+  --color-surface-2: #F6F3FC;
+  --color-surface-3: #1E0E38;
+  --color-line:      rgba(42, 22, 80, 0.10);
+  --color-line-dark: rgba(255, 255, 255, 0.14);
 
   /* shadcn/ui semantic bindings */
   --color-background: var(--color-surface);
   --color-foreground: var(--color-ink);
   --color-card: var(--color-surface);
   --color-card-foreground: var(--color-ink);
-  --color-primary: #0A0A0C;
+  --color-primary: #2A1650;
   --color-primary-foreground: #FFFFFF;
   --color-secondary: var(--color-surface-2);
   --color-secondary-foreground: var(--color-ink);
@@ -30,13 +32,13 @@
   --color-muted-foreground: var(--color-ink-2);
   --color-accent: var(--color-brand-tint);
   --color-accent-foreground: var(--color-ink);
-  --color-destructive: #18181B;
+  --color-destructive: #E5484D;
   --color-destructive-foreground: #FFFFFF;
   --color-border: var(--color-line);
   --color-input: var(--color-line);
-  --color-ring: #0A0A0C;
+  --color-ring: #7B57E0;
 
-  /* Typography — Urbanist via next/font */
+  /* Typography — Urbanist + Instrument Serif via next/font */
   --font-sans: var(--font-urbanist), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   --text-display: clamp(2.4rem, 5.5vw, 4.25rem);
@@ -71,8 +73,8 @@
   --radius-panel:   8px;
 
   /* Soft elevation */
-  --shadow-1: 0 1px 2px rgb(10 10 12 / 0.04), 0 4px 12px rgb(10 10 12 / 0.04);
-  --shadow-2: 0 2px 4px rgb(10 10 12 / 0.06), 0 14px 32px rgb(10 10 12 / 0.10);
+  --shadow-1: 0 1px 2px rgb(42 22 80 / 0.05), 0 4px 14px rgb(42 22 80 / 0.06);
+  --shadow-2: 0 4px 10px rgb(42 22 80 / 0.08), 0 20px 44px rgb(42 22 80 / 0.14);
 
   --container-content: 1320px;
   --container-measure: 760px;
@@ -106,7 +108,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #0A0A0C;
+  outline: 2px solid #7B57E0;
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -116,28 +118,18 @@ body {
 }
 
 ::selection {
-  background-color: #0A0A0C;
-  color: #FFFFFF;
+  background-color: #C9B5FF;
+  color: #2A1650;
 }
 
 @keyframes heroFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideProgress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 .animate-hero-up {
@@ -186,6 +178,28 @@ body {
   animation: ringPulseWhite 2.2s ease-out infinite;
 }
 
+@keyframes marqueeScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.etelly-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.etelly-marquee-track-reverse {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite reverse;
+}
+
+.etelly-marquee-wrap:hover .etelly-marquee-track,
+.etelly-marquee-wrap:hover .etelly-marquee-track-reverse {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-up,
   .animate-hero-up-delay-1,
@@ -193,7 +207,9 @@ body {
   .animate-hero-up-delay-3,
   .animate-slide-progress,
   .animate-wave-bar,
-  .animate-ring-white {
+  .animate-ring-white,
+  .etelly-marquee-track,
+  .etelly-marquee-track-reverse {
     animation: none;
   }
 }

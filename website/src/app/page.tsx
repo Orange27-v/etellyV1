@@ -27,6 +27,7 @@ import { AutomaraHero } from "@/components/automara-hero";
 import { BrandMark } from "@/components/brand-mark";
 import { ChromeExtensionMockup, PhoneWebRemoteMockup } from "@/components/etelly-ui-mockups";
 import { HeroShowcaseSlider } from "@/components/hero-showcase-slider";
+import { TaskMarquee } from "@/components/task-marquee";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -398,6 +399,9 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* CROSSED DIAGONAL CAPABILITIES MARQUEE */}
+        <TaskMarquee />
 
         {/* 2. HOW IT WORKS */}
         <section

@@ -8,9 +8,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "border-line bg-surface-2 text-ink-2",
-        success: "border-ink bg-ink text-white",
-        warning: "border-ink/30 bg-surface text-ink",
-        destructive: "border-ink/40 bg-surface-2 text-ink line-through"
+        success: "border-[#C9B5FF] bg-[#F1ECFA] text-[#2A1650]",
+        warning: "border-amber-200 bg-amber-50 text-amber-800",
+        destructive: "border-red-200 bg-red-50 text-red-700"
       }
     },
     defaultVariants: {
