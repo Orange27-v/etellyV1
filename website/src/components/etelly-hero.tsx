@@ -16,6 +16,15 @@ import {
   Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  GoogleMeetIcon,
+  HackerRankIcon,
+  LeetCodeIcon,
+  SlackIcon,
+  TeamsIcon,
+  WebexIcon,
+  ZoomIcon
+} from "@/components/platform-icons";
 
 const WHATSAPP_URL =
   "https://wa.me/2348085746088?text=Hi%2C%20I%20would%20like%20to%20get%20an%20EtellyAI%20license%20key.";
@@ -54,8 +63,125 @@ const WAVE_HEIGHTS = [55, 95, 45, 80, 30, 70, 40, 90, 50, 85, 35, 75, 60, 45];
 const HERO_SLIDES = [
   { id: "copilot", step: "01", label: "Stealth Copilot" },
   { id: "pipeline", step: "02", label: "Live Pipeline" },
-  { id: "companion", step: "03", label: "Phone & Chrome" }
+  { id: "calls", step: "03", label: "All Video Calls" }
 ];
+
+const VIDEO_APPS = [
+  { name: "Zoom", Icon: ZoomIcon, status: "Hidden" },
+  { name: "Google Meet", Icon: GoogleMeetIcon, status: "Hidden" },
+  { name: "Microsoft Teams", Icon: TeamsIcon, status: "Hidden" },
+  { name: "Webex", Icon: WebexIcon, status: "Hidden" },
+  { name: "Slack Huddles", Icon: SlackIcon, status: "Hidden" }
+];
+
+function FloatingPlatformIcons({
+  parallax,
+  light = false
+}: {
+  parallax: { x: number; y: number };
+  light?: boolean;
+}) {
+  const tiles = [
+    // Left side spread (top -> bottom)
+    {
+      id: "l-zoom",
+      pos: "left-3 top-14",
+      rotate: "-rotate-12",
+      size: "h-12 w-12",
+      depth: 0.9,
+      blur: "",
+      opacity: light ? "opacity-95" : "opacity-90",
+      node: <ZoomIcon className="h-6 w-6" />
+    },
+    {
+      id: "l-meet",
+      pos: "left-10 top-[42%]",
+      rotate: "rotate-10",
+      size: "h-11 w-11",
+      depth: 0.65,
+      blur: "blur-[0.6px]",
+      opacity: light ? "opacity-85" : "opacity-75",
+      node: <GoogleMeetIcon className="h-6 w-6" />
+    },
+    {
+      id: "l-slack",
+      pos: "left-4 bottom-32",
+      rotate: "-rotate-8",
+      size: "h-11 w-11",
+      depth: 0.5,
+      blur: "blur-[1.2px]",
+      opacity: light ? "opacity-80" : "opacity-70",
+      node: <SlackIcon className="h-5 w-5" />
+    },
+    {
+      id: "l-hackerrank",
+      pos: "left-16 bottom-16",
+      rotate: "rotate-12",
+      size: "h-10 w-10",
+      depth: 0.4,
+      blur: "blur-[1.6px]",
+      opacity: light ? "opacity-75" : "opacity-65",
+      node: <HackerRankIcon className="h-5 w-5" />
+    },
+    // Right side spread (top -> bottom)
+    {
+      id: "r-teams",
+      pos: "right-4 top-12",
+      rotate: "rotate-12",
+      size: "h-12 w-12",
+      depth: 0.95,
+      blur: "",
+      opacity: light ? "opacity-95" : "opacity-90",
+      node: <TeamsIcon className="h-6 w-6" />
+    },
+    {
+      id: "r-webex",
+      pos: "right-10 top-[38%]",
+      rotate: "-rotate-10",
+      size: "h-11 w-11",
+      depth: 0.7,
+      blur: "blur-[0.6px]",
+      opacity: light ? "opacity-85" : "opacity-75",
+      node: <WebexIcon className="h-6 w-6" />
+    },
+    {
+      id: "r-leetcode",
+      pos: "right-5 bottom-32",
+      rotate: "rotate-8",
+      size: "h-11 w-11",
+      depth: 0.5,
+      blur: "blur-[1.2px]",
+      opacity: light ? "opacity-80" : "opacity-70",
+      node: <LeetCodeIcon className="h-5 w-5" />
+    },
+    {
+      id: "r-whatsapp",
+      pos: "right-16 bottom-16",
+      rotate: "-rotate-12",
+      size: "h-10 w-10",
+      depth: 0.4,
+      blur: "blur-[1.6px]",
+      opacity: light ? "opacity-75" : "opacity-65",
+      node: <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
+    }
+  ];
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none hidden md:block absolute inset-0 z-[5]">
+      {tiles.map((t) => (
+        <div
+          key={t.id}
+          className={`absolute ${t.pos} ${t.size} ${t.rotate} ${t.blur} ${t.opacity} flex items-center justify-center rounded-[14px] bg-white shadow-[0_12px_28px_rgba(30,14,56,0.22)] ring-1 ring-[#2A1650]/10 transition-transform duration-200 ease-out`}
+          style={{
+            transform: `translate3d(${parallax.x * t.depth}px, ${parallax.y * t.depth}px, 0)`
+          }}
+        >
+          {t.node}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function EtellyHero() {
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -144,7 +270,13 @@ export function EtellyHero() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1E0E38]/90 via-transparent to-transparent" />
               </div>
 
+              {/* Floating Tilted App Icons spread on both left & right sides */}
+              <FloatingPlatformIcons parallax={parallax} />
+
               {/* Inner Stage */}
+              {/* Floating Tilted App Icons spread on both left & right sides */}
+              <FloatingPlatformIcons parallax={parallax} />
+
               <div className="relative z-10 grid h-full gap-8 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
                 <div className="lg:col-span-6 flex flex-col justify-between gap-6">
                   <div className="max-w-[560px]">
@@ -306,13 +438,13 @@ export function EtellyHero() {
             </div>
 
             {/* ================================================================
-                SLIDE 2: DOTTED ARCHITECTURAL CANVAS + LIVE PIPELINE (0.0s -> 0.6s)
+                SLIDE 2: DOTTED ARCHITECTURAL CANVAS + STUDIO CANDIDATE + PIPELINE
                ================================================================ */}
             <div
               className="relative isolate w-full shrink-0 min-h-[700px] lg:h-[730px] text-[#2A1650] overflow-hidden"
               style={{
                 backgroundColor: "#F6F3FC",
-                backgroundImage: "radial-gradient(rgba(42, 22, 80, 0.22) 1px, transparent 1px)",
+                backgroundImage: "radial-gradient(rgba(42, 22, 80, 0.2) 1px, transparent 1px)",
                 backgroundSize: "26px 26px"
               }}
             >
@@ -324,29 +456,32 @@ export function EtellyHero() {
                 REAL-TIME
               </span>
 
-              {/* Centered Feathered Human Portrait (Live Headset Call) */}
+              {/* Centered Feathered Professional Candidate Portrait (team-2.jpg) */}
               <div className="pointer-events-none absolute inset-0 -z-10">
                 <img
-                  src="/images/banner-voice.jpg"
-                  alt="Candidate wearing headset during live interview"
-                  className="mx-auto h-full w-full object-cover object-top opacity-45"
+                  src="/images/team-2.jpg"
+                  alt="Candidate preparing with laptop and EtellyAI"
+                  className="mx-auto h-full w-full object-cover object-top opacity-40"
                   style={{
                     WebkitMaskImage:
-                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                      "linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent), linear-gradient(180deg, transparent, #000 12%)",
                     WebkitMaskComposite: "source-in",
                     maskImage:
-                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                      "linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent), linear-gradient(180deg, transparent, #000 12%)",
                     maskComposite: "intersect"
                   }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#F6F3FC]/90 via-[#F6F3FC]/35 to-[#F6F3FC]/80" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#F6F3FC]/85 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#F6F3FC]/95 via-[#F6F3FC]/45 to-[#F6F3FC]/85" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#F6F3FC]/90 via-transparent to-transparent" />
               </div>
 
-              <div className="relative z-10 grid h-full items-center gap-10 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
+              {/* Floating Tilted App Icons spread on both left & right sides */}
+              <FloatingPlatformIcons parallax={parallax} light />
+
+              <div className="relative z-10 grid h-full items-center gap-8 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
                 {/* Left Copy */}
                 <div className="lg:col-span-6 space-y-6">
-                  <div className="inline-flex items-center gap-2 rounded-[8px] border border-[#2A1650]/15 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2A1650]">
+                  <div className="inline-flex items-center gap-2 rounded-[8px] border border-[#2A1650]/15 bg-white/95 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2A1650] shadow-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#7B57E0]" />
                     <span>Zero-Latency Pipeline</span>
                     <span className="text-[#7B718F]">&middot;</span>
@@ -392,19 +527,30 @@ export function EtellyHero() {
                       </Button>
                     </a>
                   </div>
+
+                  <div className="hidden sm:flex items-center gap-3 pt-1">
+                    <div className="flex h-11 w-11 shrink-0 overflow-hidden rounded-[8px] border border-[#2A1650]/15 bg-white shadow-1">
+                      <img src="/images/team-2.jpg" alt="" className="h-full w-full object-cover object-top" />
+                    </div>
+                    <div className="text-xs leading-snug text-[#54486B]">
+                      <strong className="block text-[#2A1650]">No microphone conflict</strong>
+                      <span>WASAPI captures speaker audio only—auto-stops after 2 min of silence.</span>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Right Live Pipeline Diagram (service-ai-voice-agents inspired) */}
+                {/* Right Live Pipeline Diagram */}
                 <div className="lg:col-span-6 flex justify-center lg:justify-end">
-                  <div className="relative w-full max-w-[480px] space-y-3.5">
-                    {/* Vertical Connector Line */}
+                  <div
+                    className="relative w-full max-w-[460px] space-y-3.5 transition-transform duration-200 ease-out"
+                    style={{ transform: `translate3d(${parallax.x * 0.5}px, ${parallax.y * 0.5}px, 0)` }}
+                  >
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute left-9 top-10 bottom-20 w-[2px] bg-gradient-to-b from-[#C9B5FF] via-[#7B57E0] to-[#2A1650]/20"
                     />
 
-                    {/* Node 1 */}
-                    <div className="relative z-10 flex items-center justify-between gap-3 rounded-[8px] border border-[#2A1650]/12 bg-white p-4 shadow-1">
+                    <div className="relative z-10 flex items-center justify-between gap-3 rounded-[8px] border border-[#2A1650]/12 bg-white/95 backdrop-blur-md p-4 shadow-1">
                       <div className="flex items-center gap-3.5">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-[#F1ECFA] text-[#7B57E0]">
                           <Headphones className="h-5 w-5" />
@@ -423,7 +569,6 @@ export function EtellyHero() {
                       </span>
                     </div>
 
-                    {/* Node 2 (Highlighted Deep Plum AI Node) */}
                     <div className="relative z-10 flex items-center justify-between gap-3 rounded-[8px] border border-[#3D2470] bg-[#2A1650] p-4 text-white shadow-2">
                       <div className="flex items-center gap-3.5">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
@@ -443,12 +588,11 @@ export function EtellyHero() {
                       </span>
                     </div>
 
-                    {/* Outputs Chips */}
                     <div className="relative z-10 grid grid-cols-3 gap-2 pt-1">
                       {["Hidden HUD", "Phone Synced", "Credits Guarded"].map((item) => (
                         <div
                           key={item}
-                          className="flex items-center justify-center gap-1.5 rounded-[8px] border border-[#2A1650]/12 bg-white px-2.5 py-2.5 text-[11.5px] font-semibold text-[#2A1650] shadow-1"
+                          className="flex items-center justify-center gap-1.5 rounded-[8px] border border-[#2A1650]/12 bg-white/95 px-2.5 py-2.5 text-[11.5px] font-semibold text-[#2A1650] shadow-1"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 text-[#7B57E0] shrink-0" />
                           <span className="truncate">{item}</span>
@@ -456,8 +600,7 @@ export function EtellyHero() {
                       ))}
                     </div>
 
-                    {/* Bottom Stat Strip */}
-                    <div className="relative z-10 flex items-center justify-between rounded-[8px] border border-[#2A1650]/12 bg-white px-4 py-3 text-xs shadow-1">
+                    <div className="relative z-10 flex items-center justify-between rounded-[8px] border border-[#2A1650]/12 bg-white/95 px-4 py-3 text-xs shadow-1">
                       <div>
                         <b className="text-lg font-bold text-[#2A1650]">300ms</b>{" "}
                         <span className="text-[#54486B]">avg endpoint detection</span>
@@ -473,102 +616,163 @@ export function EtellyHero() {
             </div>
 
             {/* ================================================================
-                SLIDE 3: DOTTED PLUM + PHONE WEB REMOTE & CHROME SIDE PANEL
+                SLIDE 3: REDESIGNED — ALL VIDEO CALLS + CONFERENCING ICONS + PORTRAIT
                ================================================================ */}
             <div
               className="relative isolate w-full shrink-0 min-h-[700px] lg:h-[730px] text-white overflow-hidden"
               style={{
                 background:
-                  "radial-gradient(rgba(201, 181, 255, 0.24) 1px, transparent 1px), linear-gradient(125deg, #1E0E38 0%, #2A1650 55%, #3A2468 100%)",
-                backgroundSize: "26px 26px, 100% 100%"
+                  "radial-gradient(rgba(201, 181, 255, 0.24) 1px, transparent 1px), radial-gradient(ellipse 30% 60% at 50% 48%, #7B57E0 0%, #3A2468 55%, transparent 100%), linear-gradient(125deg, #1E0E38 0%, #2A1650 55%, #1E0E38 100%)",
+                backgroundSize: "26px 26px, 100% 100%, 100% 100%"
               }}
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none select-none absolute inset-x-0 top-6 -z-10 text-center font-extrabold uppercase leading-[0.84] tracking-[-0.05em] text-white/[0.07] whitespace-nowrap text-[clamp(4.5rem,14vw,12rem)]"
+                className="pointer-events-none select-none absolute inset-x-0 top-4 -z-10 text-center font-extrabold uppercase leading-[0.84] tracking-[-0.05em] text-white/[0.08] whitespace-nowrap text-[clamp(4.5rem,14vw,12rem)]"
               >
-                EVERYWHERE
+                ALL CALLS
               </span>
 
-              {/* Centered Feathered Human Portrait */}
+              {/* Centered Feathered Studio Portrait (team-4.jpg) */}
               <div className="pointer-events-none absolute inset-0 -z-10">
                 <img
-                  src="/images/team-3.jpg"
-                  alt="Candidate controlling EtellyAI from phone and Chrome"
-                  className="mx-auto h-full w-full object-cover object-top opacity-65"
+                  src="/images/team-4.jpg"
+                  alt="Candidate speaking confidently on Zoom and Google Meet"
+                  className="mx-auto h-full w-full object-cover object-top opacity-60"
                   style={{
                     WebkitMaskImage:
-                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 14%)",
                     WebkitMaskComposite: "source-in",
                     maskImage:
-                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 16%)",
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 14%)",
                     maskComposite: "intersect"
                   }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#1E0E38]/92 via-[#1E0E38]/35 to-[#1E0E38]/82" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1E0E38]/90 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#1E0E38]/94 via-[#1E0E38]/40 to-[#1E0E38]/86" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1E0E38]/92 via-transparent to-transparent" />
               </div>
 
-              <div className="relative z-10 grid h-full items-center gap-10 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
-                <div className="lg:col-span-6 space-y-6">
-                  <div className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C9B5FF]">
-                    <span>Phone Remote + Chrome Extension</span>
+              {/* Floating Tilted App Icons spread on both left & right sides */}
+              <FloatingPlatformIcons parallax={parallax} />
+
+              <div className="relative z-10 grid h-full gap-8 p-6 pb-24 sm:p-10 sm:pb-24 lg:p-12 lg:pb-24 lg:grid-cols-12">
+                {/* Left Editorial Copy + Video Conferencing Icons Row */}
+                <div className="lg:col-span-6 flex flex-col justify-between gap-6">
+                  <div className="max-w-[560px]">
+                    <div className="flex items-center justify-between max-w-[390px] border-b border-white/20 pb-3 mb-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-300">
+                      <span>Screen-Share Invisible</span>
+                      <span>Phone + Chrome</span>
+                    </div>
+
+                    <h2 className="text-[clamp(2.35rem,4.2vw,3.8rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-white">
+                      Built for every{" "}
+                      <span className="font-editorial-serif text-[1.12em] text-[#C9B5FF]">
+                        video call
+                      </span>{" "}
+                      and coding screen.
+                    </h2>
+
+                    <p className="mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
+                      Share your entire screen on Zoom, Google Meet, Microsoft Teams, or Webex with confidence—your HUD stays invisible while you control answers from your PC, phone, or Chrome.
+                    </p>
+
+                    <div className="mt-7 flex flex-wrap items-center gap-3">
+                      <a href="#ecosystem">
+                        <Button size="lg" className="bg-[#C9B5FF] text-[#2A1650] hover:bg-[#d8c8ff]">
+                          <Smartphone className="h-4 w-4" />
+                          Phone Web Remote
+                        </Button>
+                      </a>
+                      <a href="#chrome-extension">
+                        <Button
+                          variant="outline"
+                          size="lg"
+                          className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
+                        >
+                          <Chrome className="h-4 w-4 text-[#C9B5FF]" />
+                          Chrome Side Panel
+                        </Button>
+                      </a>
+                    </div>
                   </div>
 
-                  <h2 className="text-[clamp(2.35rem,4.2vw,3.8rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-white">
-                    Control silently from{" "}
-                    <span className="font-editorial-serif text-[1.12em] text-[#C9B5FF]">
-                      any screen
-                    </span>{" "}
-                    you choose.
-                  </h2>
-
-                  <p className="max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
-                    Trigger answers quietly from your phone&apos;s web browser over local Wi-Fi, or run the 100% independent Chrome Side Panel right beside HackerRank and LeetCode.
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <a href="#ecosystem">
-                      <Button size="lg" className="bg-[#C9B5FF] text-[#2A1650] hover:bg-[#d8c8ff]">
-                        <Smartphone className="h-4 w-4" />
-                        Explore Phone Remote
-                      </Button>
-                    </a>
-                    <a href="#chrome-extension">
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
-                      >
-                        <Chrome className="h-4 w-4 text-[#C9B5FF]" />
-                        Chrome Side Panel
-                      </Button>
-                    </a>
+                  {/* Video Conferencing Software Icons Strip */}
+                  <div className="space-y-2.5 max-w-[490px]">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#C9B5FF]">
+                      Compatible Video Conferencing Software
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {VIDEO_APPS.map(({ name, Icon }) => (
+                        <span
+                          key={name}
+                          className="inline-flex items-center gap-2 rounded-[8px] border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md"
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span>{name}</span>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                {/* Right Companion Cards */}
-                <div className="lg:col-span-6 grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-[8px] border border-white/15 bg-white/[0.08] p-5 backdrop-blur-md space-y-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
-                      <Smartphone className="h-5 w-5" />
-                    </span>
-                    <h3 className="text-base font-semibold text-white">Browser Web Remote</h3>
-                    <p className="text-xs leading-relaxed text-white/75">
-                      Scan a local QR code to open full-width Answer, Auto, Pause, and Screenshot controls directly in Safari or Chrome—no app install.
-                    </p>
-                    <div className="pt-1 text-[11px] font-mono text-[#C9B5FF]">LAN Wi-Fi &middot; Zero Install</div>
+                {/* Right Column: Live Screen-Share Shield + Dual Companion Cards */}
+                <div className="lg:col-span-6 flex flex-col justify-between gap-4 lg:items-end">
+                  {/* Card 1: Video Call Stealth Status */}
+                  <div
+                    className="w-full lg:w-[360px] rounded-[8px] border border-white/15 bg-white/[0.08] p-4 backdrop-blur-md transition-transform duration-200 ease-out space-y-2.5"
+                    style={{ transform: `translate3d(${parallax.x * 0.5}px, ${parallax.y * 0.5}px, 0)` }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                        <EyeOff className="h-3.5 w-3.5 text-[#C9B5FF]" />
+                        Screen-Share Protection
+                      </span>
+                      <span className="rounded-[6px] border border-[#34c759]/40 bg-[#34c759]/15 px-2 py-0.5 text-[10px] font-semibold text-[#86efac]">
+                        Active
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {VIDEO_APPS.slice(0, 4).map(({ name, Icon, status }) => (
+                        <div
+                          key={name}
+                          className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#140B29]/70 px-3 py-2 text-xs"
+                        >
+                          <span className="inline-flex items-center gap-2.5 font-medium text-white">
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span>{name}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#C9B5FF]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#34c759]" />
+                            {status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="rounded-[8px] border border-white/15 bg-white/[0.08] p-5 backdrop-blur-md space-y-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#C9B5FF] text-[#2A1650]">
-                      <Chrome className="h-5 w-5" />
-                    </span>
-                    <h3 className="text-base font-semibold text-white">Standalone Chrome Panel</h3>
-                    <p className="text-xs leading-relaxed text-white/75">
-                      Runs completely independently inside Chrome, captures tab audio, reads Monaco/CodeMirror editors, and streams clean answers.
-                    </p>
-                    <div className="pt-1 text-[11px] font-mono text-[#C9B5FF]">Manifest V3 &middot; 100% Independent</div>
+                  {/* Card 2: Companion Control Summary */}
+                  <div
+                    className="w-full lg:w-[360px] grid grid-cols-2 gap-2.5 transition-transform duration-200 ease-out"
+                    style={{ transform: `translate3d(${parallax.x * 0.85}px, ${parallax.y * 0.85}px, 0)` }}
+                  >
+                    <div className="rounded-[8px] border border-white/15 bg-[#140B29]/85 p-3.5 backdrop-blur-md space-y-1.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-[#C9B5FF] text-[#2A1650]">
+                        <Smartphone className="h-4 w-4" />
+                      </span>
+                      <div className="text-xs font-semibold text-white">Phone Remote</div>
+                      <p className="text-[11px] leading-snug text-white/70">
+                        Silent browser triggers over local Wi-Fi.
+                      </p>
+                    </div>
+                    <div className="rounded-[8px] border border-white/15 bg-[#140B29]/85 p-3.5 backdrop-blur-md space-y-1.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-[#C9B5FF] text-[#2A1650]">
+                        <Chrome className="h-4 w-4" />
+                      </span>
+                      <div className="text-xs font-semibold text-white">Chrome Panel</div>
+                      <p className="text-[11px] leading-snug text-white/70">
+                        100% independent tab audio &amp; code reader.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>

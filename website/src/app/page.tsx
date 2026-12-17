@@ -27,7 +27,7 @@ import { EtellyHero } from "@/components/etelly-hero";
 import { BrandMark } from "@/components/brand-mark";
 import { ChromeExtensionMockup, PhoneWebRemoteMockup } from "@/components/etelly-ui-mockups";
 import { HeroShowcaseSlider } from "@/components/hero-showcase-slider";
-import { PlatformCompatibilityStrip } from "@/components/platform-icons";
+import { FloatingSectionIcons, PlatformCompatibilityStrip } from "@/components/platform-icons";
 import { TaskMarquee } from "@/components/task-marquee";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -400,10 +400,11 @@ export default function LandingPage() {
         {/* 2. HOW IT WORKS */}
         <section
           id="how-it-works"
-          className="bg-surface-2"
+          className="relative overflow-hidden bg-surface-2"
           style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
         >
-          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+          <FloatingSectionIcons variant={0} />
+          <div className="relative z-10 mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
               <p className="text-eyebrow uppercase text-brand-ink mb-3">How EtellyAI Works</p>
               <h2 className="text-h2 text-ink text-balance">From question to answer in seconds.</h2>
@@ -429,10 +430,11 @@ export default function LandingPage() {
         {/* 3. INTERVIEW & ASSESSMENT MODES */}
         <section
           id="modes"
-          className="bg-surface"
+          className="relative overflow-hidden bg-surface"
           style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
         >
-          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+          <FloatingSectionIcons variant={1} />
+          <div className="relative z-10 mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
               <p className="text-eyebrow uppercase text-brand-ink mb-3">Built-In Prompt Profiles</p>
               <h2 className="text-h2 text-ink text-balance">Tailored to every round of the interview.</h2>
@@ -553,10 +555,11 @@ export default function LandingPage() {
         {/* 5. CORE CAPABILITIES + KEYBOARD CONTROL */}
         <section
           id="features"
-          className="bg-surface"
+          className="relative overflow-hidden bg-surface"
           style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
         >
-          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+          <FloatingSectionIcons variant={2} />
+          <div className="relative z-10 mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
               <p className="text-eyebrow uppercase text-brand-ink mb-3">Engineered for Focus</p>
               <h2 className="text-h2 text-ink text-balance">Every detail tuned for live calls.</h2>
@@ -712,13 +715,14 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 9. CREDIT PLANS */}
+        {/* 9. PRICING */}
         <section
           id="pricing"
-          className="bg-surface"
+          className="relative overflow-hidden bg-surface"
           style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
         >
-          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+          <FloatingSectionIcons variant={3} />
+          <div className="relative z-10 mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
               <p className="text-eyebrow uppercase text-brand-ink mb-3">Pricing</p>
               <h2 className="text-h2 text-ink text-balance">Simple passes. No subscriptions.</h2>
