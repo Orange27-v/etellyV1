@@ -5,10 +5,10 @@ import { StealthHudMockup } from "@/components/etelly-ui-mockups";
 
 export function HeroShowcaseSlider() {
   return (
-    <div className="mt-8 animate-hero-up-delay-3">
+    <div className="animate-hero-up-delay-3">
       {/* Standalone Stealth Windows HUD Full-Bleed Showcase */}
       <div className="relative overflow-hidden rounded-[8px] border border-line bg-surface-3 shadow-2">
-        <div className="w-full min-h-[540px] sm:min-h-[600px]">
+        <div className="w-full min-h-[640px] sm:min-h-[720px]">
           <StealthHudMockup />
         </div>
 

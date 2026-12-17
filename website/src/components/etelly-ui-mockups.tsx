@@ -164,7 +164,7 @@ export function StealthHudMockup() {
     setScenarioIdx((i) => (i + 1) % HUD_SCENARIOS.length);
 
   return (
-    <div className="relative w-full h-full min-h-[520px] sm:min-h-[580px] bg-[#F4F2FA] px-4 pt-12 pb-24 sm:px-8 sm:pt-14 sm:pb-24 flex items-center justify-center overflow-hidden select-none">
+    <div className="relative w-full h-full min-h-[640px] sm:min-h-[720px] bg-[#F4F2FA] px-4 pt-16 pb-28 sm:px-8 sm:pt-20 sm:pb-32 flex items-center justify-center overflow-hidden select-none">
       {/* Rotating 3 uploaded app backgrounds — full uncropped contain */}
       {HUD_BACKGROUNDS.map((bg, idx) => (
         <img

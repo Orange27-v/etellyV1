@@ -307,7 +307,7 @@ export default function LandingPage() {
               Features
             </a>
             <a href="#pricing" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
-              Plans
+              Pricing
             </a>
             <a href="#faq" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
               FAQ
@@ -345,7 +345,7 @@ export default function LandingPage() {
             <a href="#modes" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Modes</a>
             <a href="#ecosystem" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Apps</a>
             <a href="#features" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Features</a>
-            <a href="#pricing" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Plans</a>
+            <a href="#pricing" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Pricing</a>
             <a href="#faq" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">FAQ</a>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>
@@ -369,10 +369,12 @@ export default function LandingPage() {
         {/* 1. ETELLY INTERACTIVE HERO */}
         <EtellyHero />
 
-        {/* 1B. PRODUCT SLIDER + METRICS + PLATFORMS */}
-        <section className="bg-surface pt-4 pb-12">
+        {/* 1B. PRODUCT HUD SHOWCASE + METRICS + PLATFORMS */}
+        <section className="bg-surface pt-10 pb-16">
           <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
-            <HeroShowcaseSlider />
+            <div className="my-6 sm:my-10">
+              <HeroShowcaseSlider />
+            </div>
 
             {/* Key Metrics Strip */}
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -718,7 +720,7 @@ export default function LandingPage() {
         >
           <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
-              <p className="text-eyebrow uppercase text-brand-ink mb-3">Credit Plans</p>
+              <p className="text-eyebrow uppercase text-brand-ink mb-3">Pricing</p>
               <h2 className="text-h2 text-ink text-balance">Simple passes. No subscriptions.</h2>
               <p className="mt-4 text-body text-ink-2">
                 Every pass generates a signed offline-verifiable license key that unlocks your credits instantly.
@@ -879,7 +881,7 @@ export default function LandingPage() {
             <nav aria-label="Get Started">
               <h2 className="text-eyebrow uppercase text-ink-3">Get Started</h2>
               <ul className="mt-4 space-y-2.5 text-caption text-ink-2">
-                <li><a href="#pricing" className="hover:text-ink transition-colors">Credit Plans</a></li>
+                <li><a href="#pricing" className="hover:text-ink transition-colors">Pricing</a></li>
                 <li><a href="#faq" className="hover:text-ink transition-colors">FAQ</a></li>
               </ul>
             </nav>
