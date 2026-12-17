@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EtellyAI</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#252526" stroke="#FFFFFF" stroke-width="1.5" />
+          <path d="M7.5 8h9M7.5 12h6.5M7.5 16h9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <span class="brand-name">Etelly</span>
+      </div>
+
+      <div id="model-pills" class="model-pills">
+        <button type="button" class="pill selected" data-model="openai/gpt-4o-mini">4o-mini</button>
+        <button type="button" class="pill" data-model="openai/gpt-4o">4o</button>
+        <button type="button" class="pill" data-model="google/gemini-4-neon">Gemini</button>
+      </div>
+
+      <button id="btn-listen" class="listen-btn" title="Listen to active tab audio (Deepgram Nova-3)">
+        <span id="listen-dot" class="listen-dot"></span>
+        <span id="listen-label">Listen</span>
+      </button>
+
+      <button id="btn-clear" class="icon-btn" title="Clear">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </header>
+
+    <div id="transcript-bar" class="transcript-bar hidden">
+      <span id="transcript-text" class="transcript-text"></span>
+    </div>
+
+    <main id="reel" class="reel">
+      <div id="empty-state" class="empty-state">Ready</div>
+    </main>
+
+    <footer class="bottom-bar">
+      <form id="chat-form" class="input-row">
+        <input id="chat-input" class="input" type="text" placeholder="Ask…" autocomplete="off" />
+      </form>
+      <div class="btn-row">
+        <button id="btn-answer" class="btn primary">Answer</button>
+        <button id="btn-auto" class="btn secondary active" title="Auto-answer after speech">Auto</button>
+        <button id="btn-detail" class="btn secondary" disabled>Detail</button>
+        <button id="btn-copy" class="btn secondary" disabled>Copy</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="local.config.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "EtellyAI",
+  "version": "1.1.0",
+  "description": "Standalone AI side panel with live Deepgram Nova-3 tab audio transcription and instant answers in Chrome.",
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "scripting",
+    "sidePanel",
+    "contextMenus",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://openrouter.ai/*",
+    "wss://api.eu.deepgram.com/*",
+    "https://api.eu.deepgram.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open EtellyAI Side Panel",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "ask-active-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      },
+      "description": "Open EtellyAI and answer the active tab or live transcript"
+    }
+  }
+}

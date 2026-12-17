@@ -483,3 +483,4 @@ $RECYCLE.BIN/
 
 # Local API keys (never commit)
 docs/key.md
+chrome-extension/local.config.js
