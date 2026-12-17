@@ -38,7 +38,7 @@ const TRANSCRIPTS = [
 
 const WAVE_HEIGHTS = [55, 95, 45, 80, 30, 70, 40, 90, 50, 85, 35, 75, 60, 45];
 
-export function AutomaraHero() {
+export function EtellyHero() {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [tIdx, setTIdx] = useState(0);
@@ -117,7 +117,7 @@ export function AutomaraHero() {
                 </h1>
 
                 <p className="animate-hero-up-delay-2 mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
-                  EtellyAI captures your computer speaker with Deepgram Nova-3, streams concise first-person answers from GPT-4o &amp; Gemini, and stays 100% hidden from screen capture.
+                  EtellyAI captures your computer speaker in real time, streams concise first-person answers from GPT-4o &amp; Gemini, and stays 100% hidden from screen capture.
                 </p>
 
                 <div className="animate-hero-up-delay-2 mt-7 flex flex-wrap items-center gap-3">
@@ -153,7 +153,7 @@ export function AutomaraHero() {
                 </div>
               </div>
 
-              {/* Bottom-Left Preview Thumb (Automara hero-s__video pattern) */}
+              {/* Bottom-Left Preview Thumb */}
               <div className="animate-hero-up-delay-3 hidden sm:flex items-center gap-4 max-w-[430px] rounded-[8px] border border-white/20 bg-white/10 p-3 backdrop-blur-md">
                 <a
                   href="#ecosystem"
@@ -225,7 +225,7 @@ export function AutomaraHero() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-white">Live transcript</span>
                   <span className="rounded-[8px] bg-white/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-zinc-200">
-                    Nova-3 &middot; 300ms
+                    Live STT &middot; 300ms
                   </span>
                 </div>
                 <p className="max-w-[90%] rounded-[8px] bg-white/12 px-3 py-2 text-xs leading-relaxed text-zinc-100">

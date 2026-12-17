@@ -105,4 +105,20 @@ public sealed class LicenseCryptoTests
             redeemedLicenseIds: redeemed);
         Assert.Equal(LicenseVerificationStatus.AlreadyRedeemed, result.Status);
     }
+
+    [Fact]
+    public void VerifyWithDer_WrongPublicKey_FailsInvalidSignature()
+    {
+        var realKeys = LicenseCryptoService.GenerateKeyPair();
+        var attackerKeys = LicenseCryptoService.GenerateKeyPair();
+        var signedByAttacker = LicenseCryptoService.SignLicense(MakePayload(), attackerKeys.PrivateKeyPem);
+
+        using var ecdsa = System.Security.Cryptography.ECDsa.Create();
+        ecdsa.ImportFromPem(realKeys.PublicKeyPem);
+        var realDer = ecdsa.ExportSubjectPublicKeyInfo();
+
+        var result = LicenseCryptoService.VerifyLicenseWithDer(signedByAttacker, realDer, "HWID-A94F-22C1");
+        Assert.False(result.IsValid);
+        Assert.Equal(LicenseVerificationStatus.InvalidSignature, result.Status);
+    }
 }

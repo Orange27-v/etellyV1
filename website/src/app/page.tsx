@@ -23,7 +23,7 @@ import {
   X,
   Zap
 } from "lucide-react";
-import { AutomaraHero } from "@/components/automara-hero";
+import { EtellyHero } from "@/components/etelly-hero";
 import { BrandMark } from "@/components/brand-mark";
 import { ChromeExtensionMockup, PhoneWebRemoteMockup } from "@/components/etelly-ui-mockups";
 import { HeroShowcaseSlider } from "@/components/hero-showcase-slider";
@@ -45,7 +45,7 @@ function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 const METRICS = [
-  { value: "300ms", label: "Deepgram Nova-3 endpointing" },
+  { value: "300ms", label: "Real-time speech endpointing" },
   { value: "100%", label: "Hidden from Windows screen capture" },
   { value: "2 min", label: "Idle auto-stop credit protection" },
   { value: "Offline", label: "Instant ECDSA license verification" }
@@ -60,7 +60,7 @@ const STEPS = [
   {
     step: "02",
     title: "Speaker-only live listening",
-    desc: "WASAPI loopback captures your computer speaker directly into Deepgram Nova-3 without touching your mic—auto-stopping after 2 minutes of silence."
+    desc: "WASAPI loopback captures your computer speaker directly for real-time speech transcription without touching your mic—auto-stopping after 2 minutes of silence."
   },
   {
     step: "03",
@@ -104,7 +104,7 @@ const FEATURES = [
   },
   {
     icon: Headphones,
-    title: "Speaker-Only Nova-3 STT",
+    title: "Speaker-Only Live STT",
     desc: "Zero mic conflict. Captures computer speaker output at 16kHz PCM with 300ms endpointing and 2-minute idle credit protection."
   },
   {
@@ -194,7 +194,7 @@ const PRIVACY_PILLARS = [
   {
     icon: Headphones,
     title: "Zero Audio Saved to Disk",
-    desc: "WASAPI loopback streams live PCM frames in memory directly to Deepgram Nova-3 and discards them immediately—no recordings stored."
+    desc: "WASAPI loopback streams live PCM frames in memory for instant transcription and discards them immediately—no recordings stored."
   },
   {
     icon: Zap,
@@ -218,7 +218,7 @@ const PLANS = [
     credits: "15,000 Credits",
     capacity: "~15–20 full interviews",
     featured: false,
-    items: ["Speaker-only Deepgram Nova-3", "Auto-Answer & Phone Remote", "30-day offline signed key"]
+    items: ["Speaker-only live transcription", "Auto-Answer & Phone Remote", "30-day offline signed key"]
   },
   {
     name: "Standard Pass",
@@ -366,8 +366,8 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* 1. AUTOMARA-INSPIRED INTERACTIVE MONOCHROME HERO */}
-        <AutomaraHero />
+        {/* 1. ETELLY INTERACTIVE HERO */}
+        <EtellyHero />
 
         {/* 1B. PRODUCT SLIDER + METRICS + PLATFORMS */}
         <section className="bg-surface pt-4 pb-12">
@@ -475,7 +475,7 @@ export default function LandingPage() {
                   <Smartphone className="h-4 w-4 text-brand" />
                   <span>Browser Web Remote</span>
                 </div>
-                <h2 className="text-h2 text-ink text-balance">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight text-ink text-balance">
                   Control your HUD silently from your phone.
                 </h2>
                 <p className="text-body text-ink-2 leading-relaxed">
@@ -524,7 +524,7 @@ export default function LandingPage() {
                   <Chrome className="h-4 w-4 text-brand" />
                   <span>Standalone Chrome Extension</span>
                 </div>
-                <h2 className="text-h2 text-ink text-balance">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight text-ink text-balance">
                   100% independent inside Chrome&apos;s Side Panel.
                 </h2>
                 <p className="text-body text-ink-2 leading-relaxed">
@@ -533,7 +533,7 @@ export default function LandingPage() {
                 <ul className="space-y-2.5 text-caption text-ink-2">
                   <li className="flex items-start gap-2.5">
                     <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
-                    <span>Streams live browser tab audio directly to <strong className="text-ink">Deepgram Nova-3</strong>.</span>
+                    <span>Streams live browser tab audio for <strong className="text-ink">real-time transcription</strong>.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
@@ -832,7 +832,7 @@ export default function LandingPage() {
               <p className="text-eyebrow uppercase text-zinc-400 mb-3">EtellyAI</p>
               <h2 className="text-h2 text-white text-balance">Walk into your next interview prepared.</h2>
               <p className="mt-4 mx-auto max-w-[50ch] text-body text-zinc-300">
-                Stealth Windows HUD, speaker-only Deepgram Nova-3, Phone Web Remote, and standalone Chrome Side Panel.
+                Stealth Windows HUD, speaker-only live transcription, Phone Web Remote, and standalone Chrome Side Panel.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">

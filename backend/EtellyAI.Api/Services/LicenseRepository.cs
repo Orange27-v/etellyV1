@@ -70,6 +70,34 @@ public sealed class LicenseRepository
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = schemaSql;
         await cmd.ExecuteNonQueryAsync(ct);
+
+        // Enforce database-level immutability on signed licenses:
+        // once issued, signed_key, credits_allocated, machine_id, plan_tier, and user_id cannot be mutated.
+        await using (var dropTrig = conn.CreateCommand())
+        {
+            dropTrig.CommandText = "DROP TRIGGER IF EXISTS trg_licenses_immutable_update;";
+            await dropTrig.ExecuteNonQueryAsync(ct);
+        }
+
+        await using (var createTrig = conn.CreateCommand())
+        {
+            createTrig.CommandText = """
+                CREATE TRIGGER trg_licenses_immutable_update
+                BEFORE UPDATE ON licenses
+                FOR EACH ROW
+                BEGIN
+                    IF NEW.signed_key <> OLD.signed_key
+                       OR NEW.credits_allocated <> OLD.credits_allocated
+                       OR IFNULL(NEW.machine_id, '') <> IFNULL(OLD.machine_id, '')
+                       OR NEW.plan_tier <> OLD.plan_tier
+                       OR NEW.user_id <> OLD.user_id THEN
+                        SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Signed license fields are immutable once issued.';
+                    END IF;
+                END;
+                """;
+            await createTrig.ExecuteNonQueryAsync(ct);
+        }
     }
 
     public async Task<bool> CheckHealthAsync(CancellationToken ct = default)
@@ -279,6 +307,42 @@ public sealed class LicenseRepository
                 r.IsDBNull(16) ? null : r.GetDateTime(16)));
         }
         return list;
+    }
+
+    public async Task<(bool IsActive, string Reason, double CreditsAllocated)> VerifyActiveLicenseInDbAsync(
+        string licenseId,
+        string signedKey,
+        CancellationToken ct = default)
+    {
+        await using var conn = new MySqlConnection(_connectionString);
+        await conn.OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT status, expires_at_utc, signed_key, credits_allocated
+            FROM licenses
+            WHERE license_id = @lid
+            LIMIT 1;
+            """;
+        cmd.Parameters.AddWithValue("@lid", licenseId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct))
+            return (false, "License record not found.", 0);
+
+        var status = r.GetString(0);
+        var expUtc = r.GetDateTime(1);
+        var storedKey = r.GetString(2);
+        var credits = r.GetDouble(3);
+
+        if (!string.Equals(storedKey, signedKey.Trim(), StringComparison.Ordinal))
+            return (false, "License key does not match immutable server record.", 0);
+
+        if (!string.Equals(status, "active", StringComparison.OrdinalIgnoreCase))
+            return (false, $"License status is '{status}'.", 0);
+
+        if (expUtc <= DateTime.UtcNow)
+            return (false, "License has expired.", 0);
+
+        return (true, "Active", credits);
     }
 
     public async Task<bool> RevokeLicenseAsync(string licenseId, CancellationToken ct = default)

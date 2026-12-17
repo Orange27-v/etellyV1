@@ -49,6 +49,40 @@ public static class LicenseCryptoService
         DateTimeOffset? lastSeenUtc = null,
         IReadOnlySet<string>? redeemedLicenseIds = null)
     {
+        return VerifyLicenseCore(
+            licenseKey,
+            ecdsa => ecdsa.ImportFromPem(publicKeyPem),
+            currentMachineId,
+            nowUtc,
+            lastSeenUtc,
+            redeemedLicenseIds);
+    }
+
+    public static LicenseVerificationResult VerifyLicenseWithDer(
+        string? licenseKey,
+        byte[] publicKeyDer,
+        string? currentMachineId = null,
+        DateTimeOffset? nowUtc = null,
+        DateTimeOffset? lastSeenUtc = null,
+        IReadOnlySet<string>? redeemedLicenseIds = null)
+    {
+        return VerifyLicenseCore(
+            licenseKey,
+            ecdsa => ecdsa.ImportSubjectPublicKeyInfo(publicKeyDer, out _),
+            currentMachineId,
+            nowUtc,
+            lastSeenUtc,
+            redeemedLicenseIds);
+    }
+
+    private static LicenseVerificationResult VerifyLicenseCore(
+        string? licenseKey,
+        Action<ECDsa> importPublicKey,
+        string? currentMachineId,
+        DateTimeOffset? nowUtc,
+        DateTimeOffset? lastSeenUtc,
+        IReadOnlySet<string>? redeemedLicenseIds)
+    {
         if (string.IsNullOrWhiteSpace(licenseKey))
             return new LicenseVerificationResult(LicenseVerificationStatus.InvalidFormat, "License key is empty.");
 
@@ -73,7 +107,7 @@ public static class LicenseCryptoService
         try
         {
             using var ecdsa = ECDsa.Create();
-            ecdsa.ImportFromPem(publicKeyPem);
+            importPublicKey(ecdsa);
             signatureValid = ecdsa.VerifyData(payloadBytes, signatureBytes, HashAlgorithmName.SHA256);
         }
         catch

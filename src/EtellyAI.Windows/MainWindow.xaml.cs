@@ -176,16 +176,58 @@ public partial class MainWindow : Window
     {
         await HudWebView.EnsureCoreWebView2Async();
 
-        var wwwroot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
-        Directory.CreateDirectory(wwwroot);
+        // Serve HUD assets from encrypted/embedded binary resources (no loose wwwroot/ needed in Release)
+        HudWebView.CoreWebView2.AddWebResourceRequestedFilter("https://hud.etelly.local/*", CoreWebView2WebResourceContext.All);
+        HudWebView.CoreWebView2.WebResourceRequested += (_, args) =>
+        {
+            if (!Uri.TryCreate(args.Request.Uri, UriKind.Absolute, out var uri)) return;
+            var relPath = uri.AbsolutePath.TrimStart('/');
+            if (string.IsNullOrWhiteSpace(relPath)) relPath = "index.html";
 
-        HudWebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-            "hud.etelly.local",
-            wwwroot,
-            CoreWebView2HostResourceAccessKind.Allow);
+            var contentType = Path.GetExtension(relPath).ToLowerInvariant() switch
+            {
+                ".html" => "text/html; charset=utf-8",
+                ".js" => "application/javascript; charset=utf-8",
+                ".css" => "text/css; charset=utf-8",
+                ".svg" => "image/svg+xml",
+                ".png" => "image/png",
+                ".json" => "application/json; charset=utf-8",
+                _ => "application/octet-stream"
+            };
+
+#if DEBUG
+            var diskPath = Path.Combine(AppContext.BaseDirectory, "wwwroot", relPath.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(diskPath))
+            {
+                var fs = File.OpenRead(diskPath);
+                args.Response = HudWebView.CoreWebView2.Environment.CreateWebResourceResponse(
+                    fs, 200, "OK", $"Content-Type: {contentType}\r\nCache-Control: no-store");
+                return;
+            }
+#endif
+            var resName = "EtellyAI.Windows.wwwroot." + relPath.Replace('/', '.').Replace('\\', '.');
+            var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(resName);
+            if (stream is not null)
+            {
+                args.Response = HudWebView.CoreWebView2.Environment.CreateWebResourceResponse(
+                    stream, 200, "OK", $"Content-Type: {contentType}\r\nCache-Control: no-store");
+            }
+            else
+            {
+                args.Response = HudWebView.CoreWebView2.Environment.CreateWebResourceResponse(
+                    Stream.Null, 404, "Not Found", "Content-Type: text/plain");
+            }
+        };
 
         HudWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+        HudWebView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+        HudWebView.CoreWebView2.Settings.IsZoomControlEnabled = false;
+#if DEBUG
         HudWebView.CoreWebView2.Settings.AreDevToolsEnabled = true;
+#else
+        HudWebView.CoreWebView2.Settings.AreDevToolsEnabled = false;
+        HudWebView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
+#endif
         await HudWebView.CoreWebView2.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
         HudWebView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
         HudWebView.CoreWebView2.NavigationCompleted += async (_, _) => await PushInitialStateAsync();
@@ -500,11 +542,23 @@ public partial class MainWindow : Window
 
                 case "ACTIVATE_LICENSE":
                     {
+                        if (IntegrityGuard.IsTamperedOrDebugged())
+                        {
+                            PostToHud("LICENSE_RESULT", new
+                            {
+                                ok = false,
+                                status = "IntegrityFailed",
+                                message = "Security check failed. Close any debugger or inspection tool and retry.",
+                                license = BuildLicensePayload()
+                            });
+                            break;
+                        }
+
                         var rawKey = payload.TryGetProperty("licenseKey", out var lkProp) ? lkProp.GetString()?.Trim() ?? string.Empty : string.Empty;
                         var hwid = MachineIdProvider.GetMachineId();
-                        var check = LicenseCryptoService.VerifyLicense(
+                        var check = LicenseCryptoService.VerifyLicenseWithDer(
                             rawKey,
-                            EmbeddedLicensePublicKey.Pem,
+                            EmbeddedLicensePublicKey.GetPublicKeyDer(),
                             currentMachineId: hwid,
                             nowUtc: DateTimeOffset.UtcNow,
                             lastSeenUtc: _licenseVault.LastSeenUtc,

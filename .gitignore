@@ -491,5 +491,5 @@ backend/EtellyAI.Api/appsettings.Development.json
 website/node_modules/
 website/.next/
 website/out/
-website/public/downloads/*.exe
+website/public/downloads/
 *.tsbuildinfo

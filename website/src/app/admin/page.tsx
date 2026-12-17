@@ -1,26 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Copy,
   Database,
+  ExternalLink,
   KeyRound,
+  Keyboard,
   LayoutDashboard,
   Lock,
   LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlusCircle,
   RefreshCw,
   ShieldCheck,
-  Users
+  Users,
+  X
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { API_BASE } from "@/lib/utils";
@@ -84,6 +93,10 @@ export default function AdminDashboardPage() {
 
   // Navigation & data
   const [activeTab, setActiveTab] = useState<NavSection>("overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const avatarMenuRef = useRef<HTMLDivElement | null>(null);
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [users, setUsers] = useState<UserRow[]>([]);
@@ -282,6 +295,43 @@ export default function AdminDashboardPage() {
   const fmtDate = (d?: string | null) =>
     d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
 
+  // Close avatar menu on outside click or Escape, and handle admin keyboard shortcuts
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const onClickOutside = (e: MouseEvent) => {
+      if (avatarMenuRef.current && !avatarMenuRef.current.contains(e.target as Node)) {
+        setAvatarMenuOpen(false);
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAvatarMenuOpen(false);
+        setSidebarOpen(false);
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === "1") setActiveTab("overview");
+      else if (k === "2" || k === "n") setActiveTab("issue");
+      else if (k === "3") setActiveTab("users");
+      else if (k === "4") setActiveTab("licenses");
+      else if (k === "r") loadDashboard();
+      else if (k === "b") setSidebarCollapsed((c) => !c);
+    };
+
+    document.addEventListener("mousedown", onClickOutside);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onClickOutside);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isAuthenticated, loadDashboard]);
+
   // ---------------------------------------------------------------------------
   // CLEAN ADMIN LOGIN SCREEN
   // ---------------------------------------------------------------------------
@@ -377,95 +427,394 @@ export default function AdminDashboardPage() {
   }
 
   // ---------------------------------------------------------------------------
-  // CLEAN SIDEBAR ADMIN SHELL
+  // CLEAN SHADCN SIDEBAR ADMIN SHELL + TOP-RIGHT AVATAR MENU & SHORTCUTS
   // ---------------------------------------------------------------------------
-  const navItems: { id: NavSection; label: string; icon: typeof LayoutDashboard; count?: number }[] = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "issue", label: "Issue Key", icon: PlusCircle },
-    { id: "users", label: "Users", icon: Users, count: users.length },
-    { id: "licenses", label: "Licenses", icon: KeyRound, count: licenses.length }
+  const navItems: {
+    id: NavSection;
+    label: string;
+    shortcut: string;
+    icon: typeof LayoutDashboard;
+    count?: number;
+  }[] = [
+    { id: "overview", label: "Overview", shortcut: "1", icon: LayoutDashboard },
+    { id: "issue", label: "Issue Key", shortcut: "2", icon: PlusCircle },
+    { id: "users", label: "Users", shortcut: "3", icon: Users, count: users.length },
+    { id: "licenses", label: "Licenses", shortcut: "4", icon: KeyRound, count: licenses.length }
   ];
+
+  const selectTab = (tab: NavSection) => {
+    setActiveTab(tab);
+    setSidebarOpen(false);
+    setAvatarMenuOpen(false);
+  };
 
   return (
     <div className="min-h-screen flex bg-surface-2 text-ink">
-      {/* Left Sidebar */}
-      <aside className="w-60 shrink-0 border-r border-line bg-surface flex flex-col justify-between p-4">
-        <div className="space-y-6">
-          <div className="flex items-center justify-between px-2 pt-1">
-            <Link href="/" className="inline-flex items-center gap-2.5 font-semibold text-ink">
-              <BrandMark className="h-6 w-6" />
-              <span className="text-base tracking-tight">EtellyAI</span>
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-ink/40 backdrop-blur-xs lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Left Sidebar Drawer (Collapsible on Desktop + Slide-Over Drawer on Mobile) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 shrink-0 border-r border-white/10 bg-[#2A1650] text-white flex flex-col justify-between p-3.5 transition-all duration-200 lg:static lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } ${sidebarCollapsed ? "w-64 lg:w-[76px]" : "w-64"}`}
+      >
+        <div className="space-y-5">
+          {/* Top-Left Brand + Drawer Collapse Button */}
+          <div className={`flex items-center pt-0.5 ${sidebarCollapsed ? "lg:justify-center justify-between px-1" : "justify-between px-1.5"}`}>
+            <Link href="/" className="inline-flex items-center gap-2.5 font-semibold text-white min-w-0">
+              <BrandMark className="h-7 w-7 shrink-0" />
+              <div className={`leading-tight ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+                <span className="block text-sm font-semibold tracking-tight text-white">EtellyAI</span>
+                <span className="block text-[11px] font-normal text-[#C9B5FF]/80">Admin Console</span>
+              </div>
             </Link>
-            <Badge variant="success">Admin</Badge>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close menu drawer"
+              className="lg:hidden rounded-[8px] p-1 text-white/70 hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
-          <nav className="space-y-1" aria-label="Admin navigation">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "bg-ink text-white"
-                      : "text-ink-2 hover:bg-surface-2 hover:text-ink"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </span>
-                  {item.count !== undefined && (
-                    <span className={`text-xs ${active ? "text-zinc-300" : "text-ink-3"}`}>{item.count}</span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="h-[1px] w-full bg-white/12" />
+
+          {/* Primary Workspace Nav */}
+          <div className="space-y-1.5">
+            <p className={`px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#C9B5FF]/70 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+              Workspace
+            </p>
+            <nav className="space-y-1" aria-label="Admin navigation">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.label}
+                    onClick={() => selectTab(item.id)}
+                    className={`flex w-full items-center rounded-[8px] py-2 text-sm font-medium transition-colors cursor-pointer ${
+                      sidebarCollapsed ? "lg:justify-center lg:px-0 justify-between px-3" : "justify-between px-3"
+                    } ${
+                      active
+                        ? "bg-[#C9B5FF] text-[#2A1650] font-semibold shadow-1"
+                        : "text-white/80 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className={sidebarCollapsed ? "lg:hidden" : ""}>{item.label}</span>
+                    </span>
+                    <span className={`inline-flex items-center gap-1.5 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+                      {item.count !== undefined && (
+                        <span
+                          className={`rounded-[6px] px-1.5 py-0.5 text-[11px] font-medium ${
+                            active ? "bg-[#2A1650]/15 text-[#2A1650]" : "bg-white/10 text-white/80"
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      )}
+                      <kbd
+                        className={`hidden sm:inline-block rounded-[4px] border px-1 py-0.2 font-mono text-[10px] ${
+                          active
+                            ? "border-[#2A1650]/25 bg-[#2A1650]/10 text-[#2A1650]"
+                            : "border-white/15 bg-white/5 text-white/60"
+                        }`}
+                      >
+                        {item.shortcut}
+                      </kbd>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Quick Shortcuts Group */}
+          <div className="space-y-1.5">
+            <p className={`px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#C9B5FF]/70 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+              Shortcuts
+            </p>
+            <div className="space-y-1">
+              <button
+                type="button"
+                title="Issue New Key (N)"
+                onClick={() => selectTab("issue")}
+                className={`flex w-full items-center rounded-[8px] py-2 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer ${
+                  sidebarCollapsed ? "lg:justify-center lg:px-0 justify-between px-3" : "justify-between px-3"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <PlusCircle className="h-3.5 w-3.5 text-[#C9B5FF] shrink-0" />
+                  <span className={sidebarCollapsed ? "lg:hidden" : ""}>Issue New Key</span>
+                </span>
+                <kbd className={`rounded-[4px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/65 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+                  N
+                </kbd>
+              </button>
+              <button
+                type="button"
+                title="Sync MySQL (R)"
+                onClick={() => loadDashboard()}
+                className={`flex w-full items-center rounded-[8px] py-2 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer ${
+                  sidebarCollapsed ? "lg:justify-center lg:px-0 justify-between px-3" : "justify-between px-3"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <RefreshCw className={`h-3.5 w-3.5 text-[#C9B5FF] shrink-0 ${loading ? "animate-spin" : ""}`} />
+                  <span className={sidebarCollapsed ? "lg:hidden" : ""}>Sync MySQL</span>
+                </span>
+                <kbd className={`rounded-[4px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/65 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+                  R
+                </kbd>
+              </button>
+              <Link
+                href="/"
+                title="Public Website"
+                className={`flex w-full items-center rounded-[8px] py-2 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors ${
+                  sidebarCollapsed ? "lg:justify-center lg:px-0 justify-between px-3" : "justify-between px-3"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ExternalLink className="h-3.5 w-3.5 text-[#C9B5FF] shrink-0" />
+                  <span className={sidebarCollapsed ? "lg:hidden" : ""}>Public Website</span>
+                </span>
+                <ArrowLeft className={`h-3 w-3 text-white/50 ${sidebarCollapsed ? "lg:hidden" : ""}`} />
+              </Link>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-2 border-t border-line pt-4">
-          <div className="flex items-center gap-2 px-2 py-1 text-xs text-ink-3">
-            <Database className="h-3.5 w-3.5 text-brand" />
-            <span>{dbConnected ? "MySQL Connected" : "MySQL Offline"}</span>
+        {/* Sidebar Footer: Live DB Status + Compact Admin Profile */}
+        <div className="space-y-3 pt-4">
+          <div
+            title={dbConnected ? "MySQL Connected" : "MySQL Offline"}
+            className={`flex items-center rounded-[8px] border border-white/12 bg-[#1E0E38] py-2 text-xs ${
+              sidebarCollapsed ? "lg:justify-center lg:px-0 justify-between px-3" : "justify-between px-3"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 text-white/85 font-medium">
+              <Database className="h-3.5 w-3.5 text-[#C9B5FF] shrink-0" />
+              <span className={sidebarCollapsed ? "lg:hidden" : ""}>
+                {dbConnected ? "MySQL Connected" : "MySQL Offline"}
+              </span>
+            </span>
+            <span
+              className={`h-2 w-2 rounded-full ${sidebarCollapsed ? "lg:hidden" : ""} ${
+                dbConnected ? "bg-[#C9B5FF]" : "bg-red-400"
+              }`}
+            />
           </div>
-          <Link href="/" className="block">
-            <Button variant="ghost" size="sm" className="w-full justify-start">
-              <ArrowLeft className="h-3.5 w-3.5" />
-              View Website
-            </Button>
-          </Link>
-          <Button variant="ghost" size="sm" className="w-full justify-start text-ink-2 hover:bg-surface-2 hover:text-ink" onClick={handleLogout}>
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </Button>
+
+          <div className="h-[1px] w-full bg-white/12" />
+
+          <div className={`flex items-center gap-2 px-1 ${sidebarCollapsed ? "lg:justify-center justify-between" : "justify-between"}`}>
+            <div className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+              <Avatar className="h-8 w-8 border-white/20">
+                <AvatarFallback className="bg-[#C9B5FF] text-[#2A1650]">AD</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-xs font-semibold text-white">Admin</p>
+                <p className="truncate text-[11px] text-[#C9B5FF]/75">Signed in</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-white/15 text-white/75 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-15 border-b border-line bg-surface px-7 flex items-center justify-between">
-          <h1 className="text-base font-semibold text-ink capitalize">
-            {navItems.find((n) => n.id === activeTab)?.label}
-          </h1>
-          <div className="flex items-center gap-2">
+        {/* Top Header Bar with Sidebar Drawer Toggle + Top-Right Admin Avatar Dropdown */}
+        <header className="sticky top-0 z-30 h-16 border-b border-line bg-surface/90 backdrop-blur-md px-5 sm:px-7 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* Mobile Slide-Over Drawer Button */}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu drawer"
+              className="lg:hidden flex h-9 w-9 items-center justify-center rounded-[8px] border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink cursor-pointer"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            {/* Desktop Sidebar Drawer Collapse / Expand Button */}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar (B)" : "Collapse sidebar (B)"}
+              className="hidden lg:flex h-9 w-9 items-center justify-center rounded-[8px] border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink transition-colors cursor-pointer"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base font-semibold text-ink truncate">
+                {navItems.find((n) => n.id === activeTab)?.label}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
             <Button variant="secondary" size="sm" onClick={() => loadDashboard()} disabled={loading}>
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              Refresh
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
             {activeTab !== "issue" && (
-              <Button size="sm" onClick={() => setActiveTab("issue")}>
+              <Button size="sm" onClick={() => selectTab("issue")}>
                 <PlusCircle className="h-3.5 w-3.5" />
-                New Key
+                <span className="hidden sm:inline">New Key</span>
               </Button>
             )}
+
+            <Separator orientation="vertical" className="h-6 hidden sm:block" />
+
+            {/* Top-Right Avatar & Shortcuts / Logout Dropdown */}
+            <div className="relative" ref={avatarMenuRef}>
+              <button
+                type="button"
+                onClick={() => setAvatarMenuOpen((v) => !v)}
+                aria-expanded={avatarMenuOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 rounded-[8px] border border-line bg-surface px-2 py-1.5 hover:bg-surface-2 transition-colors cursor-pointer"
+              >
+                <div className="relative">
+                  <Avatar className="h-7 w-7 border-[#C9B5FF]/50">
+                    <AvatarFallback className="text-[11px]">AD</AvatarFallback>
+                  </Avatar>
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-[#7B57E0]" />
+                </div>
+                <span className="hidden sm:inline text-xs font-semibold text-ink">Admin</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-ink-3 transition-transform ${
+                    avatarMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {avatarMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-60 rounded-[8px] border border-line bg-surface p-1.5 shadow-2 z-50"
+                >
+                  <div className="flex items-center gap-2.5 px-2.5 py-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback>AD</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 leading-tight">
+                      <p className="truncate text-xs font-semibold text-ink">Administrator</p>
+                      <p className="truncate text-[11px] text-ink-3">admin • Active Session</p>
+                    </div>
+                  </div>
+
+                  <Separator className="my-1" />
+
+                  <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
+                    <Keyboard className="h-3 w-3" />
+                    Quick Shortcuts
+                  </div>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => selectTab("issue")}
+                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs font-medium text-ink hover:bg-surface-2 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <PlusCircle className="h-3.5 w-3.5 text-brand" />
+                      Issue License Key
+                    </span>
+                    <kbd className="rounded-[4px] border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+                      N
+                    </kbd>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAvatarMenuOpen(false);
+                      loadDashboard();
+                    }}
+                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs font-medium text-ink hover:bg-surface-2 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <RefreshCw className="h-3.5 w-3.5 text-brand" />
+                      Refresh Dashboard
+                    </span>
+                    <kbd className="rounded-[4px] border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+                      R
+                    </kbd>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => selectTab("licenses")}
+                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs font-medium text-ink hover:bg-surface-2 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <KeyRound className="h-3.5 w-3.5 text-ink-2" />
+                      All Licenses
+                    </span>
+                    <kbd className="rounded-[4px] border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+                      4
+                    </kbd>
+                  </button>
+
+                  <Link
+                    href="/"
+                    role="menuitem"
+                    onClick={() => setAvatarMenuOpen(false)}
+                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs font-medium text-ink hover:bg-surface-2"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <ExternalLink className="h-3.5 w-3.5 text-ink-2" />
+                      View Public Website
+                    </span>
+                  </Link>
+
+                  <Separator className="my-1" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAvatarMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-7 max-w-5xl w-full space-y-6">
+        <main className="flex-1 p-5 sm:p-7 max-w-6xl w-full space-y-6">
           {/* OVERVIEW VIEW */}
           {activeTab === "overview" && (
             <>

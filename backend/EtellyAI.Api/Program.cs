@@ -56,6 +56,11 @@ builder.Services.AddRateLimiter(opts =>
 builder.Services.AddSingleton<MasterKeyProvider>();
 builder.Services.AddSingleton<LicenseRepository>();
 builder.Services.AddSingleton<AdminAuthService>();
+builder.Services.AddHttpClient("openrouter", client =>
+{
+    client.BaseAddress = new Uri("https://openrouter.ai/api/v1/");
+    client.Timeout = TimeSpan.FromSeconds(45);
+});
 
 var app = builder.Build();
 
@@ -289,6 +294,79 @@ app.MapPost("/api/licenses/sync", async (LicenseSyncRequest body, CancellationTo
     return Results.Ok(new { found, status });
 }).RequireRateLimiting("api");
 
+// Zero-Trust Signed-Key Authenticated AI Proxy:
+// Even if a client binary is patched via REA/ILSpy, revoked or tampered keys receive 403
+// and OpenRouter API keys never leave the server.
+app.MapPost("/api/client/ai/chat", async (
+    ClientAiProxyRequest body,
+    IHttpClientFactory httpFactory,
+    IConfiguration config,
+    CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(body.LicenseKey) || string.IsNullOrWhiteSpace(body.MachineId))
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    var verified = LicenseCryptoService.VerifyLicense(body.LicenseKey, keys.PublicKeyPem, body.MachineId);
+    if (!verified.IsValid || verified.Payload is null)
+        return Results.Json(new { error = verified.Message }, statusCode: StatusCodes.Status403Forbidden);
+
+    var (isActive, reason, _) = await repo.VerifyActiveLicenseInDbAsync(verified.Payload.LicenseId, body.LicenseKey, ct);
+    if (!isActive)
+        return Results.Json(new { error = reason }, statusCode: StatusCodes.Status403Forbidden);
+
+    var openRouterKey = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY")
+        ?? config["ProviderKeys:OpenRouter"];
+    if (string.IsNullOrWhiteSpace(openRouterKey))
+        return Results.Json(new { error = "Server AI provider key is not configured." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    var allowedModels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "openai/gpt-4o-mini",
+        "openai/gpt-4o",
+        "google/gemini-2.5-flash"
+    };
+    var model = allowedModels.Contains(body.Model ?? string.Empty) ? body.Model! : "openai/gpt-4o-mini";
+
+    var client = httpFactory.CreateClient("openrouter");
+    using var upstreamReq = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
+    upstreamReq.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", openRouterKey);
+    upstreamReq.Headers.TryAddWithoutValidation("HTTP-Referer", "https://etelly.ai");
+    upstreamReq.Headers.TryAddWithoutValidation("X-Title", "EtellyAI");
+    upstreamReq.Content = JsonContent.Create(new
+    {
+        model,
+        max_tokens = Math.Clamp(body.MaxTokens ?? 600, 64, 1500),
+        messages = body.Messages
+    });
+
+    using var upstreamRes = await client.SendAsync(upstreamReq, ct);
+    var text = await upstreamRes.Content.ReadAsStringAsync(ct);
+    return Results.Content(text, "application/json", statusCode: (int)upstreamRes.StatusCode);
+}).RequireRateLimiting("api");
+
+// Zero-Trust Signed-Key Verification Gate for STT / Client Sessions
+app.MapPost("/api/client/stt/authorize", async (ClientAuthorizeRequest body, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(body.LicenseKey) || string.IsNullOrWhiteSpace(body.MachineId))
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    var verified = LicenseCryptoService.VerifyLicense(body.LicenseKey, keys.PublicKeyPem, body.MachineId);
+    if (!verified.IsValid || verified.Payload is null)
+        return Results.Json(new { authorized = false, error = verified.Message }, statusCode: StatusCodes.Status403Forbidden);
+
+    var (isActive, reason, creditsAllocated) = await repo.VerifyActiveLicenseInDbAsync(verified.Payload.LicenseId, body.LicenseKey, ct);
+    if (!isActive)
+        return Results.Json(new { authorized = false, error = reason }, statusCode: StatusCodes.Status403Forbidden);
+
+    return Results.Ok(new
+    {
+        authorized = true,
+        licenseId = verified.Payload.LicenseId,
+        planTier = verified.Payload.PlanTier,
+        creditsAllocated
+    });
+}).RequireRateLimiting("api");
+
 app.Run();
 
 public sealed record AdminLoginRequest(string? Username, string? Password, string? Website = null);
@@ -312,3 +390,14 @@ public sealed record LicenseSyncRequest(
     string? MachineId,
     string? AppVersion,
     double CreditsRemaining);
+
+public sealed record ClientChatMessage(string Role, string Content);
+
+public sealed record ClientAiProxyRequest(
+    string LicenseKey,
+    string MachineId,
+    string? Model,
+    int? MaxTokens,
+    List<ClientChatMessage> Messages);
+
+public sealed record ClientAuthorizeRequest(string LicenseKey, string MachineId);

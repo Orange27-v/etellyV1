@@ -4,7 +4,7 @@ import { Sparkles } from "lucide-react";
 
 const FRONT_ITEMS = [
   "Stealth Windows HUD",
-  "Speaker-Only Nova-3",
+  "Speaker-Only Audio",
   "GPT-4o Vision",
   "Browser Web Remote",
   "Chrome Side Panel",
@@ -23,7 +23,7 @@ const BACK_ITEMS = [
   "LeetCode",
   "CodeSignal",
   "Mercor",
-  "Deepgram Nova-3",
+  "Live Transcription",
   "GPT-4o mini",
   "Gemini 2.5 Flash"
 ];
