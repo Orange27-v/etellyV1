@@ -82,12 +82,21 @@ public class CoreTests
         Assert.Equal(15000, PlanTierDefinition.GetById("starter").Credits);
         Assert.Equal(25000, PlanTierDefinition.GetById("standard").Credits);
         Assert.Equal(50000, PlanTierDefinition.GetById("pro").Credits);
+        Assert.Equal(9.0, CreditMetering.SttCreditsPer15Seconds);
 
-        Assert.Equal(1.0, CreditMetering.CalculateAnswerBurn(outputTokens: 250));
-        Assert.Equal(2.0, CreditMetering.CalculateAnswerBurn(outputTokens: 2000));
-        Assert.Equal(6.5, CreditMetering.CalculateAnswerBurn(outputTokens: 1000, hasScreenshot: true));
-        Assert.Equal(3.0, CreditMetering.CalculateAnswerBurn(outputTokens: 1000, deepReasoning: true));
-        Assert.Equal(1.5, CreditMetering.CalculateAnswerBurn(outputTokens: 1000, inputTokens: 10000));
+        // Verify 3x profit-floor metering (66.7% min net margin @ ₦1,530/$1)
+        var miniBurn = CreditMetering.CalculateModelAnswerBurn("openai/gpt-4o-mini", inputTokens: 2000, outputTokens: 250);
+        var gpt4oBurn = CreditMetering.CalculateModelAnswerBurn("openai/gpt-4o", inputTokens: 2500, outputTokens: 400);
+        var visionBurn = CreditMetering.CalculateModelAnswerBurn("openai/gpt-4o", inputTokens: 3500, outputTokens: 350, hasScreenshot: true);
+        var lunaBurn = CreditMetering.CalculateModelAnswerBurn("gpt-6-luna", inputTokens: 2000, outputTokens: 250);
+        var solBurn = CreditMetering.CalculateModelAnswerBurn("gpt-6.2-sol", inputTokens: 2000, outputTokens: 250);
+
+        Assert.Equal(2.07, miniBurn);
+        Assert.Equal(47.05, gpt4oBurn);
+        Assert.Equal(56.23, visionBurn);
+        Assert.Equal(1.49, lunaBurn);
+        Assert.Equal(29.84, solBurn);
+        Assert.True(gpt4oBurn > miniBurn * 15);
     }
 
     [Fact]

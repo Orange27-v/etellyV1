@@ -98,13 +98,13 @@ export function PlatformCompatibilityStrip() {
       <p className="text-center text-eyebrow uppercase text-ink-3 mb-3.5">
         Works invisibly across all video conferencing &amp; coding platforms
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         {PLATFORMS.map(({ name, Icon }) => (
           <div
             key={name}
-            className="inline-flex items-center gap-2 rounded-[8px] border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-1"
+            className="inline-flex items-center gap-2.5 rounded-[8px] border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink shadow-1"
           >
-            <Icon />
+            <Icon className="h-5 w-5 shrink-0" />
             <span>{name}</span>
           </div>
         ))}
@@ -120,47 +120,47 @@ export function PlatformCompatibilityStrip() {
 export function FloatingSectionIcons({ variant = 0 }: { variant?: 0 | 1 | 2 | 3 }) {
   const leftSets = [
     [
-      { id: "l1", pos: "left-4 top-12", rotate: "-rotate-12", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: ZoomIcon },
-      { id: "l2", pos: "left-12 top-[44%]", rotate: "rotate-10", size: "h-11 w-11", blur: "blur-[0.7px]", opacity: "opacity-80", Icon: GoogleMeetIcon },
-      { id: "l3", pos: "left-5 bottom-14", rotate: "-rotate-8", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: SlackIcon }
+      { id: "l1", pos: "left-4 top-12", rotate: "-rotate-12", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: ZoomIcon },
+      { id: "l2", pos: "left-12 top-[44%]", rotate: "rotate-10", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: GoogleMeetIcon },
+      { id: "l3", pos: "left-5 bottom-14", rotate: "-rotate-8", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: SlackIcon }
     ],
     [
-      { id: "l1", pos: "left-5 top-14", rotate: "rotate-12", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: HackerRankIcon },
-      { id: "l2", pos: "left-12 top-[48%]", rotate: "-rotate-10", size: "h-11 w-11", blur: "blur-[0.8px]", opacity: "opacity-80", Icon: LeetCodeIcon },
-      { id: "l3", pos: "left-4 bottom-12", rotate: "rotate-8", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: MercorIcon }
+      { id: "l1", pos: "left-5 top-14", rotate: "rotate-12", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: HackerRankIcon },
+      { id: "l2", pos: "left-12 top-[48%]", rotate: "-rotate-10", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: LeetCodeIcon },
+      { id: "l3", pos: "left-4 bottom-12", rotate: "rotate-8", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: MercorIcon }
     ],
     [
-      { id: "l1", pos: "left-4 top-16", rotate: "-rotate-10", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: TeamsIcon },
-      { id: "l2", pos: "left-14 top-[46%]", rotate: "rotate-12", size: "h-11 w-11", blur: "blur-[0.7px]", opacity: "opacity-80", Icon: WebexIcon },
-      { id: "l3", pos: "left-5 bottom-16", rotate: "-rotate-12", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: ZoomIcon }
+      { id: "l1", pos: "left-4 top-16", rotate: "-rotate-10", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: TeamsIcon },
+      { id: "l2", pos: "left-14 top-[46%]", rotate: "rotate-12", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: WebexIcon },
+      { id: "l3", pos: "left-5 bottom-16", rotate: "-rotate-12", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: ZoomIcon }
     ],
     [
-      { id: "l1", pos: "left-5 top-12", rotate: "rotate-10", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: GoogleMeetIcon },
-      { id: "l2", pos: "left-12 top-[46%]", rotate: "-rotate-12", size: "h-11 w-11", blur: "blur-[0.8px]", opacity: "opacity-80", Icon: SlackIcon },
-      { id: "l3", pos: "left-4 bottom-14", rotate: "rotate-8", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: HackerRankIcon }
+      { id: "l1", pos: "left-5 top-12", rotate: "rotate-10", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: GoogleMeetIcon },
+      { id: "l2", pos: "left-12 top-[46%]", rotate: "-rotate-12", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: SlackIcon },
+      { id: "l3", pos: "left-4 bottom-14", rotate: "rotate-8", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: HackerRankIcon }
     ]
   ];
 
   const rightSets = [
     [
-      { id: "r1", pos: "right-4 top-14", rotate: "rotate-12", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: TeamsIcon },
-      { id: "r2", pos: "right-12 top-[46%]", rotate: "-rotate-10", size: "h-11 w-11", blur: "blur-[0.7px]", opacity: "opacity-80", Icon: WebexIcon },
-      { id: "r3", pos: "right-5 bottom-14", rotate: "rotate-8", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: LeetCodeIcon }
+      { id: "r1", pos: "right-4 top-14", rotate: "rotate-12", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: TeamsIcon },
+      { id: "r2", pos: "right-12 top-[46%]", rotate: "-rotate-10", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: WebexIcon },
+      { id: "r3", pos: "right-5 bottom-14", rotate: "rotate-8", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: LeetCodeIcon }
     ],
     [
-      { id: "r1", pos: "right-5 top-12", rotate: "-rotate-12", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: ZoomIcon },
-      { id: "r2", pos: "right-12 top-[44%]", rotate: "rotate-10", size: "h-11 w-11", blur: "blur-[0.8px]", opacity: "opacity-80", Icon: GoogleMeetIcon },
-      { id: "r3", pos: "right-4 bottom-14", rotate: "-rotate-8", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: TeamsIcon }
+      { id: "r1", pos: "right-5 top-12", rotate: "-rotate-12", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: ZoomIcon },
+      { id: "r2", pos: "right-12 top-[44%]", rotate: "rotate-10", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: GoogleMeetIcon },
+      { id: "r3", pos: "right-4 bottom-14", rotate: "-rotate-8", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: TeamsIcon }
     ],
     [
-      { id: "r1", pos: "right-4 top-16", rotate: "rotate-10", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: SlackIcon },
-      { id: "r2", pos: "right-14 top-[48%]", rotate: "-rotate-12", size: "h-11 w-11", blur: "blur-[0.7px]", opacity: "opacity-80", Icon: HackerRankIcon },
-      { id: "r3", pos: "right-5 bottom-16", rotate: "rotate-12", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: MercorIcon }
+      { id: "r1", pos: "right-4 top-16", rotate: "rotate-10", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: SlackIcon },
+      { id: "r2", pos: "right-14 top-[48%]", rotate: "-rotate-12", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: HackerRankIcon },
+      { id: "r3", pos: "right-5 bottom-16", rotate: "rotate-12", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: MercorIcon }
     ],
     [
-      { id: "r1", pos: "right-5 top-14", rotate: "-rotate-10", size: "h-12 w-12", blur: "", opacity: "opacity-90", Icon: WebexIcon },
-      { id: "r2", pos: "right-12 top-[46%]", rotate: "rotate-12", size: "h-11 w-11", blur: "blur-[0.8px]", opacity: "opacity-80", Icon: LeetCodeIcon },
-      { id: "r3", pos: "right-4 bottom-12", rotate: "-rotate-8", size: "h-10 w-10", blur: "blur-[1.4px]", opacity: "opacity-70", Icon: ZoomIcon }
+      { id: "r1", pos: "right-5 top-14", rotate: "-rotate-10", size: "h-16 w-16", blur: "", opacity: "opacity-95", Icon: WebexIcon },
+      { id: "r2", pos: "right-12 top-[46%]", rotate: "rotate-12", size: "h-15 w-15", blur: "blur-[0.6px]", opacity: "opacity-85", Icon: LeetCodeIcon },
+      { id: "r3", pos: "right-4 bottom-12", rotate: "-rotate-8", size: "h-14 w-14", blur: "blur-[1.1px]", opacity: "opacity-80", Icon: ZoomIcon }
     ]
   ];
 
@@ -171,9 +171,9 @@ export function FloatingSectionIcons({ variant = 0 }: { variant?: 0 | 1 | 2 | 3 
       {tiles.map(({ id, pos, rotate, size, blur, opacity, Icon }) => (
         <div
           key={id}
-          className={`absolute ${pos} ${size} ${rotate} ${blur} ${opacity} flex items-center justify-center rounded-[14px] bg-white shadow-[0_12px_28px_rgba(42,22,80,0.14)] ring-1 ring-[#2A1650]/10`}
+          className={`absolute ${pos} ${size} ${rotate} ${blur} ${opacity} flex items-center justify-center rounded-[18px] bg-white shadow-[0_14px_34px_rgba(42,22,80,0.16)] ring-1 ring-[#2A1650]/10`}
         >
-          <Icon className="h-5 w-5 shrink-0" />
+          <Icon className="h-8 w-8 shrink-0" />
         </div>
       ))}
     </div>

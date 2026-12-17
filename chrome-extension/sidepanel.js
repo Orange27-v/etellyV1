@@ -1,8 +1,14 @@
 (() => {
   const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-  const DEEPGRAM_WS_URL =
-    "wss://api.eu.deepgram.com/v1/listen?model=nova-3&language=en-US&smart_format=true&interim_results=true&endpointing=300&no_delay=true&vad_events=true&encoding=linear16&sample_rate=16000&channels=1";
+  const DEEPGRAM_QUERY =
+    "model=nova-3&language=en-US&smart_format=true&interim_results=true&endpointing=300&no_delay=true&vad_events=true&encoding=linear16&sample_rate=16000&channels=1";
+  const DEEPGRAM_ENDPOINTS = [
+    `wss://api.eu.deepgram.com/v1/listen?${DEEPGRAM_QUERY}`,
+    `wss://api.deepgram.com/v1/listen?${DEEPGRAM_QUERY}`
+  ];
   const INACTIVITY_TIMEOUT_MS = 2 * 60 * 1000;
+  const WS_CONNECT_TIMEOUT_MS = 6000;
+  const FETCH_TIMEOUT_MS = 25000;
 
   // Load hidden keys into private closure scope and wipe global immediately.
   let hiddenOpenRouterKey = "";
@@ -44,12 +50,14 @@
   let lastTurn = null;
   let abortCtrl = null;
 
-  // Live Deepgram STT state
+  // Live STT state (Deepgram primary + Browser SpeechRecognition fallback)
   let isListening = false;
+  let needsFreshPickerClick = false;
   let mediaStream = null;
   let audioCtx = null;
   let processor = null;
   let dgSocket = null;
+  let speechRec = null;
   let keepAliveTimer = null;
   let inactivityTimer = null;
   let autoAnswerTimer = null;
@@ -69,6 +77,12 @@
   document.querySelectorAll("#model-pills .pill").forEach((btn) => {
     btn.addEventListener("click", () => setModel(btn.dataset.model));
   });
+
+  function showStatusLine(text) {
+    if (!text) return;
+    el.transcriptBar.classList.remove("hidden");
+    el.transcriptText.textContent = text;
+  }
 
   function renderTranscript() {
     const fin = finalTranscript.trim();
@@ -96,6 +110,19 @@
     partialTranscript = "";
     lastAutoQuestion = "";
     renderTranscript();
+  }
+
+  function scheduleAutoAnswer() {
+    if (!autoAnswerEnabled || !isListening) return;
+    if (autoAnswerTimer) clearTimeout(autoAnswerTimer);
+    autoAnswerTimer = setTimeout(() => {
+      const q = finalTranscript.trim();
+      const words = q.split(/\s+/).filter(Boolean).length;
+      if (words >= 3 && q.toLowerCase() !== lastAutoQuestion.toLowerCase()) {
+        lastAutoQuestion = q;
+        generateAnswer(q, lastSnapshot, false);
+      }
+    }, 750);
   }
 
   function downsampleToInt16(float32Array, inputRate, targetRate) {
@@ -131,12 +158,26 @@
 
   function stopListening(reasonText) {
     isListening = false;
+    needsFreshPickerClick = false;
     if (autoAnswerTimer) { clearTimeout(autoAnswerTimer); autoAnswerTimer = null; }
     if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
     if (inactivityTimer) { clearInterval(inactivityTimer); inactivityTimer = null; }
 
+    if (speechRec) {
+      try {
+        speechRec.onend = null;
+        speechRec.onerror = null;
+        speechRec.stop();
+      } catch {
+        // Ignore stop errors.
+      }
+      speechRec = null;
+    }
+
     if (dgSocket) {
       try {
+        dgSocket.onclose = null;
+        dgSocket.onerror = null;
         if (dgSocket.readyState === WebSocket.OPEN) {
           dgSocket.send(JSON.stringify({ type: "CloseStream" }));
         }
@@ -162,10 +203,228 @@
 
     el.btnListen.classList.remove("live");
     el.listenLabel.textContent = "Listen";
-    if (reasonText) {
-      el.transcriptBar.classList.remove("hidden");
-      el.transcriptText.textContent = reasonText;
+    if (reasonText) showStatusLine(reasonText);
+  }
+
+  function openDeepgramSocketWithTimeout(url, apiKey) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const ws = new WebSocket(url, ["token", apiKey]);
+      ws.binaryType = "arraybuffer";
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try { ws.close(); } catch {}
+        reject(new Error("Deepgram connection timed out"));
+      }, WS_CONNECT_TIMEOUT_MS);
+
+      ws.onopen = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ws);
+      };
+
+      ws.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { ws.close(); } catch {}
+        reject(new Error("Deepgram WebSocket unreachable"));
+      };
+
+      ws.onclose = (ev) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error(`Deepgram closed (${ev.code || "network"})`));
+      };
+    });
+  }
+
+  async function connectDeepgramWithFallback() {
+    if (!hiddenDeepgramKey) throw new Error("Deepgram key missing");
+    let lastErr = null;
+    for (const url of DEEPGRAM_ENDPOINTS) {
+      try {
+        return await openDeepgramSocketWithTimeout(url, hiddenDeepgramKey);
+      } catch (err) {
+        lastErr = err;
+      }
     }
+    throw lastErr || new Error("Deepgram unreachable");
+  }
+
+  function startBrowserSpeechFallback(notice) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      stopListening("Deepgram unreachable on this network and browser speech is unavailable.");
+      return;
+    }
+
+    // Release tab capture resources before starting browser speech recognition.
+    if (processor) { try { processor.disconnect(); } catch {} processor = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
+    if (mediaStream) { try { mediaStream.getTracks().forEach((t) => t.stop()); } catch {} mediaStream = null; }
+
+    speechRec = new SpeechRec();
+    speechRec.continuous = true;
+    speechRec.interimResults = true;
+    speechRec.lang = "en-US";
+
+    isListening = true;
+    lastActivityMs = Date.now();
+    el.btnListen.classList.add("live");
+    el.listenLabel.textContent = "Live";
+    showStatusLine(notice || "Listening via Chrome Speech (Deepgram DNS blocked on network)…");
+
+    speechRec.onresult = (event) => {
+      let interim = "";
+      let gotFinal = false;
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const txt = (event.results[i][0]?.transcript || "").trim();
+        if (!txt) continue;
+        lastActivityMs = Date.now();
+        if (event.results[i].isFinal) {
+          finalTranscript = finalTranscript ? `${finalTranscript} ${txt}` : txt;
+          if (finalTranscript.length > 800) finalTranscript = finalTranscript.slice(-800).trimStart();
+          gotFinal = true;
+        } else {
+          interim = interim ? `${interim} ${txt}` : txt;
+        }
+      }
+      partialTranscript = interim;
+      renderTranscript();
+      if (gotFinal) scheduleAutoAnswer();
+    };
+
+    speechRec.onerror = (ev) => {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        stopListening("Microphone permission blocked for Chrome Speech.");
+      }
+    };
+
+    speechRec.onend = () => {
+      if (isListening && speechRec) {
+        try { speechRec.start(); } catch {}
+      }
+    };
+
+    inactivityTimer = setInterval(() => {
+      if (!isListening) return;
+      if (Date.now() - lastActivityMs >= INACTIVITY_TIMEOUT_MS) {
+        stopListening("Auto-stopped after 2 min without speech");
+      }
+    }, 10000);
+
+    try {
+      speechRec.start();
+    } catch (err) {
+      stopListening(`Speech start failed: ${err?.message || "blocked"}`);
+    }
+  }
+
+  async function startListeningWithStream(stream, usedTabCapture) {
+    mediaStream = stream;
+    mediaStream.getAudioTracks().forEach((track) => {
+      track.onended = () => {
+        if (isListening) stopListening("Tab audio stopped");
+      };
+    });
+
+    // Connect Deepgram BEFORE wiring audio graph; fall back cleanly to Chrome Speech if ISP DNS blocks Deepgram.
+    try {
+      dgSocket = await connectDeepgramWithFallback();
+    } catch {
+      startBrowserSpeechFallback("Deepgram unreachable on this network — switched to live Chrome Speech");
+      return;
+    }
+
+    audioCtx = new AudioContext();
+    if (audioCtx.state === "suspended") {
+      await audioCtx.resume();
+    }
+    const source = audioCtx.createMediaStreamSource(mediaStream);
+    // Keep tab audio audible when captured via chrome.tabCapture (getDisplayMedia remains audible).
+    if (usedTabCapture) {
+      source.connect(audioCtx.destination);
+    }
+
+    processor = audioCtx.createScriptProcessor(2048, 1, 1);
+    // Use near-zero gain (-100dB) instead of 0 so Chrome never optimizes away onaudioprocess.
+    const keepActiveGain = audioCtx.createGain();
+    keepActiveGain.gain.value = 0.00001;
+    source.connect(processor);
+    processor.connect(keepActiveGain);
+    keepActiveGain.connect(audioCtx.destination);
+
+    isListening = true;
+    lastActivityMs = Date.now();
+    el.btnListen.classList.add("live");
+    el.listenLabel.textContent = "Live";
+    showStatusLine("Listening to tab audio…");
+
+    keepAliveTimer = setInterval(() => {
+      if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
+        dgSocket.send(JSON.stringify({ type: "KeepAlive" }));
+      }
+    }, 5000);
+
+    inactivityTimer = setInterval(() => {
+      if (!isListening) return;
+      if (Date.now() - lastActivityMs >= INACTIVITY_TIMEOUT_MS) {
+        stopListening("Auto-stopped after 2 min without audio");
+      }
+    }, 10000);
+
+    dgSocket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        const transcript = (data?.channel?.alternatives?.[0]?.transcript || "").trim();
+        if (!transcript) return;
+        lastActivityMs = Date.now();
+
+        if (data.is_final) {
+          partialTranscript = "";
+          finalTranscript = finalTranscript ? `${finalTranscript} ${transcript}` : transcript;
+          if (finalTranscript.length > 800) finalTranscript = finalTranscript.slice(-800).trimStart();
+          renderTranscript();
+          scheduleAutoAnswer();
+        } else {
+          partialTranscript = transcript;
+          renderTranscript();
+        }
+      } catch {
+        // Ignore non-transcript frames.
+      }
+    };
+
+    dgSocket.onerror = () => {
+      if (isListening) stopListening("Deepgram connection interrupted");
+    };
+
+    dgSocket.onclose = (ev) => {
+      if (isListening) {
+        const detail = ev.code && ev.code !== 1000 && ev.code !== 1005
+          ? `Deepgram closed (${ev.code}${ev.reason ? `: ${ev.reason}` : ""})`
+          : "";
+        stopListening(detail);
+      }
+    };
+
+    processor.onaudioprocess = (e) => {
+      if (!dgSocket || dgSocket.readyState !== WebSocket.OPEN) return;
+      const input = e.inputBuffer.getChannelData(0);
+
+      let sumSq = 0;
+      for (let i = 0; i < input.length; i += 8) sumSq += input[i] * input[i];
+      const rms = Math.sqrt(sumSq / (input.length / 8));
+      if (rms >= 0.01) lastActivityMs = Date.now();
+
+      const pcm16 = downsampleToInt16(input, audioCtx.sampleRate, 16000);
+      dgSocket.send(pcm16.buffer);
+    };
   }
 
   async function startListening() {
@@ -173,19 +432,39 @@
       stopListening();
       return;
     }
-    if (!hiddenDeepgramKey) {
-      appendAnswer({ leadThesis: "Deepgram key missing.", bullets: [], closingCue: "" });
+
+    // If previous tabCapture needed a fresh user gesture for Chrome's tab picker, call getDisplayMedia synchronously first!
+    if (needsFreshPickerClick) {
+      needsFreshPickerClick = false;
+      el.listenLabel.textContent = "Connecting…";
+      try {
+        const displayStream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true
+        });
+        displayStream.getVideoTracks().forEach((t) => t.stop());
+        if (displayStream.getAudioTracks().length === 0) {
+          displayStream.getTracks().forEach((t) => t.stop());
+          stopListening("No audio track shared — check 'Share tab audio' in the picker.");
+          return;
+        }
+        await startListeningWithStream(displayStream, false);
+      } catch (err) {
+        stopListening(
+          err?.name === "NotAllowedError"
+            ? "Tab audio picker cancelled."
+            : `Audio error: ${err?.message || "Blocked"}`
+        );
+      }
       return;
     }
 
     el.listenLabel.textContent = "Connecting…";
-    let usedTabCapture = false;
-
     try {
       const res = await chrome.runtime.sendMessage({ type: "GET_TAB_STREAM_ID" });
       if (res?.ok && res.streamId) {
         try {
-          mediaStream = await navigator.mediaDevices.getUserMedia({
+          const tabStream = await navigator.mediaDevices.getUserMedia({
             audio: {
               mandatory: {
                 chromeMediaSource: "tab",
@@ -194,144 +473,32 @@
             },
             video: false
           });
-          usedTabCapture = true;
+          await startListeningWithStream(tabStream, true);
+          return;
         } catch {
-          mediaStream = null;
+          // Fall through to fresh picker prompt.
         }
       }
 
-      // Fallback when activeTab wasn't invoked on a switched tab: use Chrome's native tab/audio picker.
-      if (!mediaStream) {
-        const displayStream = await navigator.mediaDevices.getDisplayMedia({
-          video: true,
-          audio: true
-        });
-        displayStream.getVideoTracks().forEach((t) => t.stop());
-        if (displayStream.getAudioTracks().length === 0) {
-          displayStream.getTracks().forEach((t) => t.stop());
-          throw new Error("No audio track shared — check 'Share tab audio' when selecting a tab.");
-        }
-        mediaStream = displayStream;
-      }
-
-      mediaStream.getAudioTracks().forEach((track) => {
-        track.onended = () => {
-          if (isListening) stopListening();
-        };
-      });
-
-      audioCtx = new AudioContext();
-      if (audioCtx.state === "suspended") {
-        await audioCtx.resume();
-      }
-      const source = audioCtx.createMediaStreamSource(mediaStream);
-      // Keep tab audio audible to the user only when captured via chrome.tabCapture (getDisplayMedia stays audible).
-      if (usedTabCapture) {
-        source.connect(audioCtx.destination);
-      }
-
-      processor = audioCtx.createScriptProcessor(2048, 1, 1);
-      const silentGain = audioCtx.createGain();
-      silentGain.gain.value = 0;
-      source.connect(processor);
-      processor.connect(silentGain);
-      silentGain.connect(audioCtx.destination);
-
-      dgSocket = new WebSocket(DEEPGRAM_WS_URL, ["token", hiddenDeepgramKey]);
-      dgSocket.binaryType = "arraybuffer";
-
-      dgSocket.onopen = () => {
-        isListening = true;
-        lastActivityMs = Date.now();
-        el.btnListen.classList.add("live");
-        el.listenLabel.textContent = "Live";
-
-        keepAliveTimer = setInterval(() => {
-          if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
-            dgSocket.send(JSON.stringify({ type: "KeepAlive" }));
-          }
-        }, 5000);
-
-        inactivityTimer = setInterval(() => {
-          if (!isListening) return;
-          if (Date.now() - lastActivityMs >= INACTIVITY_TIMEOUT_MS) {
-            stopListening("Auto-stopped after 2 min without audio");
-          }
-        }, 10000);
-      };
-
-      dgSocket.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          const transcript = (data?.channel?.alternatives?.[0]?.transcript || "").trim();
-          if (!transcript) return;
-          lastActivityMs = Date.now();
-
-          if (data.is_final) {
-            partialTranscript = "";
-            finalTranscript = finalTranscript ? `${finalTranscript} ${transcript}` : transcript;
-            if (finalTranscript.length > 800) finalTranscript = finalTranscript.slice(-800).trimStart();
-            renderTranscript();
-
-            if (autoAnswerEnabled && isListening) {
-              if (autoAnswerTimer) clearTimeout(autoAnswerTimer);
-              autoAnswerTimer = setTimeout(() => {
-                const q = finalTranscript.trim();
-                const words = q.split(/\s+/).filter(Boolean).length;
-                if (words >= 3 && q.toLowerCase() !== lastAutoQuestion.toLowerCase()) {
-                  lastAutoQuestion = q;
-                  generateAnswer(q, lastSnapshot, false);
-                }
-              }, 750);
-            }
-          } else {
-            partialTranscript = transcript;
-            renderTranscript();
-          }
-        } catch {
-          // Ignore non-transcript frames.
-        }
-      };
-
-      dgSocket.onerror = () => {
-        stopListening("Deepgram connection error");
-      };
-
-      dgSocket.onclose = (ev) => {
-        if (isListening) {
-          const detail = ev.code && ev.code !== 1000 && ev.code !== 1005
-            ? `Deepgram closed (${ev.code}${ev.reason ? `: ${ev.reason}` : ""})`
-            : "";
-          stopListening(detail);
-        }
-      };
-
-      processor.onaudioprocess = (e) => {
-        if (!dgSocket || dgSocket.readyState !== WebSocket.OPEN) return;
-        const input = e.inputBuffer.getChannelData(0);
-
-        // Track non-silent audio activity for the 2-minute inactivity window.
-        let sumSq = 0;
-        for (let i = 0; i < input.length; i += 8) sumSq += input[i] * input[i];
-        const rms = Math.sqrt(sumSq / (input.length / 8));
-        if (rms >= 0.012) lastActivityMs = Date.now();
-
-        const pcm16 = downsampleToInt16(input, audioCtx.sampleRate, 16000);
-        dgSocket.send(pcm16.buffer);
-      };
+      // Chrome requires a synchronous user click for getDisplayMedia after async tabCapture fails.
+      needsFreshPickerClick = true;
+      el.listenLabel.textContent = "Pick Tab";
+      showStatusLine("Click 'Pick Tab' to share this tab's audio (or switch to a webpage tab).");
     } catch (err) {
-      stopListening();
-      if (err?.name !== "NotAllowedError") {
-        appendAnswer({ leadThesis: `Audio error: ${err?.message || "Blocked"}`, bullets: [], closingCue: "" });
-      }
+      stopListening(`Audio error: ${err?.message || "Blocked"}`);
     }
   }
 
   async function getActiveTabSnapshot(tabId) {
-    const res = await chrome.runtime.sendMessage({ type: "EXTRACT_ACTIVE_TAB", tabId });
-    if (res?.ok && res.payload) {
-      lastSnapshot = res.payload;
-      return res.payload;
+    try {
+      const res = await chrome.runtime.sendMessage({ type: "EXTRACT_ACTIVE_TAB", tabId });
+      if (res?.ok && res.payload) {
+        lastSnapshot = res.payload;
+        return res.payload;
+      }
+      if (res?.error) showStatusLine(res.error);
+    } catch {
+      // Ignore worker sleep error.
     }
     return null;
   }
@@ -367,7 +534,8 @@
     if (match && match[1]) {
       return match[1].replace(/\\n/g, " ").replace(/\\"/g, '"');
     }
-    return "";
+    const plain = raw.replace(/^```json\s*/i, "").replace(/[{}"[\]]/g, "").trim();
+    return plain.length > 12 ? plain.slice(0, 180) : "";
   }
 
   function appendAnswer(parsed) {
@@ -408,12 +576,13 @@
 
   async function generateAnswer(question, snapshot, expandedDetail = false) {
     if (!hiddenOpenRouterKey) {
-      appendAnswer({ leadThesis: "API key not configured.", bullets: [], closingCue: "" });
+      appendAnswer({ leadThesis: "OpenRouter API key missing in local.config.js.", bullets: [], closingCue: "" });
       return;
     }
 
     if (abortCtrl) abortCtrl.abort();
     abortCtrl = new AbortController();
+    const fetchTimeout = setTimeout(() => abortCtrl?.abort(), FETCH_TIMEOUT_MS);
 
     const activeModel = expandedDetail ? "openai/gpt-4o" : model;
     el.btnAnswer.disabled = true;
@@ -427,7 +596,7 @@
       streamCard.className = "turn";
       const p = document.createElement("p");
       p.className = "turn-thesis turn-streaming";
-      p.textContent = "…";
+      p.textContent = "Thinking…";
       streamCard.appendChild(p);
       el.reel.appendChild(streamCard);
     }
@@ -493,7 +662,19 @@
         throw new Error(errDetail);
       }
 
-      const reader = res.body.getReader();
+      const reader = res.body?.getReader();
+      if (!reader) {
+        const json = await res.json();
+        const raw = json?.choices?.[0]?.message?.content || "";
+        const parsed = parseAnswerJson(raw);
+        lastTurn = { question, parsed };
+        clearTranscript();
+        appendAnswer(parsed);
+        el.btnDetail.disabled = false;
+        el.btnCopy.disabled = false;
+        return;
+      }
+
       const decoder = new TextDecoder();
       let buffer = "";
       let fullContent = "";
@@ -539,6 +720,7 @@
       document.getElementById("streaming-turn")?.remove();
       appendAnswer({ leadThesis: `Error: ${err.message || "Request failed"}`, bullets: [], closingCue: "" });
     } finally {
+      clearTimeout(fetchTimeout);
       el.btnAnswer.disabled = false;
       if (lastTurn) el.btnDetail.disabled = false;
     }

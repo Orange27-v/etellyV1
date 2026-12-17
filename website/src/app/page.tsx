@@ -27,6 +27,7 @@ import { EtellyHero } from "@/components/etelly-hero";
 import { BrandMark } from "@/components/brand-mark";
 import { ChromeExtensionMockup, PhoneWebRemoteMockup } from "@/components/etelly-ui-mockups";
 import { HeroShowcaseSlider } from "@/components/hero-showcase-slider";
+import { SupportedModelsGrid } from "@/components/model-logos";
 import { FloatingSectionIcons, PlatformCompatibilityStrip } from "@/components/platform-icons";
 import { TaskMarquee } from "@/components/task-marquee";
 import { Badge } from "@/components/ui/badge";
@@ -48,19 +49,19 @@ const METRICS = [
   { value: "300ms", label: "Real-time speech endpointing" },
   { value: "100%", label: "Hidden from Windows screen capture" },
   { value: "2 min", label: "Idle auto-stop credit protection" },
-  { value: "Offline", label: "Instant ECDSA license verification" }
+  { value: "Offline", label: "Instant local license verification" }
 ];
 
 const STEPS = [
   {
     step: "01",
     title: "Upload CV & pick your model",
-    desc: "Drop your PDF, DOCX, TXT, or Markdown resume once and choose GPT-4o mini, GPT-4o, or Gemini. EtellyAI stores your context locally in SQLite."
+    desc: "Drop your PDF, DOCX, TXT, or Markdown resume once and choose GPT-4o mini, GPT-4o, or Gemini. EtellyAI stores your context privately on your device."
   },
   {
     step: "02",
     title: "Speaker-only live listening",
-    desc: "WASAPI loopback captures your computer speaker directly for real-time speech transcription without touching your mic—auto-stopping after 2 minutes of silence."
+    desc: "Captures your computer speaker directly for real-time speech transcription without touching your mic—auto-stopping after 2 minutes of silence."
   },
   {
     step: "03",
@@ -80,7 +81,7 @@ const MODES = [
     icon: Code2,
     tag: "Technical & DSA",
     title: "Code Review & Debugging",
-    desc: "Press Ctrl+Shift+Enter to send coding screens to GPT-4o Vision, or use the Chrome Extension to read Monaco, CodeMirror, and Ace editors directly."
+    desc: "Press Ctrl+Shift+Enter to send coding screens to GPT-4o Vision, or use the Chrome Extension to read online code editors directly."
   },
   {
     icon: ShieldCheck,
@@ -100,12 +101,12 @@ const FEATURES = [
   {
     icon: EyeOff,
     title: "Undetectable Windows HUD",
-    desc: "Uses native WDA_EXCLUDEFROMCAPTURE so you see the HUD over any window while Zoom, Meet, and Teams capture nothing."
+    desc: "Uses native Windows display protection so you see the HUD over any window while Zoom, Meet, and Teams capture nothing."
   },
   {
     icon: Headphones,
     title: "Speaker-Only Live STT",
-    desc: "Zero mic conflict. Captures computer speaker output at 16kHz PCM with 300ms endpointing and 2-minute idle credit protection."
+    desc: "Zero mic conflict. Captures computer speaker output cleanly with fast 300ms endpointing and 2-minute idle credit protection."
   },
   {
     icon: FileText,
@@ -125,7 +126,7 @@ const FEATURES = [
   {
     icon: Wifi,
     title: "Hotspot-Resilient Networking",
-    desc: "Built-in DNS-over-HTTPS fallback (1.1.1.1 / 8.8.8.8) and connection pre-warming keep latency low even on mobile hotspots."
+    desc: "Built-in network fallback and connection pre-warming keep latency low even on unstable mobile hotspots."
   }
 ];
 
@@ -142,28 +143,28 @@ const SHORTCUTS = [
 const COMPARISON = [
   {
     feature: "Screen-share invisibility",
-    etelly: "OS-level WDA_EXCLUDEFROMCAPTURE (hidden from Zoom, Meet, Teams)",
+    etelly: "Completely hidden from screen sharing and call recordings on Zoom, Meet, and Teams",
     others: "Visible whenever you share your full screen or browser window"
   },
   {
     feature: "Audio capture",
-    etelly: "Speaker-Only WASAPI loopback — never touches your mic",
+    etelly: "Captures speaker output directly without ever touching your microphone",
     others: "Competes with your call microphone or requires awkward audio routing"
   },
   {
     feature: "Idle credit protection",
-    etelly: "Auto-stops Deepgram after 2 minutes without speech",
-    others: "Keeps streaming silence and draining minutes if left open"
+    etelly: "Automatically pauses live listening after 2 minutes without speech",
+    others: "Keeps running in silence and draining credits if left open"
   },
   {
     feature: "Hotspot reliability",
-    etelly: "Built-in DNS-over-HTTPS (1.1.1.1 / 8.8.8.8) + connection pre-warm",
-    others: "Drops connections on flaky mobile hotspot DNS"
+    etelly: "Automatic network fallback and pre-warmed connections for low latency",
+    others: "Drops connections on unstable mobile hotspots"
   },
   {
     feature: "License activation",
-    etelly: "Instant offline-first ECDSA key verification",
-    others: "Requires constant auth server round-trips to start"
+    etelly: "Instant local key verification with zero login delays",
+    others: "Requires constant server round-trips just to launch"
   }
 ];
 
@@ -188,13 +189,13 @@ const AI_MODELS = [
 const PRIVACY_PILLARS = [
   {
     icon: Lock,
-    title: "Local-First SQLite & DPAPI",
-    desc: "Your CV, notes, Q&A history, and license vault stay on your own Windows PC encrypted with native DPAPI—never uploaded to a third-party profile."
+    title: "Private On-Device Storage",
+    desc: "Your CV, notes, Q&A history, and license stay encrypted on your own Windows PC—never uploaded to a third-party profile."
   },
   {
     icon: Headphones,
     title: "Zero Audio Saved to Disk",
-    desc: "WASAPI loopback streams live PCM frames in memory for instant transcription and discards them immediately—no recordings stored."
+    desc: "Live speaker audio is processed in memory for instant transcription and discarded immediately—no recordings stored."
   },
   {
     icon: Zap,
@@ -241,23 +242,23 @@ const PLANS = [
 const FAQS = [
   {
     q: "Is EtellyAI visible when I share my screen on Zoom, Google Meet, or Teams?",
-    a: "No. The EtellyAI Windows desktop app uses native Windows WDA_EXCLUDEFROMCAPTURE protection, so it remains completely invisible to screen-sharing and recording apps while staying crisp and readable on your monitor."
+    a: "No. The EtellyAI Windows desktop app uses native Windows screen-capture protection, so it remains completely invisible to screen-sharing and recording apps while staying crisp and readable on your monitor."
   },
   {
     q: "Does it interfere with my microphone during a call?",
-    a: "No. EtellyAI runs in Speaker-Only Mode by default using Windows WASAPI loopback, capturing only your computer's audio output (the interviewer's voice) without touching or sharing your microphone."
+    a: "No. EtellyAI runs in Speaker-Only Mode by default, capturing only your computer's audio output (the interviewer's voice) without touching or sharing your microphone."
   },
   {
     q: "What happens if I forget to stop a session?",
-    a: "EtellyAI monitors live audio and transcript activity and automatically ends the Deepgram session after 2 minutes without speech or audio—protecting your credits from ever draining while idle."
+    a: "EtellyAI monitors live audio and transcript activity and automatically pauses live listening after 2 minutes without speech or audio—protecting your credits from ever draining while idle."
   },
   {
     q: "How do the Windows Desktop App and Chrome Extension differ?",
-    a: "They are 100% independent. Use the Windows Desktop App for full OS-level screen-share invisibility, WASAPI speaker loopback, screenshot vision, and Phone Remote. Use the standalone Chrome Extension when you want a lightweight Side Panel directly inside Chrome."
+    a: "They are 100% independent. Use the Windows Desktop App for full screen-share invisibility, speaker-only audio, screenshot vision, and Phone Remote. Use the standalone Chrome Extension when you want a lightweight Side Panel directly inside Chrome."
   },
   {
     q: "How is my CV and interview history stored?",
-    a: "Everything stays strictly on your local Windows machine in encrypted local storage and SQLite (%LOCALAPPDATA%\\EtellyAI). Your resume is only used as context when you request an answer."
+    a: "Everything stays strictly on your local Windows machine in encrypted local storage. Your resume is only used as context when you request an answer."
   },
   {
     q: "How do credit passes and license keys work?",
@@ -540,7 +541,7 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
-                    <span>Reads visible problem statements and <strong className="text-ink">Monaco / CodeMirror</strong> editors automatically.</span>
+                    <span>Reads visible problem statements and <strong className="text-ink">online code editors</strong> automatically.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="h-4 w-4 shrink-0 text-brand mt-0.5" />
@@ -613,7 +614,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 6. MULTI-MODEL AI ENGINE */}
+        {/* 6. MULTI-MODEL AI ENGINE (Model Name + Provider Logo Only) */}
         <section
           id="models"
           className="bg-surface-2"
@@ -623,22 +624,9 @@ export default function LandingPage() {
             <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
               <p className="text-eyebrow uppercase text-brand-ink mb-3">AI Engine</p>
               <h2 className="text-h2 text-ink text-balance">Pick the right model for every question.</h2>
-              <p className="mt-4 text-body text-ink-2">
-                Switch models in one click inside Settings—or let EtellyAI automatically step up to GPT-4o when you hit More Detail or send a screenshot.
-              </p>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-3">
-              {AI_MODELS.map((m) => (
-                <Card key={m.name}>
-                  <CardHeader>
-                    <Badge variant="success" className="w-fit mb-2">{m.badge}</Badge>
-                    <CardTitle className="text-xl">{m.name}</CardTitle>
-                    <CardDescription className="pt-1.5 leading-relaxed">{m.desc}</CardDescription>
-                  </CardHeader>
-                </Card>
-              ))}
-            </div>
+            <SupportedModelsGrid />
           </div>
         </section>
 

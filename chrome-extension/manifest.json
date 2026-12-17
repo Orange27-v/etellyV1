@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "EtellyAI",
-  "version": "1.1.0",
-  "description": "Standalone AI side panel with live Deepgram Nova-3 tab audio transcription and instant answers in Chrome.",
+  "version": "1.2.0",
+  "description": "Standalone AI side panel with live tab audio transcription, browser speech fallback, and instant answers in Chrome.",
   "permissions": [
     "activeTab",
     "tabs",
@@ -17,7 +17,9 @@
     "http://*/*",
     "https://openrouter.ai/*",
     "wss://api.eu.deepgram.com/*",
-    "https://api.eu.deepgram.com/*"
+    "https://api.eu.deepgram.com/*",
+    "wss://api.deepgram.com/*",
+    "https://api.deepgram.com/*"
   ],
   "background": {
     "service_worker": "background.js"

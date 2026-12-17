@@ -67,6 +67,7 @@
     settingOpenRouterKey: document.getElementById("setting-openrouter-key"),
     settingDeepgramKey: document.getElementById("setting-deepgram-key"),
     settingLicenseKey: document.getElementById("setting-license-key"),
+    btnChangeLicense: document.getElementById("btn-change-license"),
     btnActivateLicense: document.getElementById("btn-activate-license"),
     licenseHwidBadge: document.getElementById("license-hwid-badge"),
     btnCopyHwid: document.getElementById("btn-copy-hwid"),
@@ -74,6 +75,12 @@
     settingModelPills: document.getElementById("setting-model-pills"),
     setupModelPills: document.getElementById("setup-model-pills"),
     btnSaveSettings: document.getElementById("btn-save-settings"),
+    btnToggleModelPicker: document.getElementById("btn-toggle-model-picker"),
+    selectedModelIcon: document.getElementById("selected-model-icon"),
+    selectedModelName: document.getElementById("selected-model-name"),
+    modelPickerList: document.getElementById("model-picker-list"),
+    modelSelectNotice: document.getElementById("model-select-notice"),
+    settingModelBurnDesc: document.getElementById("setting-model-burn-desc"),
     btnSaveModel: document.getElementById("btn-save-model"),
     settingsSavedMsg: document.getElementById("settings-saved-msg"),
     btnResetOnboarding: document.getElementById("btn-reset-onboarding"),
@@ -464,32 +471,36 @@
     el.tier2.classList.toggle("hidden", state.collapsed);
     el.tier3.classList.toggle("hidden", state.collapsed);
   };
-  el.btnMenu.onclick = () => {
-    el.settingsMenu.classList.add("hidden");
-    el.shortcutsPanel.classList.add("hidden");
-    el.remotePanel.classList.add("hidden");
-    el.overflowMenu.classList.toggle("hidden");
-  };
-  el.btnCloseOverflow.onclick = () => el.overflowMenu.classList.add("hidden");
+  if (el.btnMenu) {
+    el.btnMenu.onclick = () => {
+      el.settingsMenu?.classList.add("hidden");
+      el.shortcutsPanel?.classList.add("hidden");
+      el.remotePanel?.classList.add("hidden");
+      el.overflowMenu?.classList.toggle("hidden");
+    };
+  }
+  if (el.btnCloseOverflow) {
+    el.btnCloseOverflow.onclick = () => el.overflowMenu?.classList.add("hidden");
+  }
   el.btnSettings.onclick = () => {
-    el.overflowMenu.classList.add("hidden");
-    el.shortcutsPanel.classList.add("hidden");
-    el.remotePanel.classList.add("hidden");
-    el.settingsMenu.classList.toggle("hidden");
+    el.overflowMenu?.classList.add("hidden");
+    el.shortcutsPanel?.classList.add("hidden");
+    el.remotePanel?.classList.add("hidden");
+    el.settingsMenu?.classList.toggle("hidden");
   };
-  el.btnCloseSettings.onclick = () => el.settingsMenu.classList.add("hidden");
+  el.btnCloseSettings.onclick = () => el.settingsMenu?.classList.add("hidden");
   el.btnShortcuts.onclick = () => {
-    el.overflowMenu.classList.add("hidden");
-    el.settingsMenu.classList.add("hidden");
-    el.remotePanel.classList.add("hidden");
-    el.shortcutsPanel.classList.toggle("hidden");
+    el.overflowMenu?.classList.add("hidden");
+    el.settingsMenu?.classList.add("hidden");
+    el.remotePanel?.classList.add("hidden");
+    el.shortcutsPanel?.classList.toggle("hidden");
   };
-  el.btnCloseShortcuts.onclick = () => el.shortcutsPanel.classList.add("hidden");
+  el.btnCloseShortcuts.onclick = () => el.shortcutsPanel?.classList.add("hidden");
   el.btnRemote.onclick = () => {
-    el.overflowMenu.classList.add("hidden");
-    el.settingsMenu.classList.add("hidden");
-    el.shortcutsPanel.classList.add("hidden");
-    el.remotePanel.classList.toggle("hidden");
+    el.overflowMenu?.classList.add("hidden");
+    el.settingsMenu?.classList.add("hidden");
+    el.shortcutsPanel?.classList.add("hidden");
+    el.remotePanel?.classList.toggle("hidden");
   };
   el.btnCloseRemote.onclick = () => {
     remoteDismissed = true;
@@ -575,43 +586,136 @@
     }
   }
 
-  let selectedModel = "openai/gpt-4o-mini";
-  function setSelectedModel(modelId) {
-    if (!modelId) return;
-    selectedModel = modelId;
-    document.querySelectorAll(".model-pill:not(.plan-pill)").forEach((btn) => {
-      btn.classList.toggle("selected", btn.dataset.model === selectedModel);
+  let availableModels = [
+    { id: "openai/gpt-4o-mini", name: "GPT-4o mini", provider: "OpenAI", tier: "Budget", burnRate: 3.21 },
+    { id: "claude-haiku-5.5", name: "Claude Haiku 5.5", provider: "Claude", tier: "Budget", burnRate: 2.39 },
+    { id: "gpt-6-luna", name: "GPT-6 Luna", provider: "OpenAI", tier: "Budget", burnRate: 2.39 },
+    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", provider: "DeepSeek", tier: "Budget", burnRate: 6.63 },
+    { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "Gemini", tier: "Budget / Fast", burnRate: 17.92 },
+    { id: "gpt-6.1-terra", name: "GPT-6.1 Terra", provider: "OpenAI", tier: "Mid-Level", burnRate: 23.89 },
+    { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", provider: "Gemini", tier: "Mid-Level", burnRate: 35.89 },
+    { id: "claude-sonnet-5.5", name: "Claude Sonnet 5.5", provider: "Claude", tier: "Mid-Flagship", burnRate: 47.77 },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", provider: "OpenAI", tier: "Mid-Flagship", burnRate: 47.77 },
+    { id: "openai/gpt-4o", name: "GPT-4o", provider: "OpenAI", tier: "Mid-Flagship", burnRate: 53.55 },
+    { id: "gemini-4-neon", name: "Gemini 4 Neon", provider: "Gemini", tier: "High / Flagship", burnRate: 71.77 },
+    { id: "claude-opus-5.5", name: "Claude Opus 5.5", provider: "Claude", tier: "High / Coding", burnRate: 95.54 },
+    { id: "gemini-4-carbon", name: "Gemini 4 Carbon", provider: "Gemini", tier: "High / Flagship", burnRate: 95.54 },
+    { id: "claude-fable-5.2", name: "Claude Fable 5.2", provider: "Claude", tier: "Heavy Reasoning", burnRate: 192.31 },
+    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra (Standard)", provider: "OpenAI", tier: "Ultra Flagship", burnRate: 192.31 },
+    { id: "gpt-6.3-astra-fast", name: "GPT-6.3 Astra (Fast)", provider: "OpenAI", tier: "Ultra Fast", burnRate: 384.62 }
+  ];
+
+  const MODEL_LOGOS = {
+    OpenAI: `<img src="logos/openai-dark.png" alt="OpenAI" width="16" height="16" style="object-fit:contain;display:block;" />`,
+    Claude: `<img src="logos/claude.png" alt="Claude" width="16" height="16" style="object-fit:contain;display:block;" />`,
+    Gemini: `<img src="logos/gemini.png" alt="Gemini" width="16" height="16" style="object-fit:contain;display:block;" />`,
+    DeepSeek: `<img src="logos/deepseek.png" alt="DeepSeek" width="16" height="16" style="object-fit:contain;display:block;" />`
+  };
+
+  function populateModelSelect() {
+    if (!el.modelPickerList) return;
+    el.modelPickerList.innerHTML = "";
+    const tierGroups = [
+      { label: "Low", items: availableModels.filter((m) => Number(m.burnRate || 0) < 20) },
+      { label: "Mid", items: availableModels.filter((m) => Number(m.burnRate || 0) >= 20 && Number(m.burnRate || 0) < 70) },
+      { label: "High", items: availableModels.filter((m) => Number(m.burnRate || 0) >= 70) }
+    ];
+
+    tierGroups.forEach(({ label, items }) => {
+      if (items.length === 0) return;
+
+      const groupEl = document.createElement("div");
+      groupEl.className = "model-group";
+
+      const title = document.createElement("div");
+      title.className = "model-group-title";
+      title.textContent = label;
+      groupEl.appendChild(title);
+
+      const grid = document.createElement("div");
+      grid.className = "model-group-grid";
+
+      items.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `model-option-btn${m.id === selectedModel ? " selected" : ""}`;
+        btn.dataset.modelId = m.id;
+        btn.innerHTML = `<span class="model-logo-slot">${MODEL_LOGOS[m.provider] || MODEL_LOGOS.OpenAI}</span><span class="model-option-name">${m.name}</span>`;
+        btn.onclick = () => {
+          setSelectedModel(m.id);
+          savedModel = selectedModel;
+          el.modelPickerList?.classList.add("hidden");
+          postToHost("SAVE_SETTINGS", { aiModel: selectedModel });
+          el.settingsSavedMsg?.classList.remove("hidden");
+          setTimeout(() => el.settingsSavedMsg?.classList.add("hidden"), 1400);
+        };
+        grid.appendChild(btn);
+      });
+
+      groupEl.appendChild(grid);
+      el.modelPickerList.appendChild(groupEl);
     });
   }
 
-  document.querySelectorAll(".plan-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      postToHost("ACTIVATE_PLAN", { planTier: btn.dataset.plan });
-    });
-  });
+  function updateModelBurnLabel(modelId) {
+    const found = availableModels.find((m) => m.id === modelId) || availableModels[1];
+    if (!found) return;
+    if (el.settingModelBurnDesc) el.settingModelBurnDesc.textContent = found.tier;
+    if (el.selectedModelName) el.selectedModelName.textContent = found.name;
+    if (el.selectedModelIcon) el.selectedModelIcon.innerHTML = MODEL_LOGOS[found.provider] || MODEL_LOGOS.OpenAI;
 
-  let savedModel = "openai/gpt-4o-mini";
-  document.querySelectorAll(".model-pill:not(.plan-pill)").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setSelectedModel(btn.dataset.model);
-      if (el.settingModelPills && el.settingModelPills.contains(btn) && el.btnSaveModel) {
-        el.btnSaveModel.classList.toggle("hidden", selectedModel === savedModel);
+    if (el.modelSelectNotice) {
+      el.modelSelectNotice.classList.remove("is-info", "is-warn", "is-high");
+      const rate = Number(found.burnRate || 0);
+      if (rate >= 70) {
+        el.modelSelectNotice.classList.add("is-high");
+        el.modelSelectNotice.textContent =
+          `${found.name} selected — high credit usage. Flagship reasoning consumes credits much faster than standard models.`;
+      } else if (rate >= 20) {
+        el.modelSelectNotice.classList.add("is-warn");
+        el.modelSelectNotice.textContent =
+          `${found.name} selected — moderate credit usage. Balances deeper reasoning with faster credit consumption.`;
+      } else {
+        el.modelSelectNotice.classList.add("is-info");
+        el.modelSelectNotice.textContent =
+          `${found.name} selected — low credit usage. Best for everyday live interviews and longest session time.`;
       }
+    }
+  }
+
+  let selectedModel = "gpt-6-luna";
+  let savedModel = "gpt-6-luna";
+
+  function setSelectedModel(modelId) {
+    const normalized =
+      modelId === "google/gemini-2.5-flash" ? "gemini-3.8-flash" :
+      modelId === "google/gemini-4-neon" ? "gemini-4-neon" :
+      modelId;
+    selectedModel = availableModels.some((m) => m.id === normalized) ? normalized : "openai/gpt-4o-mini";
+    updateModelBurnLabel(selectedModel);
+    document.querySelectorAll(".model-option-btn").forEach((btn) => {
+      btn.classList.toggle("selected", btn.dataset.modelId === selectedModel);
     });
-  });
+  }
+
+  populateModelSelect();
+  setSelectedModel(selectedModel);
+
+  if (el.btnToggleModelPicker) {
+    el.btnToggleModelPicker.onclick = () => {
+      el.modelPickerList?.classList.toggle("hidden");
+    };
+  }
 
   if (el.btnSaveModel) {
     el.btnSaveModel.onclick = () => {
       savedModel = selectedModel;
       postToHost("SAVE_SETTINGS", {
-        apiUrl: el.settingApiUrl.value.trim(),
-        openRouterKey: el.settingOpenRouterKey.value.trim(),
-        deepgramKey: el.settingDeepgramKey.value.trim(),
         aiModel: selectedModel
       });
       el.btnSaveModel.classList.add("hidden");
-      el.settingsSavedMsg.classList.remove("hidden");
-      setTimeout(() => el.settingsSavedMsg.classList.add("hidden"), 1500);
+      el.settingsSavedMsg?.classList.remove("hidden");
+      setTimeout(() => el.settingsSavedMsg?.classList.add("hidden"), 1500);
     };
   }
 
@@ -759,11 +863,28 @@
       setTimeout(() => (el.btnCopyHwid.textContent = "Copy ID"), 1200);
     };
   }
+  let licenseFieldLocked = false;
+
+  if (el.btnChangeLicense) {
+    el.btnChangeLicense.onclick = () => {
+      licenseFieldLocked = false;
+      if (el.settingLicenseKey) {
+        el.settingLicenseKey.readOnly = false;
+        el.settingLicenseKey.value = "";
+        el.settingLicenseKey.placeholder = "Paste new signed license key…";
+        el.settingLicenseKey.focus();
+      }
+      el.btnChangeLicense.classList.add("hidden");
+      el.btnActivateLicense?.classList.remove("hidden");
+    };
+  }
+
   if (el.btnActivateLicense) {
     el.btnActivateLicense.onclick = () => {
+      if (licenseFieldLocked) return;
       const key = el.settingLicenseKey?.value.trim();
       if (!key) return;
-      if (el.licenseStatusDesc) el.licenseStatusDesc.textContent = "Verifying signature offline…";
+      if (el.licenseStatusDesc) el.licenseStatusDesc.textContent = "Verifying signature…";
       postToHost("ACTIVATE_LICENSE", { licenseKey: key });
     };
   }
@@ -771,24 +892,40 @@
   function applyLicenseUi(lic) {
     if (!lic) return;
     if (el.licenseHwidBadge && lic.machineId) el.licenseHwidBadge.textContent = lic.machineId;
+    const isActive = !!(lic.activeLicenseId && !lic.isRevoked);
     if (el.licenseStatusDesc && lic.activeLicenseId) {
-      const exp = lic.expiresAtUtc ? new Date(lic.expiresAtUtc).toLocaleDateString() : "";
       el.licenseStatusDesc.textContent = lic.isRevoked
         ? "License revoked — enter a new key"
-        : `Active: ${lic.email || lic.activeLicenseId} (${lic.planTier || ""}${exp ? ` • exp ${exp}` : ""})`;
+        : `Active (${lic.planTier || "licensed"}) • Key securely stored`;
+    }
+    if (el.settingLicenseKey) {
+      if (isActive) {
+        licenseFieldLocked = true;
+        el.settingLicenseKey.type = "password";
+        el.settingLicenseKey.value = "********************";
+        el.settingLicenseKey.readOnly = true;
+        el.btnChangeLicense?.classList.remove("hidden");
+        el.btnActivateLicense?.classList.add("hidden");
+      } else {
+        licenseFieldLocked = false;
+        el.settingLicenseKey.type = "password";
+        el.settingLicenseKey.readOnly = false;
+        el.settingLicenseKey.value = "";
+        el.btnChangeLicense?.classList.add("hidden");
+        el.btnActivateLicense?.classList.remove("hidden");
+      }
     }
   }
 
-  el.btnSaveSettings.onclick = () => {
-    postToHost("SAVE_SETTINGS", {
-      apiUrl: el.settingApiUrl.value.trim(),
-      openRouterKey: el.settingOpenRouterKey.value.trim(),
-      deepgramKey: el.settingDeepgramKey.value.trim(),
-      aiModel: selectedModel
-    });
-    el.settingsSavedMsg.classList.remove("hidden");
-    setTimeout(() => el.settingsSavedMsg.classList.add("hidden"), 1500);
-  };
+  if (el.btnSaveSettings) {
+    el.btnSaveSettings.onclick = () => {
+      postToHost("SAVE_SETTINGS", {
+        aiModel: selectedModel
+      });
+      el.settingsSavedMsg?.classList.remove("hidden");
+      setTimeout(() => el.settingsSavedMsg?.classList.add("hidden"), 1500);
+    };
+  }
   function setSessionActive(active) {
     state.sessionActive = active;
     state.collapsed = !active;
@@ -877,7 +1014,7 @@
   el.btnTopUploadCv.onclick = () => postToHost("UPLOAD_CV");
   el.btnTopClearCv.onclick = () => postToHost("CLEAR_CV");
   el.opacitySlider.oninput = (e) => postToHost("SET_OPACITY", { opacity: Number(e.target.value) / 100 });
-  el.btnClickThrough.onclick = () => postToHost("TOGGLE_CLICK_THROUGH");
+  if (el.btnClickThrough) el.btnClickThrough.onclick = () => postToHost("TOGGLE_CLICK_THROUGH");
   el.btnHoverThrough.onclick = () => postToHost("TOGGLE_CLICK_THROUGH");
   el.btnExitApp.onclick = () => postToHost("EXIT_APP");
 
@@ -886,14 +1023,14 @@
     const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 
     if (e.key === "Escape") {
-      if (!el.overflowMenu.classList.contains("hidden") ||
-          !el.settingsMenu.classList.contains("hidden") ||
-          !el.shortcutsPanel.classList.contains("hidden") ||
-          !el.remotePanel.classList.contains("hidden")) {
-        el.overflowMenu.classList.add("hidden");
-        el.settingsMenu.classList.add("hidden");
-        el.shortcutsPanel.classList.add("hidden");
-        el.remotePanel.classList.add("hidden");
+      if ((el.overflowMenu && !el.overflowMenu.classList.contains("hidden")) ||
+          (el.settingsMenu && !el.settingsMenu.classList.contains("hidden")) ||
+          (el.shortcutsPanel && !el.shortcutsPanel.classList.contains("hidden")) ||
+          (el.remotePanel && !el.remotePanel.classList.contains("hidden"))) {
+        el.overflowMenu?.classList.add("hidden");
+        el.settingsMenu?.classList.add("hidden");
+        el.shortcutsPanel?.classList.add("hidden");
+        el.remotePanel?.classList.add("hidden");
       } else {
         postToHost("RELEASE_CURSOR_LOCK");
       }
@@ -935,20 +1072,32 @@
       if (state.activeIndex < state.history.length - 1) { state.activeIndex++; renderAnswer(); }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      el.responseBody?.scrollBy({ top: -72, behavior: "smooth" });
+      if (el.modelPickerList && !el.modelPickerList.classList.contains("hidden")) {
+        el.modelPickerList.scrollBy({ top: -56, behavior: "smooth" });
+      } else if (el.settingsMenu && !el.settingsMenu.classList.contains("hidden")) {
+        el.settingsMenu.scrollBy({ top: -64, behavior: "smooth" });
+      } else {
+        el.responseBody?.scrollBy({ top: -72, behavior: "smooth" });
+      }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      el.responseBody?.scrollBy({ top: 72, behavior: "smooth" });
+      if (el.modelPickerList && !el.modelPickerList.classList.contains("hidden")) {
+        el.modelPickerList.scrollBy({ top: 56, behavior: "smooth" });
+      } else if (el.settingsMenu && !el.settingsMenu.classList.contains("hidden")) {
+        el.settingsMenu.scrollBy({ top: 64, behavior: "smooth" });
+      } else {
+        el.responseBody?.scrollBy({ top: 72, behavior: "smooth" });
+      }
     }
   });
 
   document.addEventListener("mousedown", (e) => {
-    if (!el.overflowMenu.classList.contains("hidden") &&
+    if (el.overflowMenu && !el.overflowMenu.classList.contains("hidden") &&
         !el.overflowMenu.contains(e.target) &&
-        !el.btnMenu.contains(e.target)) {
+        (!el.btnMenu || !el.btnMenu.contains(e.target))) {
       el.overflowMenu.classList.add("hidden");
     }
-    if (!el.settingsMenu.classList.contains("hidden") &&
+    if (el.settingsMenu && !el.settingsMenu.classList.contains("hidden") &&
         !el.settingsMenu.contains(e.target) &&
         !el.btnSettings.contains(e.target)) {
       el.settingsMenu.classList.add("hidden");
@@ -967,10 +1116,14 @@
         state.activeProfileId = data.activeProfileId || state.activeProfileId;
         renderProfiles();
         updateCvDisplay(data.cvFileName);
+        if (Array.isArray(data.models) && data.models.length > 0) {
+          availableModels = data.models;
+          populateModelSelect();
+        }
         if (data.settings) {
-          el.settingApiUrl.value = data.settings.apiUrl || "";
-          el.settingOpenRouterKey.value = data.settings.openRouterKey || "";
-          el.settingDeepgramKey.value = data.settings.deepgramKey || "";
+          if (el.settingApiUrl) el.settingApiUrl.value = data.settings.apiUrl || "";
+          if (el.settingOpenRouterKey) el.settingOpenRouterKey.value = data.settings.openRouterKey || "";
+          if (el.settingDeepgramKey) el.settingDeepgramKey.value = data.settings.deepgramKey || "";
           if (data.settings.aiModel) {
             savedModel = data.settings.aiModel;
             setSelectedModel(data.settings.aiModel);
@@ -991,11 +1144,10 @@
         if (el.licenseStatusDesc) el.licenseStatusDesc.textContent = data.message || "";
         if (el.gateLicenseMsg) {
           el.gateLicenseMsg.textContent = data.message || "";
-          el.gateLicenseMsg.style.color = data.ok ? "#86efac" : "#f87171";
+          el.gateLicenseMsg.style.color = data.ok ? "#C9B5FF" : "#f87171";
           el.gateLicenseMsg.classList.remove("hidden");
         }
         if (data.ok) {
-          if (el.settingLicenseKey) el.settingLicenseKey.value = "";
           if (el.gateLicenseInput) el.gateLicenseInput.value = "";
           applyLicenseGate(data.license, true);
         } else if (data.status === "Revoked") {
@@ -1164,7 +1316,7 @@
         renderProfiles();
         break;
       case "CLICK_THROUGH_CHANGED":
-        el.clickThroughBadge.textContent = data.enabled ? "ON" : "OFF";
+        if (el.clickThroughBadge) el.clickThroughBadge.textContent = data.enabled ? "ON" : "OFF";
         if (el.hoverThroughBadge) el.hoverThroughBadge.textContent = data.enabled ? "ON" : "OFF";
         el.root.classList.add("click-through-flash");
         setTimeout(() => el.root.classList.remove("click-through-flash"), 800);

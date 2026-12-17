@@ -10,24 +10,24 @@ public sealed record PromptProfile(
     [
         new(
             "mercor-resume",
-            "Mercor Resume Deep-Dive",
-            "Grounds every answer in your uploaded CV, projects, and measurable outcomes.",
-            "Write a direct, ready-to-speak interview answer as the candidate. Address the exact question asked first, grounded in relevant CV/Notes experience only when it directly supports the answer."),
+            "Resume & Talk",
+            "Answers naturally using your CV and real experience.",
+            "Write a direct, ready-to-speak interview answer as the candidate. Address the exact question first using relevant CV/Notes experience when it fits. If a coding question is asked, include clean working code."),
         new(
             "code-review",
-            "Code Review & Debugging",
-            "Analyzes code snippets or screenshots for bugs, complexity, and edge cases.",
-            "Write a direct, ready-to-speak senior engineer answer to the exact coding or debugging question. State the root cause or approach clearly, give 3 concrete technical points, and close with how to verify it."),
-        new(
-            "rlhf-critique",
-            "RLHF & Rubric Critique",
-            "Evaluates model outputs against accuracy, helpfulness, and rubric criteria.",
-            "Write a direct, ready-to-speak evaluation answering the exact rubric question. State the verdict clearly, give 3 specific criteria points, and close with a concise calibration takeaway."),
+            "Coding & Fix",
+            "Writes working code, fixes bugs, and explains complexity.",
+            "Write a direct senior engineer answer to the coding or debugging question. Provide clean, working, ready-to-use code along with the key approach, edge cases, and time/space complexity."),
         new(
             "domain-reasoning",
-            "Domain Reasoning",
-            "Structured first-principles reasoning for system design and domain questions.",
-            "Write a direct, ready-to-speak principal engineer answer to the exact system design or domain question. Lead with the core decision, give 3 concrete architectural points, and close with the key trade-off.")
+            "System Design",
+            "Explains architecture, scaling, and clear trade-offs.",
+            "Write a direct principal engineer answer to the system design or architecture question. Lead with the core design choice, give 3 concrete technical points, and close with the main trade-off."),
+        new(
+            "rlhf-critique",
+            "General & Review",
+            "Clear, structured answers for general calls and reviews.",
+            "Write a direct, clear, ready-to-speak answer to the exact question or review task. State the conclusion first, give 3 clear supporting points, and close with a concise takeaway.")
     ];
 }
 

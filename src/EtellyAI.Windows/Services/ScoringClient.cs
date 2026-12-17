@@ -153,7 +153,8 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
             "3. Keep phrasing natural, conversational, and non-repetitive—do not repeat the same sentence structure over and over.\n" +
             "4. Respond ONLY as valid JSON with this exact schema: " +
             "{\"leadThesis\":\"...\",\"bullets\":[{\"label\":\"\",\"detail\":\"...\"}],\"closingCue\":\"...\"}. " +
-            "Leave every bullet label empty (\"\") and write each bullet detail as a clean, direct spoken sentence with no sub-heading, title, or colon prefix. " +
+            "Leave every bullet label empty (\"\") and write each bullet detail cleanly with no sub-heading, title, or colon prefix. " +
+            "5. CODING ALLOWED: Whenever the question asks to write code, solve an algorithm/DSA problem, write SQL, or fix a bug (in ANY mode, especially Coding & Fix), include clean, complete, working code inside the bullet details along with a brief explanation and time/space complexity. " +
             detailInstruction;
 
         var userText = string.IsNullOrWhiteSpace(question)

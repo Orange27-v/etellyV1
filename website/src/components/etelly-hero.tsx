@@ -85,84 +85,84 @@ function FloatingPlatformIcons({
     // Left side spread (top -> bottom)
     {
       id: "l-zoom",
-      pos: "left-3 top-14",
+      pos: "left-3 top-12",
       rotate: "-rotate-12",
-      size: "h-12 w-12",
+      size: "h-16 w-16",
       depth: 0.9,
       blur: "",
-      opacity: light ? "opacity-95" : "opacity-90",
-      node: <ZoomIcon className="h-6 w-6" />
+      opacity: light ? "opacity-95" : "opacity-95",
+      node: <ZoomIcon className="h-9 w-9" />
     },
     {
       id: "l-meet",
-      pos: "left-10 top-[42%]",
+      pos: "left-10 top-[40%]",
       rotate: "rotate-10",
-      size: "h-11 w-11",
+      size: "h-15 w-15",
       depth: 0.65,
-      blur: "blur-[0.6px]",
-      opacity: light ? "opacity-85" : "opacity-75",
-      node: <GoogleMeetIcon className="h-6 w-6" />
+      blur: "blur-[0.5px]",
+      opacity: light ? "opacity-90" : "opacity-85",
+      node: <GoogleMeetIcon className="h-8 w-8" />
     },
     {
       id: "l-slack",
       pos: "left-4 bottom-32",
       rotate: "-rotate-8",
-      size: "h-11 w-11",
+      size: "h-14 w-14",
       depth: 0.5,
-      blur: "blur-[1.2px]",
-      opacity: light ? "opacity-80" : "opacity-70",
-      node: <SlackIcon className="h-5 w-5" />
+      blur: "blur-[1px]",
+      opacity: light ? "opacity-85" : "opacity-80",
+      node: <SlackIcon className="h-8 w-8" />
     },
     {
       id: "l-hackerrank",
       pos: "left-16 bottom-16",
       rotate: "rotate-12",
-      size: "h-10 w-10",
+      size: "h-14 w-14",
       depth: 0.4,
-      blur: "blur-[1.6px]",
-      opacity: light ? "opacity-75" : "opacity-65",
-      node: <HackerRankIcon className="h-5 w-5" />
+      blur: "blur-[1.2px]",
+      opacity: light ? "opacity-80" : "opacity-75",
+      node: <HackerRankIcon className="h-7 w-7" />
     },
     // Right side spread (top -> bottom)
     {
       id: "r-teams",
       pos: "right-4 top-12",
       rotate: "rotate-12",
-      size: "h-12 w-12",
+      size: "h-16 w-16",
       depth: 0.95,
       blur: "",
-      opacity: light ? "opacity-95" : "opacity-90",
-      node: <TeamsIcon className="h-6 w-6" />
+      opacity: light ? "opacity-95" : "opacity-95",
+      node: <TeamsIcon className="h-9 w-9" />
     },
     {
       id: "r-webex",
       pos: "right-10 top-[38%]",
       rotate: "-rotate-10",
-      size: "h-11 w-11",
+      size: "h-15 w-15",
       depth: 0.7,
-      blur: "blur-[0.6px]",
-      opacity: light ? "opacity-85" : "opacity-75",
-      node: <WebexIcon className="h-6 w-6" />
+      blur: "blur-[0.5px]",
+      opacity: light ? "opacity-90" : "opacity-85",
+      node: <WebexIcon className="h-8 w-8" />
     },
     {
       id: "r-leetcode",
       pos: "right-5 bottom-32",
       rotate: "rotate-8",
-      size: "h-11 w-11",
+      size: "h-14 w-14",
       depth: 0.5,
-      blur: "blur-[1.2px]",
-      opacity: light ? "opacity-80" : "opacity-70",
-      node: <LeetCodeIcon className="h-5 w-5" />
+      blur: "blur-[1px]",
+      opacity: light ? "opacity-85" : "opacity-80",
+      node: <LeetCodeIcon className="h-8 w-8" />
     },
     {
       id: "r-whatsapp",
       pos: "right-16 bottom-16",
       rotate: "-rotate-12",
-      size: "h-10 w-10",
+      size: "h-14 w-14",
       depth: 0.4,
-      blur: "blur-[1.6px]",
-      opacity: light ? "opacity-75" : "opacity-65",
-      node: <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
+      blur: "blur-[1.2px]",
+      opacity: light ? "opacity-80" : "opacity-75",
+      node: <WhatsAppIcon className="h-7 w-7 text-[#25D366]" />
     }
   ];
 
@@ -171,7 +171,7 @@ function FloatingPlatformIcons({
       {tiles.map((t) => (
         <div
           key={t.id}
-          className={`absolute ${t.pos} ${t.size} ${t.rotate} ${t.blur} ${t.opacity} flex items-center justify-center rounded-[14px] bg-white shadow-[0_12px_28px_rgba(30,14,56,0.22)] ring-1 ring-[#2A1650]/10 transition-transform duration-200 ease-out`}
+          className={`absolute ${t.pos} ${t.size} ${t.rotate} ${t.blur} ${t.opacity} flex items-center justify-center rounded-[18px] bg-white shadow-[0_14px_34px_rgba(30,14,56,0.26)] ring-1 ring-[#2A1650]/10 transition-transform duration-200 ease-out`}
           style={{
             transform: `translate3d(${parallax.x * t.depth}px, ${parallax.y * t.depth}px, 0)`
           }}
@@ -347,7 +347,7 @@ export function EtellyHero() {
                     <div className="space-y-0.5">
                       <div className="text-xs font-semibold text-white">Speaker-Only Stealth Audio</div>
                       <p className="text-[11.5px] leading-snug text-white/80">
-                        Captures interviewer audio cleanly via WASAPI loopback while staying hidden from screen capture.
+                        Captures interviewer audio cleanly from your speaker while staying hidden from screen capture.
                       </p>
                     </div>
                   </div>
@@ -534,7 +534,7 @@ export function EtellyHero() {
                     </div>
                     <div className="text-xs leading-snug text-[#54486B]">
                       <strong className="block text-[#2A1650]">No microphone conflict</strong>
-                      <span>WASAPI captures speaker audio only—auto-stops after 2 min of silence.</span>
+                      <span>Captures speaker audio only—auto-stops after 2 min of silence.</span>
                     </div>
                   </div>
                 </div>
@@ -557,7 +557,7 @@ export function EtellyHero() {
                         </span>
                         <div>
                           <small className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#7B718F]">
-                            Trigger &middot; WASAPI Loopback
+                            Trigger &middot; Speaker Audio
                           </small>
                           <b className="text-sm font-semibold text-[#2A1650]">
                             Interviewer asks a live question
@@ -705,9 +705,9 @@ export function EtellyHero() {
                       {VIDEO_APPS.map(({ name, Icon }) => (
                         <span
                           key={name}
-                          className="inline-flex items-center gap-2 rounded-[8px] border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md"
+                          className="inline-flex items-center gap-2.5 rounded-[8px] border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md"
                         >
-                          <Icon className="h-4 w-4 shrink-0" />
+                          <Icon className="h-5 w-5 shrink-0" />
                           <span>{name}</span>
                         </span>
                       ))}
@@ -738,7 +738,7 @@ export function EtellyHero() {
                           className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#140B29]/70 px-3 py-2 text-xs"
                         >
                           <span className="inline-flex items-center gap-2.5 font-medium text-white">
-                            <Icon className="h-4 w-4 shrink-0" />
+                            <Icon className="h-5 w-5 shrink-0" />
                             <span>{name}</span>
                           </span>
                           <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#C9B5FF]">

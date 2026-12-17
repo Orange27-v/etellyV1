@@ -14,6 +14,20 @@ chrome.runtime.onStartup.addListener(() => {
   chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true }).catch(() => {});
 });
 
+async function getBestActiveTab() {
+  const normalTabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (normalTabs[0]?.id) return normalTabs[0];
+  const anyActive = await chrome.tabs.query({ active: true, windowType: "normal" });
+  return anyActive[0] || null;
+}
+
+function isRestrictedUrl(url) {
+  if (!url) return false;
+  return /^(chrome|edge|about|chrome-extension|devtools|view-source):/i.test(url) ||
+    /^https:\/\/chromewebstore\.google\.com/i.test(url) ||
+    /^https:\/\/chrome\.google\.com\/webstore/i.test(url);
+}
+
 async function ensureContentScript(tabId) {
   await chrome.scripting.executeScript({
     target: { tabId },
@@ -55,7 +69,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "ask-active-tab") return;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const tab = await getBestActiveTab();
   if (!tab?.id) return;
 
   try {
@@ -73,15 +87,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "GET_TAB_STREAM_ID") {
     (async () => {
       try {
-        const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-        if (!tab?.id) throw new Error("No active tab to capture.");
-        if (tab.url && /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
-          throw new Error("Switch to a webpage tab with audio (Meet, Zoom, YouTube, etc.).");
+        const tab = await getBestActiveTab();
+        if (!tab?.id) throw new Error("No active browser tab found.");
+        if (isRestrictedUrl(tab.url)) {
+          throw new Error("Open a normal webpage tab (Meet, Zoom, YouTube, etc.) first.");
         }
         const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
         sendResponse({ ok: true, streamId, tabTitle: tab.title || "Active Tab" });
       } catch (err) {
-        sendResponse({ ok: false, error: err?.message || "Tab audio capture failed." });
+        sendResponse({
+          ok: false,
+          needsPicker: true,
+          error: err?.message || "Tab capture needs a fresh tab pick."
+        });
       }
     })();
     return true;
@@ -90,13 +108,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "EXTRACT_ACTIVE_TAB") {
     (async () => {
       try {
-        const tabId = msg.tabId ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
-        if (!tabId) throw new Error("No active tab found.");
-        const tab = await chrome.tabs.get(tabId);
-        if (tab.url && /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
-          throw new Error("Switch to a webpage or coding portal.");
+        const tab = msg.tabId ? await chrome.tabs.get(msg.tabId) : await getBestActiveTab();
+        if (!tab?.id) throw new Error("No active tab found.");
+        if (isRestrictedUrl(tab.url)) {
+          throw new Error("Chrome system pages cannot be read. Switch to a webpage or coding tab.");
         }
-        const payload = await extractFromTab(tabId);
+        const payload = await extractFromTab(tab.id);
         sendResponse({ ok: true, payload });
       } catch (err) {
         sendResponse({ ok: false, error: err?.message || "Cannot read active tab." });

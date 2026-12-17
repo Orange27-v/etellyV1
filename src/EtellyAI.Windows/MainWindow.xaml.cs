@@ -267,11 +267,16 @@ public partial class MainWindow : Window
             tiers = PlanTierDefinition.All,
             settings = new
             {
-                apiUrl = _apiUrl,
-                openRouterKey = _openRouterKey,
-                deepgramKey = _deepgramKey,
                 aiModel = _aiModel
             },
+            models = ModelPricingRegistry.Catalog.Select(m => new
+            {
+                id = m.Id,
+                name = m.Name,
+                provider = m.Provider,
+                tier = m.Tier,
+                burnRate = m.TypicalBurnCredits
+            }).ToArray(),
             remote = _remoteServer is null ? null : new
             {
                 url = _remoteServer.PairingUrl,
@@ -430,9 +435,12 @@ public partial class MainWindow : Window
 
                 case "SAVE_SETTINGS":
                     var previousDeepgramKey = _deepgramKey;
-                    _apiUrl = payload.TryGetProperty("apiUrl", out var urlProp) ? urlProp.GetString() ?? string.Empty : string.Empty;
-                    _openRouterKey = payload.TryGetProperty("openRouterKey", out var orProp) ? orProp.GetString() ?? string.Empty : string.Empty;
-                    _deepgramKey = payload.TryGetProperty("deepgramKey", out var dgProp) ? dgProp.GetString() ?? string.Empty : string.Empty;
+                    if (payload.TryGetProperty("apiUrl", out var urlProp) && !string.IsNullOrWhiteSpace(urlProp.GetString()))
+                        _apiUrl = urlProp.GetString()!;
+                    if (payload.TryGetProperty("openRouterKey", out var orProp) && !string.IsNullOrWhiteSpace(orProp.GetString()))
+                        _openRouterKey = orProp.GetString()!;
+                    if (payload.TryGetProperty("deepgramKey", out var dgProp) && !string.IsNullOrWhiteSpace(dgProp.GetString()))
+                        _deepgramKey = dgProp.GetString()!;
                     _aiModel = payload.TryGetProperty("aiModel", out var mProp) ? mProp.GetString() ?? "openai/gpt-4o-mini" : _aiModel;
                     if (_aiModel.StartsWith("deepseek/", StringComparison.OrdinalIgnoreCase)) _aiModel = "openai/gpt-4o-mini";
                     SaveSettings();
@@ -518,7 +526,6 @@ public partial class MainWindow : Window
                             UpdatedAt: now);
                         await _localStore.SaveOnboardingStateAsync(completed);
                         _aiMemory.UpdateOnboardingProfile(completed);
-                        _wallet = await _localStore.ActivatePlanTierAsync(planTier);
 
                         PostToHud("ONBOARDING_UPDATED", new
                         {
@@ -533,11 +540,8 @@ public partial class MainWindow : Window
                     break;
 
                 case "ACTIVATE_PLAN":
-                    {
-                        var planTier = payload.TryGetProperty("planTier", out var ptProp) ? ptProp.GetString()?.Trim() ?? "free" : "free";
-                        _wallet = await _localStore.ActivatePlanTierAsync(planTier);
-                        PostToHud("WALLET_UPDATED", BuildWalletPayload());
-                    }
+                    // Disabled: credits can only be added via cryptographically signed ACTIVATE_LICENSE keys.
+                    PostToHud("WALLET_UPDATED", BuildWalletPayload());
                     break;
 
                 case "ACTIVATE_LICENSE":
@@ -744,7 +748,11 @@ public partial class MainWindow : Window
         var useReasoningModel = _wallet.DeepReasoningEnabled ||
             expandedDetail ||
             string.Equals(_activeProfile.Id, "domain-reasoning", StringComparison.OrdinalIgnoreCase);
-        _scoringClient.OpenRouterModel = useReasoningModel ? "openai/gpt-4o" : _aiModel;
+        var currentCatalog = ModelPricingRegistry.FindCatalogItem(_aiModel);
+        var billingModelId = useReasoningModel && (currentCatalog is null || currentCatalog.TypicalBurnCredits < 47.0)
+            ? "gpt-6.2-sol"
+            : _aiModel;
+        _scoringClient.OpenRouterModel = ModelPricingRegistry.ResolveUpstreamModel(billingModelId);
         _scoringClient.ExpandedDetailMode = expandedDetail;
         _scoringClient.AdditionalMemoryContext = _aiMemory.BuildCompactContextBlock(cv);
 
@@ -776,11 +784,11 @@ public partial class MainWindow : Window
 
         _ = _aiMemory.LearnFromTurnAsync(question, response, hadScreenshot);
 
-        var burn = CreditMetering.CalculateAnswerBurn(
-            _scoringClient.LastCompletionTokens,
+        var burn = CreditMetering.CalculateModelAnswerBurn(
+            billingModelId,
             _scoringClient.LastPromptTokens,
-            screenshotPng is { Length: > 0 },
-            _wallet.DeepReasoningEnabled);
+            _scoringClient.LastCompletionTokens,
+            hadScreenshot);
         _wallet = _wallet with
         {
             CreditsRemaining = Math.Max(0, Math.Round(_wallet.CreditsRemaining - burn, 2)),

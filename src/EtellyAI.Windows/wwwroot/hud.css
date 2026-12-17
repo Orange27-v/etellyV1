@@ -14,7 +14,7 @@
   --fluent-control-hover: rgba(255, 255, 255, 0.095);
   --fluent-stroke: rgba(255, 255, 255, 0.085);
   --fluent-stroke-top: rgba(255, 255, 255, 0.14);
-  --fluent-accent: #60cdff;
+  --fluent-accent: #C9B5FF;
   --fluent-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
 
   --bg-hud-primary: var(--fluent-acrylic-bg);
@@ -29,9 +29,9 @@
   --accent-danger: #f14c4c;
   --accent-danger-hover: #dc2626;
   --accent-live-red: #f14c4c;
-  --accent-live-green: #4ec9b0;
-  --accent-start: #4ec9b0;
-  --accent-start-hover: #3bb09a;
+  --accent-live-green: #C9B5FF;
+  --accent-start: #7B57E0;
+  --accent-start-hover: #6845cc;
   --shadow-hud: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--fluent-stroke-top);
 }
 
@@ -196,11 +196,11 @@ button, input, select, textarea {
 }
 
 .cv-uploaded {
-  color: #86efac !important;
+  color: #C9B5FF !important;
 }
 
 .pill-btn.uploading {
-  border-color: rgba(52, 199, 89, 0.55);
+  border-color: rgba(201, 181, 255, 0.55);
   color: var(--accent-live-green);
 }
 
@@ -294,7 +294,7 @@ button, input, select, textarea {
   height: 6px;
   border-radius: 9999px;
   background: var(--accent-live-green);
-  box-shadow: 0 0 6px rgba(52, 199, 89, 0.85);
+  box-shadow: 0 0 6px rgba(201, 181, 255, 0.85);
 }
 
 .live-dot.pulse {
@@ -570,8 +570,8 @@ button, input, select, textarea {
 }
 
 .badge.connected {
-  background: rgba(52, 199, 89, 0.18);
-  color: #86efac;
+  background: rgba(123, 87, 224, 0.22);
+  color: #C9B5FF;
 }
 
 .remote-body {
@@ -833,8 +833,8 @@ button, input, select, textarea {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: rgba(52, 199, 89, 0.12);
-  border: 1px solid rgba(52, 199, 89, 0.28);
+  background: rgba(123, 87, 224, 0.16);
+  border: 1px solid rgba(201, 181, 255, 0.32);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -842,8 +842,8 @@ button, input, select, textarea {
 }
 
 .voice-orb.active {
-  border-color: rgba(52, 199, 89, 0.72);
-  box-shadow: 0 0 10px rgba(52, 199, 89, 0.35);
+  border-color: rgba(201, 181, 255, 0.72);
+  box-shadow: 0 0 10px rgba(123, 87, 224, 0.45);
 }
 
 .voice-ring {
@@ -865,7 +865,7 @@ button, input, select, textarea {
   height: 7px;
   border-radius: 9999px;
   background: var(--accent-live-green);
-  box-shadow: 0 0 8px rgba(52, 199, 89, 0.85);
+  box-shadow: 0 0 8px rgba(201, 181, 255, 0.85);
   transform: scale(calc(1 + var(--audio-level) * 0.75));
   transition: transform 75ms linear;
 }
@@ -886,8 +886,8 @@ button, input, select, textarea {
 
 .stt-status-badge.ok {
   color: var(--accent-live-green);
-  border-color: rgba(52, 199, 89, 0.35);
-  background: rgba(52, 199, 89, 0.12);
+  border-color: rgba(201, 181, 255, 0.38);
+  background: rgba(123, 87, 224, 0.18);
 }
 
 .stt-status-badge.err {
@@ -1318,7 +1318,7 @@ button, input, select, textarea {
 }
 
 .ai-response-status.ok .ai-status-dot {
-  background: #4ec9b0;
+  background: #C9B5FF;
 }
 
 .ai-response-status.warn .ai-status-dot {
@@ -1670,4 +1670,151 @@ button, input, select, textarea {
 
 @keyframes splashSweep {
   to { transform: translateX(100%); }
+}
+
+/* Grouped AI Model Picker with Provider Logo Icons */
+.model-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 190px;
+  padding: 6px 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f3f3;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.model-picker-trigger:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(201, 181, 255, 0.45);
+}
+.model-logo-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.model-caret {
+  margin-left: auto;
+  font-size: 10px;
+  opacity: 0.7;
+}
+.model-picker-list {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.model-group-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #C9B5FF;
+  margin-bottom: 4px;
+}
+.model-group-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.model-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4e4e7;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.model-option-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(201, 181, 255, 0.4);
+}
+.model-option-btn.selected {
+  background: rgba(123, 87, 224, 0.24);
+  border-color: #C9B5FF;
+  color: #ffffff;
+  font-weight: 600;
+}
+.model-option-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Model Selection Credit Notice / Warning Banner */
+.model-select-notice {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 2px;
+  font-size: 11px;
+  line-height: 1.4;
+  border: 1px solid rgba(201, 181, 255, 0.25);
+  background: rgba(123, 87, 224, 0.14);
+  color: #e9ddff;
+}
+.model-select-notice.is-warn {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde68a;
+}
+.model-select-notice.is-high {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fecaca;
+}
+
+/* Smooth mouse-wheel & scrollbar support for Settings and Model List */
+.win-settings {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 181, 255, 0.4) transparent;
+}
+.model-picker-list {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 181, 255, 0.5) transparent;
+}
+.model-picker-list::-webkit-scrollbar,
+.win-settings::-webkit-scrollbar {
+  width: 5px;
+}
+.model-picker-list::-webkit-scrollbar-thumb,
+.win-settings::-webkit-scrollbar-thumb {
+  background: rgba(201, 181, 255, 0.45);
+  border-radius: 999px;
+}
+
+/* Organized 2x2 Interview Mode Grid & Settings Toggles + Code-Friendly Bullets */
+.profile-grid-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.settings-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.bullet-detail {
+  white-space: pre-wrap;
+  word-break: break-word;
 }

@@ -52,7 +52,7 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <input id="gate-license-input" class="settings-input" type="text" placeholder="Paste your signed license key…" style="flex:1;" />
+          <input id="gate-license-input" class="settings-input" type="password" autocomplete="off" placeholder="Paste your signed license key…" style="flex:1;" />
           <button id="btn-gate-activate" class="setup-cta-btn compact-save">Activate</button>
         </div>
         <div id="gate-license-msg" class="text-[11.5px] text-muted hidden"></div>
@@ -173,67 +173,23 @@
           </svg>
         </button>
         <div class="menu-wrapper">
-          <button id="btn-settings" class="icon-btn" title="Settings">
+          <button id="btn-settings" class="icon-btn" title="Settings &amp; Profiles">
             <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
         </div>
-        <button id="btn-menu" class="icon-btn" title="Overflow Menu (Prompt Profiles, CV &amp; Display)">
-          <svg class="feather-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="1.5" />
-            <circle cx="12" cy="5" r="1.5" />
-            <circle cx="12" cy="19" r="1.5" />
-          </svg>
-        </button>
         <button id="btn-end" class="end-btn is-start" title="Start Session">Start</button>
       </div>
     </header>
 
-    <!-- FULL-WIDTH OVERFLOW MENU PANEL -->
-    <section id="overflow-menu" class="hud-surface settings-panel hidden">
-      <div class="settings-header">
-        <span class="menu-label">Overflow Menu &mdash; Prompt Profiles &amp; Display</span>
-        <button id="btn-close-overflow" class="mini-btn subtle">Close</button>
-      </div>
-
-      <div class="overflow-grid">
-        <div class="menu-section">
-          <div class="menu-label">Prompt Profile</div>
-          <div id="profile-list" class="profile-list"></div>
-        </div>
-        <div class="menu-section">
-          <div class="menu-label">CV / Notes Context</div>
-          <div class="cv-row">
-            <span id="cv-status" class="cv-status">No CV / Notes uploaded</span>
-            <div class="cv-actions">
-              <button id="btn-upload-cv" class="mini-btn">Upload</button>
-              <button id="btn-clear-cv" class="mini-btn subtle hidden">Clear</button>
-            </div>
-          </div>
-          <div class="menu-row" style="margin-top: 6px;">
-            <span class="menu-label">Opacity</span>
-            <input id="opacity-slider" type="range" min="35" max="100" value="85" />
-          </div>
-          <button id="btn-clickthrough" class="menu-toggle">
-            <span>Click-Through (Ctrl+Alt+T)</span>
-            <span id="clickthrough-badge" class="badge">OFF</span>
-          </button>
-          <button id="btn-deep-reasoning" class="menu-toggle">
-            <span>Deep Reasoning (3x Credits)</span>
-            <span id="deep-reasoning-badge" class="badge">OFF</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- FULL-WIDTH SETTINGS PANEL (Windows 11 Fluent Settings Layout) -->
+    <!-- FULL-WIDTH UNIFIED SETTINGS PANEL (Cleanly Organized) -->
     <section id="settings-menu" class="hud-surface settings-panel win-settings hidden">
       <div class="settings-header win-settings-header">
         <div class="win-settings-heading">
           <span class="win-settings-title">Settings</span>
-          <span class="win-settings-sub">AI model, API keys, and window controls</span>
+          <span class="win-settings-sub">Model, interview mode, CV, display, and license</span>
         </div>
         <div class="cv-actions">
           <span id="settings-saved-msg" class="settings-saved hidden">Saved</span>
@@ -241,10 +197,65 @@
         </div>
       </div>
 
+      <!-- 1. AI Model -->
       <div class="win-settings-card">
         <div class="win-settings-card-head">
           <div class="win-settings-row-info">
-            <div class="win-settings-card-title">License Key (Offline / Online)</div>
+            <div class="win-settings-card-title">AI Model</div>
+            <div id="setting-model-burn-desc" class="win-settings-card-desc">Budget</div>
+          </div>
+          <button id="btn-toggle-model-picker" class="model-picker-trigger" type="button" title="Choose AI Model">
+            <span id="selected-model-icon" class="model-logo-slot"></span>
+            <span id="selected-model-name">GPT-6 Luna</span>
+            <span class="model-caret">&#9662;</span>
+          </button>
+        </div>
+        <div id="model-picker-list" class="model-picker-list hidden"></div>
+        <div id="model-select-notice" class="model-select-notice is-info">
+          Low credit usage — ideal for everyday live interviews and longest session time.
+        </div>
+      </div>
+
+      <!-- 2. Interview Mode (Simple Prompt Profiles — Coding Always Supported) -->
+      <div class="win-settings-card">
+        <div class="win-settings-row-info" style="margin-bottom: 6px;">
+          <div class="win-settings-card-title">Interview Mode</div>
+          <div class="win-settings-card-desc">Pick your focus — coding answers work automatically whenever asked</div>
+        </div>
+        <div id="profile-list" class="profile-list profile-grid-2"></div>
+      </div>
+
+      <!-- 3. CV & Display Controls -->
+      <div class="win-settings-card">
+        <div class="win-settings-card-title" style="margin-bottom: 6px;">CV &amp; Display</div>
+        <div class="cv-row">
+          <span id="cv-status" class="cv-status">No CV / Notes uploaded</span>
+          <div class="cv-actions">
+            <button id="btn-upload-cv" class="mini-btn">Upload</button>
+            <button id="btn-clear-cv" class="mini-btn subtle hidden">Clear</button>
+          </div>
+        </div>
+        <div class="menu-row" style="margin-top: 8px;">
+          <span class="menu-label">Opacity</span>
+          <input id="opacity-slider" type="range" min="35" max="100" value="85" />
+        </div>
+        <div class="settings-toggle-grid" style="margin-top: 8px;">
+          <button id="btn-deep-reasoning" class="menu-toggle">
+            <span>Deep Reasoning</span>
+            <span id="deep-reasoning-badge" class="badge">OFF</span>
+          </button>
+          <button id="btn-hover-through" class="menu-toggle">
+            <span>Hover Through (Ctrl+Alt+T)</span>
+            <span id="hoverthrough-badge" class="badge">OFF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. License Key & App Exit -->
+      <div class="win-settings-card">
+        <div class="win-settings-card-head">
+          <div class="win-settings-row-info">
+            <div class="win-settings-card-title">License Key</div>
             <div id="license-status-desc" class="win-settings-card-desc">Paste a signed EtellyAI license key to unlock credits</div>
           </div>
           <div class="win-settings-actions">
@@ -253,70 +264,9 @@
           </div>
         </div>
         <div class="win-settings-actions" style="margin-top:6px;">
-          <input id="setting-license-key" class="settings-input" type="text" placeholder="Paste signed key (<payload>.<signature>)…" style="flex:1;" />
+          <input id="setting-license-key" class="settings-input" type="password" autocomplete="off" placeholder="Paste signed license key…" style="flex:1;" />
+          <button id="btn-change-license" class="mini-btn subtle hidden" type="button">Change</button>
           <button id="btn-activate-license" class="setup-cta-btn compact-save">Activate</button>
-        </div>
-      </div>
-
-      <div class="win-settings-card win-settings-row">
-        <div class="win-settings-row-info">
-          <div class="win-settings-card-title">Plan Tier</div>
-          <div class="win-settings-card-desc">Switch or top up credits &amp; STT cap</div>
-        </div>
-        <div id="setting-plan-pills" class="model-pills" title="Select Plan Tier">
-          <button type="button" class="plan-pill model-pill" data-plan="free">Free</button>
-          <button type="button" class="plan-pill model-pill" data-plan="starter">Starter</button>
-          <button type="button" class="plan-pill model-pill" data-plan="standard">Standard</button>
-          <button type="button" class="plan-pill model-pill" data-plan="pro">Pro</button>
-        </div>
-      </div>
-
-      <div class="win-settings-card win-settings-row">
-        <div class="win-settings-row-info">
-          <div class="win-settings-card-title">AI Model</div>
-          <div class="win-settings-card-desc">Choose the default model for live answers</div>
-        </div>
-        <div class="win-settings-actions">
-          <div id="setting-model-pills" class="model-pills" title="Select AI Model">
-            <button type="button" class="model-pill selected" data-model="openai/gpt-4o-mini">GPT-4o mini</button>
-            <button type="button" class="model-pill" data-model="openai/gpt-4o">GPT-4o</button>
-            <button type="button" class="model-pill" data-model="google/gemini-4-neon">Gemini</button>
-          </div>
-          <button id="btn-save-model" class="setup-cta-btn compact-save hidden" title="Save selected AI model">Save Model</button>
-        </div>
-      </div>
-
-      <div class="win-settings-card">
-        <div class="win-settings-card-head">
-          <div class="win-settings-row-info">
-            <div class="win-settings-card-title">API Keys &amp; Endpoint</div>
-            <div class="win-settings-card-desc">Stored locally in Windows AppData</div>
-          </div>
-          <button id="btn-save-settings" class="setup-cta-btn compact-save">Save Keys</button>
-        </div>
-
-        <div class="win-settings-inputs">
-          <label class="vscode-field">
-            <span class="vscode-label">OpenRouter API Key</span>
-            <input id="setting-openrouter-key" class="settings-input" type="password" placeholder="sk-or-v1-..." />
-          </label>
-          <label class="vscode-field">
-            <span class="vscode-label">Deepgram API Key</span>
-            <input id="setting-deepgram-key" class="settings-input" type="password" placeholder="Deepgram Nova-3 key" />
-          </label>
-          <label class="vscode-field win-field-full">
-            <span class="vscode-label">Backend URL (Optional)</span>
-            <input id="setting-api-url" class="settings-input" type="text" placeholder="e.g. http://localhost:5000" />
-          </label>
-        </div>
-      </div>
-
-      <div class="win-settings-card win-settings-row">
-        <button id="btn-hover-through" class="menu-toggle compact-toggle">
-          <span>Hover Through (Ctrl+Alt+T)</span>
-          <span id="hoverthrough-badge" class="badge">OFF</span>
-        </button>
-        <div class="win-settings-actions">
           <button id="btn-exit-app" class="end-btn" title="Close the Application">Exit</button>
         </div>
       </div>
