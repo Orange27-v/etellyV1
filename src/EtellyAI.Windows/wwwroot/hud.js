@@ -1144,7 +1144,7 @@
         if (el.licenseStatusDesc) el.licenseStatusDesc.textContent = data.message || "";
         if (el.gateLicenseMsg) {
           el.gateLicenseMsg.textContent = data.message || "";
-          el.gateLicenseMsg.style.color = data.ok ? "#C9B5FF" : "#f87171";
+          el.gateLicenseMsg.style.color = data.ok ? "#4CC2FF" : "#f87171";
           el.gateLicenseMsg.classList.remove("hidden");
         }
         if (data.ok) {
@@ -1171,7 +1171,7 @@
         if (data.url) el.remoteUrl.textContent = data.url;
         if (data.qrDataUrl) el.remoteQrImg.src = data.qrDataUrl;
         if (el.remoteConnStatus) {
-          el.remoteConnStatus.textContent = "Waiting";
+          el.remoteConnStatus.textContent = "Connection Pending";
           el.remoteConnStatus.classList.remove("connected");
         }
         break;

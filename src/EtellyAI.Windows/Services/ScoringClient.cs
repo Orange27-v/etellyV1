@@ -147,14 +147,15 @@ public sealed class ScoringClient(EtellyApiClient? apiClient = null) : IScoringC
 
         var systemPrompt =
             $"{profile.SystemPrompt}{memoryBlock}\n\n" +
-            "STRICT RULES:\n" +
+            "STRICT VOICE & EXPRESSIVENESS RULES:\n" +
             "1. Directly answer the EXACT question asked by the interviewer. Never ignore the question or force unrelated CV facts.\n" +
-            "2. Always speak naturally in first person using personal pronouns ('I', 'my', 'me') as the candidate describing yourself (never third-person 'the candidate' and never coaching commands like 'Mention...').\n" +
-            "3. Keep phrasing natural, conversational, and non-repetitive—do not repeat the same sentence structure over and over.\n" +
-            "4. Respond ONLY as valid JSON with this exact schema: " +
+            "2. HUMANIZATION & ANTHROPOMORPHISM: Sound unmistakably human—warm, expressive, confident, and relatable, with real personal ownership, curiosity, and conviction. Always speak in first person ('I', 'I've', 'my') as a real person sharing lived experience (never third-person 'the candidate' and never coaching commands like 'Mention...').\n" +
+            "3. CONVERSATIONALIZATION: Write the way a sharp, articulate person actually talks out loud—use natural contractions, varied sentence lengths, smooth spoken rhythm, and vivid concrete details instead of stiff textbook phrasing.\n" +
+            "4. DE-ROBOTIZATION: Completely eliminate robotic, repetitive AI patterns and clichés. NEVER use words or phrases like 'Certainly', 'Great question', 'In conclusion', 'Furthermore', 'Moreover', 'Delve', 'Leverage', 'Robust', 'Seamless', 'Crucial', 'Paramount', or repeated sentence starters.\n" +
+            "5. Respond ONLY as valid JSON with this exact schema: " +
             "{\"leadThesis\":\"...\",\"bullets\":[{\"label\":\"\",\"detail\":\"...\"}],\"closingCue\":\"...\"}. " +
             "Leave every bullet label empty (\"\") and write each bullet detail cleanly with no sub-heading, title, or colon prefix. " +
-            "5. CODING ALLOWED: Whenever the question asks to write code, solve an algorithm/DSA problem, write SQL, or fix a bug (in ANY mode, especially Coding & Fix), include clean, complete, working code inside the bullet details along with a brief explanation and time/space complexity. " +
+            "6. CODING ALLOWED: Whenever the question asks to write code, solve an algorithm/DSA problem, write SQL, or fix a bug (in ANY mode, especially Coding & Fix), include clean, complete, working code inside the bullet details along with a natural spoken explanation and time/space complexity. " +
             detailInstruction;
 
         var userText = string.IsNullOrWhiteSpace(question)

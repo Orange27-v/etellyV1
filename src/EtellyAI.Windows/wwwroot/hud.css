@@ -14,7 +14,7 @@
   --fluent-control-hover: rgba(255, 255, 255, 0.095);
   --fluent-stroke: rgba(255, 255, 255, 0.085);
   --fluent-stroke-top: rgba(255, 255, 255, 0.14);
-  --fluent-accent: #C9B5FF;
+  --fluent-accent: #4CC2FF;
   --fluent-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
 
   --bg-hud-primary: var(--fluent-acrylic-bg);
@@ -29,9 +29,9 @@
   --accent-danger: #f14c4c;
   --accent-danger-hover: #dc2626;
   --accent-live-red: #f14c4c;
-  --accent-live-green: #C9B5FF;
-  --accent-start: #7B57E0;
-  --accent-start-hover: #6845cc;
+  --accent-live-green: #4CC2FF;
+  --accent-start: #005FB8;
+  --accent-start-hover: #004C97;
   --shadow-hud: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--fluent-stroke-top);
 }
 
@@ -196,11 +196,11 @@ button, input, select, textarea {
 }
 
 .cv-uploaded {
-  color: #C9B5FF !important;
+  color: #4CC2FF !important;
 }
 
 .pill-btn.uploading {
-  border-color: rgba(201, 181, 255, 0.55);
+  border-color: rgba(76, 194, 255, 0.55);
   color: var(--accent-live-green);
 }
 
@@ -294,7 +294,7 @@ button, input, select, textarea {
   height: 6px;
   border-radius: 9999px;
   background: var(--accent-live-green);
-  box-shadow: 0 0 6px rgba(201, 181, 255, 0.85);
+  box-shadow: 0 0 6px rgba(76, 194, 255, 0.85);
 }
 
 .live-dot.pulse {
@@ -570,8 +570,8 @@ button, input, select, textarea {
 }
 
 .badge.connected {
-  background: rgba(123, 87, 224, 0.22);
-  color: #C9B5FF;
+  background: rgba(0, 95, 184, 0.22);
+  color: #4CC2FF;
 }
 
 .remote-body {
@@ -833,8 +833,8 @@ button, input, select, textarea {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: rgba(123, 87, 224, 0.16);
-  border: 1px solid rgba(201, 181, 255, 0.32);
+  background: rgba(0, 95, 184, 0.16);
+  border: 1px solid rgba(76, 194, 255, 0.32);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -842,8 +842,8 @@ button, input, select, textarea {
 }
 
 .voice-orb.active {
-  border-color: rgba(201, 181, 255, 0.72);
-  box-shadow: 0 0 10px rgba(123, 87, 224, 0.45);
+  border-color: rgba(76, 194, 255, 0.72);
+  box-shadow: 0 0 10px rgba(0, 95, 184, 0.45);
 }
 
 .voice-ring {
@@ -865,7 +865,7 @@ button, input, select, textarea {
   height: 7px;
   border-radius: 9999px;
   background: var(--accent-live-green);
-  box-shadow: 0 0 8px rgba(201, 181, 255, 0.85);
+  box-shadow: 0 0 8px rgba(76, 194, 255, 0.85);
   transform: scale(calc(1 + var(--audio-level) * 0.75));
   transition: transform 75ms linear;
 }
@@ -886,8 +886,8 @@ button, input, select, textarea {
 
 .stt-status-badge.ok {
   color: var(--accent-live-green);
-  border-color: rgba(201, 181, 255, 0.38);
-  background: rgba(123, 87, 224, 0.18);
+  border-color: rgba(76, 194, 255, 0.38);
+  background: rgba(0, 95, 184, 0.18);
 }
 
 .stt-status-badge.err {
@@ -1318,7 +1318,7 @@ button, input, select, textarea {
 }
 
 .ai-response-status.ok .ai-status-dot {
-  background: #C9B5FF;
+  background: #4CC2FF;
 }
 
 .ai-response-status.warn .ai-status-dot {
@@ -1689,7 +1689,7 @@ button, input, select, textarea {
 }
 .model-picker-trigger:hover {
   background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(201, 181, 255, 0.45);
+  border-color: rgba(76, 194, 255, 0.45);
 }
 .model-logo-slot {
   display: inline-flex;
@@ -1719,7 +1719,7 @@ button, input, select, textarea {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #C9B5FF;
+  color: #4CC2FF;
   margin-bottom: 4px;
 }
 .model-group-grid {
@@ -1744,11 +1744,11 @@ button, input, select, textarea {
 }
 .model-option-btn:hover {
   background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(201, 181, 255, 0.4);
+  border-color: rgba(76, 194, 255, 0.4);
 }
 .model-option-btn.selected {
-  background: rgba(123, 87, 224, 0.24);
-  border-color: #C9B5FF;
+  background: rgba(0, 95, 184, 0.24);
+  border-color: #4CC2FF;
   color: #ffffff;
   font-weight: 600;
 }
@@ -1765,9 +1765,9 @@ button, input, select, textarea {
   border-radius: 2px;
   font-size: 11px;
   line-height: 1.4;
-  border: 1px solid rgba(201, 181, 255, 0.25);
-  background: rgba(123, 87, 224, 0.14);
-  color: #e9ddff;
+  border: 1px solid rgba(76, 194, 255, 0.25);
+  background: rgba(0, 95, 184, 0.14);
+  color: #d8f1ff;
 }
 .model-select-notice.is-warn {
   border-color: rgba(251, 191, 36, 0.4);
@@ -1786,12 +1786,12 @@ button, input, select, textarea {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(201, 181, 255, 0.4) transparent;
+  scrollbar-color: rgba(76, 194, 255, 0.4) transparent;
 }
 .model-picker-list {
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(201, 181, 255, 0.5) transparent;
+  scrollbar-color: rgba(76, 194, 255, 0.5) transparent;
 }
 .model-picker-list::-webkit-scrollbar,
 .win-settings::-webkit-scrollbar {
@@ -1799,7 +1799,7 @@ button, input, select, textarea {
 }
 .model-picker-list::-webkit-scrollbar-thumb,
 .win-settings::-webkit-scrollbar-thumb {
-  background: rgba(201, 181, 255, 0.45);
+  background: rgba(76, 194, 255, 0.45);
   border-radius: 999px;
 }
 
@@ -1817,4 +1817,122 @@ button, input, select, textarea {
 .bullet-detail {
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Remove white browser focus outline on HUD buttons & arrow-key navigation */
+button:focus,
+button:focus-visible,
+[role="button"]:focus,
+[role="button"]:focus-visible,
+input[type="range"]:focus,
+input[type="range"]:focus-visible,
+a:focus,
+a:focus-visible {
+  outline: none !important;
+}
+
+/* Optimized 2-Column Grouped Shortcuts Panel */
+.shortcuts-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.shortcuts-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.shortcuts-group-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #4CC2FF;
+  margin-bottom: 2px;
+}
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 11.5px;
+  color: #e4e4e7;
+}
+.shortcut-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.shortcut-item .keycap {
+  flex-shrink: 0;
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+/* Windows 11 Fluent UI 2 Dark Button System + Deep Windows Blue (#005FB8) */
+.pill-btn,
+.icon-btn,
+.mini-btn,
+.model-picker-trigger,
+.model-option-btn,
+.menu-toggle,
+.profile-item {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: background 140ms var(--fluent-ease), border-color 140ms var(--fluent-ease), box-shadow 140ms var(--fluent-ease), transform 90ms var(--fluent-ease);
+}
+.pill-btn:hover,
+.icon-btn:hover,
+.mini-btn:hover,
+.model-picker-trigger:hover,
+.model-option-btn:hover,
+.menu-toggle:hover,
+.profile-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(76, 194, 255, 0.35);
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+.pill-btn:active,
+.icon-btn:active,
+.mini-btn:active,
+.setup-cta-btn:active,
+.model-picker-trigger:active,
+.model-option-btn:active,
+.menu-toggle:active,
+.end-btn:active {
+  transform: scale(0.975);
+}
+
+/* Fluent Primary Accent Buttons — Deep Windows Blue */
+.setup-cta-btn,
+.end-btn.is-start,
+#btn-answer {
+  background: linear-gradient(180deg, #0067C5 0%, #005FB8 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(76, 194, 255, 0.35) !important;
+  border-top-color: rgba(180, 228, 255, 0.45) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 6px rgba(0, 95, 184, 0.38) !important;
+}
+.setup-cta-btn:hover,
+.end-btn.is-start:hover,
+#btn-answer:hover {
+  background: linear-gradient(180deg, #0072DA 0%, #0056A8 100%) !important;
+  border-color: rgba(76, 194, 255, 0.55) !important;
+}
+.setup-cta-btn:active,
+.end-btn.is-start:active,
+#btn-answer:active {
+  background: #004C97 !important;
+}
+
+/* Selected / Active Fluent States in Deep Windows Blue */
+.model-option-btn.selected,
+.profile-item.active,
+.pill-btn.active {
+  background: rgba(0, 95, 184, 0.32) !important;
+  border-color: #4CC2FF !important;
+  box-shadow: inset 0 1px 0 rgba(76, 194, 255, 0.25) !important;
+  color: #ffffff !important;
 }

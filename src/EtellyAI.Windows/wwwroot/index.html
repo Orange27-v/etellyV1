@@ -272,65 +272,35 @@
       </div>
     </section>
 
-    <!-- FULL-WIDTH SHORTCUTS PANEL -->
-    <section id="shortcuts-panel" class="hud-surface settings-panel hidden">
-      <div class="settings-header">
-        <span class="menu-label">All Keyboard Shortcuts</span>
+    <!-- FULL-WIDTH SHORTCUTS PANEL (Compact 2-Column Grouped Layout) -->
+    <section id="shortcuts-panel" class="hud-surface settings-panel win-settings hidden">
+      <div class="settings-header win-settings-header">
+        <div class="win-settings-heading">
+          <span class="win-settings-title">Shortcuts</span>
+          <span class="win-settings-sub">Quick keys for answers, audio, and window control</span>
+        </div>
         <button id="btn-close-shortcuts" class="mini-btn subtle">Close</button>
       </div>
 
-      <div class="shortcuts-list">
-        <div class="shortcut-row">
-          <kbd class="keycap">Enter</kbd>
-          <span class="shortcut-desc"><strong>Answer:</strong> Triggers an AI answer immediately (when not typing in a text field).</span>
+      <div class="shortcuts-columns">
+        <div class="win-settings-card shortcuts-col">
+          <div class="shortcuts-group-title">Answers &amp; Audio</div>
+          <div class="shortcut-item"><span>Generate answer</span><kbd class="keycap">Enter</kbd></div>
+          <div class="shortcut-item"><span>Screenshot to AI</span><kbd class="keycap">Ctrl+Shift+Enter</kbd></div>
+          <div class="shortcut-item"><span>Auto-Answer ON/OFF</span><kbd class="keycap">A</kbd></div>
+          <div class="shortcut-item"><span>Pause / Resume Auto</span><kbd class="keycap">P</kbd></div>
+          <div class="shortcut-item"><span>Clear all</span><kbd class="keycap">C</kbd></div>
+          <div class="shortcut-item"><span>Clear transcript</span><kbd class="keycap">Ctrl+Shift+⌫</kbd></div>
         </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">C</kbd>
-          <span class="shortcut-desc"><strong>Clear:</strong> Clears both the live transcript bar and the current answer pane.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">P</kbd>
-          <span class="shortcut-desc"><strong>Pause / Resume Auto:</strong> Pauses or resumes Auto-Answer (when Auto is ON).</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">A</kbd>
-          <span class="shortcut-desc"><strong>Auto ON/OFF:</strong> Toggles automatic AI answers after speech pauses.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">Ctrl + Alt + E</kbd>
-          <span class="shortcut-desc"><strong>Focus Mode ON/OFF:</strong> Brings EtellyAI to the foreground and locks your cursor inside the HUD. Press again or <code>Esc</code> to release.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">Ctrl + Alt + T</kbd>
-          <span class="shortcut-desc"><strong>Hover / Click-Through ON/OFF:</strong> Lets mouse clicks pass through EtellyAI to apps underneath. Press again (or <code>Ctrl+Alt+E</code>) to turn OFF.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">Ctrl + Enter</kbd>
-          <span class="shortcut-desc"><strong>Answer:</strong> Generates a 4-part teleprompter response from the active transcript and uploaded CV.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">Ctrl + Shift + Enter</kbd>
-          <span class="shortcut-desc"><strong>Screenshot to AI:</strong> Captures the screen as PNG and submits it directly to the AI vision input.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">Ctrl + Shift + Backspace</kbd>
-          <span class="shortcut-desc"><strong>Clear Transcript:</strong> Clears all spoken phrase pills from the live transcription strip.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">Ctrl + Backspace</kbd>
-          <span class="shortcut-desc"><strong>Clear Answer:</strong> Clears the current answer history from the answer display pane.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">&#x2190; / &#x2192; or Ctrl + &#x2190; / &#x2192;</kbd>
-          <span class="shortcut-desc"><strong>History Navigation:</strong> Moves backward or forward through previous answers in the session.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">&#x2191; / &#x2193;</kbd>
-          <span class="shortcut-desc"><strong>Scroll Answer:</strong> Scrolls long teleprompter answers up or down while the HUD is focused.</span>
-        </div>
-        <div class="shortcut-row">
-          <kbd class="keycap">Esc</kbd>
-          <span class="shortcut-desc"><strong>Exit Focus / Close Panels:</strong> Closes open Settings, Overflow, or Shortcuts panels, or unlocks the cursor back to desktop.</span>
+
+        <div class="win-settings-card shortcuts-col">
+          <div class="shortcuts-group-title">Window &amp; Navigation</div>
+          <div class="shortcut-item"><span>Focus HUD</span><kbd class="keycap">Ctrl+Alt+E</kbd></div>
+          <div class="shortcut-item"><span>Hover / Click-Through</span><kbd class="keycap">Ctrl+Alt+T</kbd></div>
+          <div class="shortcut-item"><span>Previous / next answer</span><kbd class="keycap">&#x2190; / &#x2192;</kbd></div>
+          <div class="shortcut-item"><span>Scroll answer or list</span><kbd class="keycap">&#x2191; / &#x2193;</kbd></div>
+          <div class="shortcut-item"><span>Clear answer pane</span><kbd class="keycap">Ctrl+⌫</kbd></div>
+          <div class="shortcut-item"><span>Close panel / unlock</span><kbd class="keycap">Esc</kbd></div>
         </div>
       </div>
     </section>
@@ -340,8 +310,8 @@
       <div class="settings-header">
         <span class="menu-label">Phone Web Controller (Same Wi-Fi)</span>
         <div class="cv-actions">
-          <span id="remote-conn-status" class="badge">Waiting</span>
-          <button id="btn-regen-qr" class="mini-btn">New Token</button>
+          <span id="remote-conn-status" class="badge">Connection Pending</span>
+          <button id="btn-regen-qr" class="mini-btn">Regenerate</button>
           <button id="btn-close-remote" class="pill-btn compact">Dismiss</button>
         </div>
       </div>
