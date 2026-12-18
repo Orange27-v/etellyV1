@@ -613,6 +613,8 @@ public static class UnifiedEndpoints
             SimulationStartRequest body,
             UserAuthService userAuth,
             UnifiedLedgerRepository ledger,
+            IHttpClientFactory httpFactory,
+            IConfiguration config,
             HttpRequest req,
             CancellationToken ct) =>
         {
@@ -623,18 +625,105 @@ public static class UnifiedEndpoints
             if (wallet.Balance < 150)
                 return Results.Json(new { error = "At least 150 credits are required to start an AI Interview Simulation.", balance = wallet.Balance }, statusCode: StatusCodes.Status402PaymentRequired);
 
-            var mode = body.Mode is "behavioral" or "technical" or "mixed" ? body.Mode : "mixed";
+            var purpose = body.Purpose is "education" ? "education" : "job";
+            var rawMode = !string.IsNullOrWhiteSpace(body.Mode) ? body.Mode.Trim().ToLowerInvariant() : (purpose == "education" ? "oral_exam" : "mixed");
+            var mode = rawMode.Length > 40 ? rawMode[..40] : rawMode;
             var difficulty = body.Difficulty is "junior" or "mid" or "senior" ? body.Difficulty : "mid";
-            var (usageId, sim) = await ledger.CreateSimulationAsync(authed.UserId, body.CvId, body.TargetJdText, mode, difficulty, ct);
+
+            // Validate cvId belongs to user so FK constraints never throw 500
+            string? safeCvId = null;
+            if (!string.IsNullOrWhiteSpace(body.CvId))
+            {
+                var existingCv = await ledger.GetCvAsync(body.CvId, authed.UserId, ct);
+                if (existingCv is not null) safeCvId = existingCv.Id;
+            }
+
+            var contextParts = new List<string> { $"[PURPOSE: {purpose.ToUpperInvariant()}]" };
+            if (!string.IsNullOrWhiteSpace(body.TopicOrRole))
+                contextParts.Add($"[{(purpose == "education" ? "SUBJECT / TOPIC" : "TARGET ROLE")}]\n{body.TopicOrRole.Trim()}");
+            if (!string.IsNullOrWhiteSpace(body.TargetJdText))
+                contextParts.Add($"[{(purpose == "education" ? "STUDY FOCUS / INSTRUCTIONS" : "JOB DESCRIPTION")}]\n{body.TargetJdText.Trim()}");
+            if (!string.IsNullOrWhiteSpace(body.MaterialContextText))
+                contextParts.Add($"[{(purpose == "education" ? "UPLOADED NOTES & PAST QUESTIONS" : "UPLOADED CANDIDATE CV & DOCUMENTS")}]\n{body.MaterialContextText.Trim()}");
+
+            var combinedContext = string.Join("\n\n", contextParts);
+            if (combinedContext.Length > 12000) combinedContext = combinedContext[..12000];
+
+            var (usageId, sim) = await ledger.CreateSimulationAsync(authed.UserId, safeCvId, combinedContext, mode, difficulty, ct);
+
+            // Immediately deduct Tick 1 (75 credits for the opening 0–30s block) atomically
+            var startTick = await ledger.DeductCreditsAtomicAsync(
+                authed.UserId,
+                75.0,
+                "simulation",
+                sim.Id,
+                $"{sim.Id}:tick:1",
+                JsonSerializer.Serialize(new { purpose, mode, tick = 1 }),
+                ct);
+            if (!startTick.Success)
+                return Results.Json(new { error = "WALLET_EXHAUSTED", balance = startTick.BalanceAfter }, statusCode: StatusCodes.Status402PaymentRequired);
+            if (!string.IsNullOrWhiteSpace(usageId))
+                await ledger.RecordUsageHeartbeatAsync(usageId, 30, 75.0, ct);
+
+            var opening = BuildOpeningQuestion(mode, difficulty, purpose, body.TopicOrRole);
+            var openingAudioBase64 = await SynthesizeMeraAudioAsync(opening, httpFactory, config, ct);
 
             return Results.Ok(new
             {
                 simulationId = sim.Id,
                 usageSessionId = usageId,
+                interviewerName = "Mera",
+                voiceModel = "aura-2-thalia-en",
+                purpose,
                 mode,
                 difficulty,
-                balance = Math.Round(wallet.Balance, 2),
-                openingQuestion = BuildOpeningQuestion(mode, difficulty)
+                balance = Math.Round(startTick.BalanceAfter, 2),
+                billedTick = 1,
+                creditsDeducted = startTick.IdempotentHit ? 0 : 75,
+                openingQuestion = opening,
+                openingAudioBase64
+            });
+        }).RequireRateLimiting("api");
+
+        app.MapPost("/api/simulation/{simId}/heartbeat", async (
+            string simId,
+            SimulationHeartbeatRequest body,
+            UserAuthService userAuth,
+            UnifiedLedgerRepository ledger,
+            HttpRequest req,
+            CancellationToken ct) =>
+        {
+            var authed = userAuth.GetAuthenticatedUser(req);
+            if (authed is null) return Results.Unauthorized();
+
+            var sim = await ledger.GetSimulationAsync(simId, authed.UserId, ct);
+            if (sim is null) return Results.NotFound(new { error = "Simulation not found." });
+
+            if (body.TickNumber <= 0)
+            {
+                var w = await ledger.EnsureAndGetWalletAsync(authed.UserId, 0, ct);
+                return Results.Ok(new { balance = Math.Round(w.Balance, 2), tick = body.TickNumber });
+            }
+
+            var tickRes = await ledger.DeductCreditsAtomicAsync(
+                authed.UserId,
+                75.0,
+                "simulation",
+                sim.Id,
+                $"{sim.Id}:tick:{body.TickNumber}",
+                JsonSerializer.Serialize(new { mode = sim.Mode, tick = body.TickNumber }),
+                ct);
+            if (!tickRes.Success)
+                return Results.Json(new { error = "WALLET_EXHAUSTED", balance = tickRes.BalanceAfter }, statusCode: StatusCodes.Status402PaymentRequired);
+
+            if (!tickRes.IdempotentHit && !string.IsNullOrWhiteSpace(sim.UsageSessionId))
+                await ledger.RecordUsageHeartbeatAsync(sim.UsageSessionId!, 30, 75.0, ct);
+
+            return Results.Ok(new
+            {
+                balance = Math.Round(tickRes.BalanceAfter, 2),
+                tick = body.TickNumber,
+                creditsDeducted = tickRes.IdempotentHit ? 0 : 75
             });
         }).RequireRateLimiting("api");
 
@@ -678,10 +767,23 @@ public static class UnifiedEndpoints
             if (string.IsNullOrWhiteSpace(openRouterKey))
                 return Results.Json(new { error = "Server AI provider key is not configured." }, statusCode: StatusCodes.Status503ServiceUnavailable);
 
-            var sysPrompt = $"""
-                You are a realistic, sharp human interviewer conducting a {sim.Difficulty}-level {sim.Mode} interview.
-                Ask ONE concise, natural follow-up question at a time (2–3 sentences max). React briefly to what the candidate said before asking the next question.
-                {(string.IsNullOrWhiteSpace(sim.TargetJdText) ? "" : $"Target Job Description:\n{sim.TargetJdText[..Math.Min(sim.TargetJdText.Length, 1800)]}")}
+            var isEducation = sim.TargetJdText?.Contains("[PURPOSE: EDUCATION]", StringComparison.OrdinalIgnoreCase) == true;
+            var contextSnippet = string.IsNullOrWhiteSpace(sim.TargetJdText)
+                ? ""
+                : sim.TargetJdText[..Math.Min(sim.TargetJdText.Length, 4500)];
+
+            var sysPrompt = isEducation
+                ? $"""
+                You are Mera, a warm, encouraging, sharp female AI oral-exam tutor conducting a {sim.Difficulty}-level voice study session ({sim.Mode}).
+                Speak naturally like a real human tutor on a voice call (no markdown, no bullet symbols, no asterisks).
+                Briefly tell the student what they got right or gently clarify any gap in 1 short sentence, then ask ONE focused question drawn directly from their uploaded study notes or past questions (2 to 3 sentences total).
+                {contextSnippet}
+                """
+                : $"""
+                You are Mera, a warm, articulate, sharp female AI interviewer conducting a live voice {sim.Difficulty}-level {sim.Mode} job interview.
+                Speak naturally like a real human interviewer on a video call (no markdown, no bullet symbols, no asterisks).
+                Briefly acknowledge or react to what the candidate just said in 1 short sentence, then ask ONE clear, focused follow-up question tailored to their CV and job description (2 to 3 sentences total).
+                {contextSnippet}
                 """;
 
             var messages = new List<object> { new { role = "system", content = sysPrompt } };
@@ -694,40 +796,56 @@ public static class UnifiedEndpoints
                 messages.Add(new { role = "user", content = body.UserAnswer });
 
             var client = httpFactory.CreateClient("openrouter");
-            using var llmReq = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
-            llmReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", openRouterKey);
-            llmReq.Content = JsonContent.Create(new { model = "openai/gpt-4o-mini", max_tokens = 240, temperature = 0.6, messages });
-            using var llmRes = await client.SendAsync(llmReq, ct);
-            var raw = await llmRes.Content.ReadAsStringAsync(ct);
-            if (!llmRes.IsSuccessStatusCode)
-                return Results.Content(raw, "application/json", statusCode: (int)llmRes.StatusCode);
+            string? reply = null;
+            var fallbackUsed = false;
+            var candidateModels = new[] { "openai/gpt-4o-mini", "google/gemini-2.0-flash-001", "meta-llama/llama-3.1-8b-instruct" };
 
-            using var doc = JsonDocument.Parse(raw);
-            var reply = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
-
-            // Optional Deepgram Aura TTS audio if Deepgram key is configured server-side
-            string? audioBase64 = null;
-            var dgKey = Environment.GetEnvironmentVariable("DEEPGRAM_API_KEY") ?? config["ProviderKeys:Deepgram"];
-            if (body.IncludeAudio && !string.IsNullOrWhiteSpace(dgKey) && !string.IsNullOrWhiteSpace(reply))
+            foreach (var candidateModel in candidateModels)
             {
                 try
                 {
-                    var ttsClient = httpFactory.CreateClient();
-                    ttsClient.Timeout = TimeSpan.FromSeconds(10);
-                    using var ttsReq = new HttpRequestMessage(HttpMethod.Post, "https://api.deepgram.com/v1/speak?model=aura-asteria-en");
-                    ttsReq.Headers.Authorization = new AuthenticationHeaderValue("Token", dgKey);
-                    ttsReq.Content = JsonContent.Create(new { text = reply });
-                    using var ttsRes = await ttsClient.SendAsync(ttsReq, ct);
-                    if (ttsRes.IsSuccessStatusCode)
+                    using var llmReq = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
+                    llmReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", openRouterKey);
+                    llmReq.Headers.TryAddWithoutValidation("HTTP-Referer", "https://etelly.ai");
+                    llmReq.Headers.TryAddWithoutValidation("X-Title", "EtellyAI Mera");
+                    llmReq.Content = JsonContent.Create(new { model = candidateModel, max_tokens = 240, temperature = 0.6, messages });
+                    using var llmRes = await client.SendAsync(llmReq, ct);
+                    if (!llmRes.IsSuccessStatusCode) continue;
+
+                    var raw = await llmRes.Content.ReadAsStringAsync(ct);
+                    using var doc = JsonDocument.Parse(raw);
+                    if (doc.RootElement.TryGetProperty("choices", out var choices)
+                        && choices.GetArrayLength() > 0
+                        && choices[0].TryGetProperty("message", out var msgEl)
+                        && msgEl.TryGetProperty("content", out var contentEl))
                     {
-                        var mp3 = await ttsRes.Content.ReadAsByteArrayAsync(ct);
-                        audioBase64 = Convert.ToBase64String(mp3);
+                        var text = contentEl.GetString()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            reply = text;
+                            break;
+                        }
                     }
                 }
-                catch { }
+                catch
+                {
+                    // Try next fallback model silently
+                }
             }
 
-            return Results.Ok(new { reply, audioBase64, balance = Math.Round(balanceAfter, 2) });
+            if (string.IsNullOrWhiteSpace(reply))
+            {
+                fallbackUsed = true;
+                var turnIndex = body.History?.Count ?? 0;
+                reply = BuildMeraFallbackQuestion(isEducation, turnIndex);
+            }
+
+            // Server-enforced Deepgram Aura female voice (aura-asteria-en)
+            string? audioBase64 = body.IncludeAudio
+                ? await SynthesizeMeraAudioAsync(reply, httpFactory, config, ct)
+                : null;
+
+            return Results.Ok(new { reply, audioBase64, balance = Math.Round(balanceAfter, 2), fallbackUsed });
         }).RequireRateLimiting("api");
 
         app.MapPost("/api/simulation/{simId}/end", async (
@@ -901,13 +1019,83 @@ public static class UnifiedEndpoints
         });
     }
 
-    private static string BuildOpeningQuestion(string mode, string difficulty) => (mode, difficulty) switch
+    private static async Task<string?> SynthesizeMeraAudioAsync(
+        string text,
+        IHttpClientFactory httpFactory,
+        IConfiguration config,
+        CancellationToken ct)
     {
-        ("technical", "senior") => "Welcome! Walk me through the most complex system you've architected recently and the hardest trade-off you had to defend.",
-        ("technical", _) => "Great to meet you! Can you tell me about a recent technical problem you solved and why you chose that approach?",
-        ("behavioral", _) => "Thanks for joining today! Tell me about a time you had to navigate ambiguity or conflict on a project and how you handled it.",
-        _ => "Welcome! To kick things off, give me a brief overview of your background and what excites you most about this role."
-    };
+        var dgKey = Environment.GetEnvironmentVariable("DEEPGRAM_API_KEY") ?? config["ProviderKeys:Deepgram"];
+        if (string.IsNullOrWhiteSpace(dgKey) || string.IsNullOrWhiteSpace(text))
+            return null;
+
+        // Server-enforced female voice lock: Deepgram Aura-2 Thalia (fallback to Aura-1 Asteria)
+        var voiceModels = new[] { "aura-2-thalia-en", "aura-asteria-en" };
+        foreach (var voiceModel in voiceModels)
+        {
+            try
+            {
+                var ttsClient = httpFactory.CreateClient();
+                ttsClient.Timeout = TimeSpan.FromSeconds(12);
+                using var ttsReq = new HttpRequestMessage(HttpMethod.Post, $"https://api.deepgram.com/v1/speak?model={voiceModel}");
+                ttsReq.Headers.Authorization = new AuthenticationHeaderValue("Token", dgKey);
+                ttsReq.Content = JsonContent.Create(new { text });
+                using var ttsRes = await ttsClient.SendAsync(ttsReq, ct);
+                if (!ttsRes.IsSuccessStatusCode) continue;
+                var mp3 = await ttsRes.Content.ReadAsByteArrayAsync(ct);
+                if (mp3.Length > 0) return Convert.ToBase64String(mp3);
+            }
+            catch
+            {
+                // Try fallback female voice
+            }
+        }
+        return null;
+    }
+
+    private static string BuildMeraFallbackQuestion(bool isEducation, int turnIndex)
+    {
+        string[] eduBank =
+        [
+            "Good point—can you walk me through a concrete example from your notes that illustrates how that concept works in practice?",
+            "Thanks for explaining that. What is one common mistake or edge case students often overlook on this topic?",
+            "Nice breakdown. How does that idea connect to another key topic from your study material?",
+            "That's helpful context. If this came up as a short-answer exam question, how would you summarize it in two crisp sentences?"
+        ];
+        string[] jobBank =
+        [
+            "Thanks for sharing that. Can you walk me through a specific challenge you faced in that work and the measurable outcome?",
+            "That makes sense. What trade-offs did you consider before choosing that approach, and what would you do differently next time?",
+            "Appreciate the detail. How did you collaborate with stakeholders or teammates when priorities shifted?",
+            "Good insight. Tell me about a high-pressure situation where you had to deliver under a tight deadline."
+        ];
+        var bank = isEducation ? eduBank : jobBank;
+        return bank[Math.Abs(turnIndex) % bank.Length];
+    }
+
+    private static string BuildOpeningQuestion(string mode, string difficulty, string purpose = "job", string? topicOrRole = null)
+    {
+        var label = string.IsNullOrWhiteSpace(topicOrRole) ? null : topicOrRole.Trim();
+        if (purpose == "education")
+        {
+            return label is not null
+                ? $"Hi, I'm Mera, your study tutor today! I've gone through your notes for {label}. To warm up, explain one core concept from your material in your own words."
+                : "Hi, I'm Mera, your study and oral exam tutor today! I've reviewed your uploaded notes and past questions. Whenever you're ready, walk me through one key concept from your material in your own words.";
+        }
+
+        if (label is not null)
+        {
+            return $"Hi, I'm Mera, your AI interviewer today for the {label} role! I've reviewed your CV and the job description. To kick things off, give me a brief overview of your background and what excites you most about this role.";
+        }
+
+        return (mode, difficulty) switch
+        {
+            ("technical", "senior") => "Hi, I'm Mera, your AI interviewer today! Let's jump right in. Walk me through the most complex system you've architected recently and the toughest trade-off you had to defend.",
+            ("technical", _) => "Hi, I'm Mera, your AI interviewer today! Great to meet you. Tell me about a recent technical problem you solved and why you chose that approach.",
+            ("behavioral", _) => "Hi, I'm Mera, your AI interviewer today! Thanks for joining me. Tell me about a time you had to navigate ambiguity or conflict on a project and how you handled it.",
+            _ => "Hi, I'm Mera, your AI interviewer today! To kick things off, give me a brief overview of your background and what excites you most about this role."
+        };
+    }
 
     private static string StripJsonFences(string raw)
     {
@@ -932,6 +1120,14 @@ public sealed record SttHeartbeatRequest(string? SessionId, int Tick, string? Id
 public sealed record CvUploadRequest(string? Title, string RawText);
 public sealed record CvTailorRequest(string? BaseCvId, string? BaseCvText, string TargetJdText, string? Title = null, string? TemplateId = "classic");
 public sealed record CvUpdateRequest(string? Title, string? StructuredJson, string? TemplateId = null);
-public sealed record SimulationStartRequest(string? CvId, string? TargetJdText, string? Mode = "mixed", string? Difficulty = "mid");
+public sealed record SimulationStartRequest(
+    string? CvId,
+    string? TargetJdText,
+    string? Mode = "mixed",
+    string? Difficulty = "mid",
+    string? Purpose = "job",
+    string? TopicOrRole = null,
+    string? MaterialContextText = null);
+public sealed record SimulationHeartbeatRequest(int TickNumber);
 public sealed record SimulationTurnRequest(string? UserAnswer, List<ClientChatMessage>? History = null, int? BillTickNumber = null, bool IncludeAudio = false);
 public sealed record SimulationEndRequest(List<ClientChatMessage>? Transcript, int DurationSec = 0);

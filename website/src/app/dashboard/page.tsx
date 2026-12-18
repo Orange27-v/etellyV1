@@ -67,6 +67,7 @@ import {
 } from "@/components/ui/usage-charts";
 import { API_BASE } from "@/lib/utils";
 import { SUPPORTED_CV_ACCEPT, parseCvFile } from "@/lib/cv-file-parser";
+import { MeraInterviewStudio } from "@/components/mera-interview-studio";
 
 type UserProfile = { id: string; email: string; fullName: string; avatarUrl?: string | null };
 type UserNavTab =
@@ -1981,154 +1982,19 @@ export default function UserDashboardPage() {
             </div>
           )}
 
-          {/* AI SIMULATION TAB */}
+          {/* AI MOCK INTERVIEW STUDIO (MERA FULL-SCREEN VOICE) */}
           {activeTab === "simulation" && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
-                <CardHeader>
-                  <CardTitle className="text-sm font-bold text-[#2A1650]">Practice Studio</CardTitle>
-                  <CardDescription className="text-xs text-[#7B718F]">
-                    150 credits/min (75 cr per 30s tick)
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <select
-                    value={simMode}
-                    onChange={(e) => setSimMode(e.target.value as any)}
-                    className="w-full rounded-[8px] border border-[#2A1650]/12 bg-[#F6F3FC] px-3 py-2 text-xs text-[#2A1650]"
-                  >
-                    <option value="mixed">Mixed (HR + Hiring Manager)</option>
-                    <option value="behavioral">Behavioral (STAR)</option>
-                    <option value="technical">Technical / Role-Specific</option>
-                  </select>
-                  <select
-                    value={simDifficulty}
-                    onChange={(e) => setSimDifficulty(e.target.value as any)}
-                    className="w-full rounded-[8px] border border-[#2A1650]/12 bg-[#F6F3FC] px-3 py-2 text-xs text-[#2A1650]"
-                  >
-                    <option value="junior">Junior</option>
-                    <option value="mid">Mid-Level</option>
-                    <option value="senior">Senior / Lead</option>
-                  </select>
-                  <div className="flex gap-2">
-                    {!simId ? (
-                      <Button
-                        onClick={startSimulation}
-                        disabled={simBusy}
-                        className="flex-1 bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
-                      >
-                        <Play className="h-3.5 w-3.5 mr-1.5" /> Start
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={() => endSimulation()}
-                        disabled={simBusy}
-                        className="flex-1 bg-red-600 text-white hover:bg-red-700 font-semibold text-xs cursor-pointer"
-                      >
-                        <Square className="h-3.5 w-3.5 mr-1.5" /> End &amp; Score
-                      </Button>
-                    )}
-                    <Button
-                      variant="outline"
-                      onClick={toggleCamera}
-                      className="border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] cursor-pointer"
-                    >
-                      {camActive ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                  {camActive && (
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      muted
-                      playsInline
-                      className="w-full rounded-[10px] bg-black aspect-video object-cover"
-                    />
-                  )}
-                  {simError && <p className="text-xs text-red-600">{simError}</p>}
-                </CardContent>
-              </Card>
-
-              <Card className="lg:col-span-2 rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col">
-                <CardHeader>
-                  <CardTitle className="text-sm font-bold text-[#2A1650]">Live Voice &amp; Transcript</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-1 flex flex-col gap-3">
-                  <div className="flex-1 space-y-2.5 overflow-y-auto max-h-[320px]">
-                    {simTurns.length === 0 ? (
-                      <div className="py-14 text-center text-xs text-[#7B718F]">
-                        Click <strong className="text-[#2A1650]">Start</strong> to begin your mock interview session.
-                      </div>
-                    ) : (
-                      simTurns.map((t, i) => (
-                        <div
-                          key={i}
-                          className={`rounded-[12px] p-3 text-xs ${
-                            t.role === "assistant"
-                              ? "bg-[#F6F3FC] border border-[#2A1650]/10 text-[#2A1650]"
-                              : "bg-[#2A1650] text-white ml-8"
-                          }`}
-                        >
-                          <div
-                            className={`text-[10px] font-semibold uppercase mb-1 ${
-                              t.role === "assistant" ? "text-[#7B57E0]" : "text-[#C9B5FF]"
-                            }`}
-                          >
-                            {t.role === "assistant" ? "AI Interviewer" : "You"}
-                          </div>
-                          {t.content}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  {simId && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        sendSimulationAnswer(simInput);
-                      }}
-                      className="flex gap-2"
-                    >
-                      <Button
-                        type="button"
-                        onClick={toggleMic}
-                        className={
-                          micActive
-                            ? "bg-red-600 text-white hover:bg-red-700"
-                            : "bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/12 hover:bg-[#EDE6FA]"
-                        }
-                      >
-                        {micActive ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                      </Button>
-                      <Input
-                        value={simInput}
-                        onChange={(e) => setSimInput(e.target.value)}
-                        placeholder="Speak or type your answer…"
-                        className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] text-xs"
-                      />
-                      <Button
-                        type="submit"
-                        disabled={simBusy || !simInput.trim()}
-                        className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                      </Button>
-                    </form>
-                  )}
-                  {simReport && (
-                    <div className="rounded-[12px] border border-emerald-200 bg-emerald-50 p-4 space-y-2 text-xs">
-                      <div className="flex items-center justify-between font-bold text-emerald-800">
-                        <span className="flex items-center gap-1.5">
-                          <CheckCircle2 className="h-4 w-4" /> Scorecard
-                        </span>
-                        <span className="text-base text-[#2A1650]">{simReport.overallScore}/100</span>
-                      </div>
-                      <p className="text-[#54486B] leading-relaxed">{simReport.summary}</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+            <MeraInterviewStudio
+              balance={balance}
+              cvs={cvs.map((c) => ({ id: c.id, title: c.title, atsScore: c.atsScore }))}
+              selectedCvId={selectedCvId}
+              onSelectCvId={setSelectedCvId}
+              targetJd={targetJd}
+              onChangeTargetJd={setTargetJd}
+              apiCall={apiCall}
+              onBalanceUpdate={setBalance}
+              onSessionComplete={loadAllData}
+            />
           )}
 
           {/* USAGE HISTORY & ANALYTICS TAB */}
