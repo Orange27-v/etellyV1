@@ -275,6 +275,7 @@ export default function LandingPage() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [customPlanCredits, setCustomPlanCredits] = useState<string>("5000");
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 8);
@@ -784,7 +785,108 @@ export default function LandingPage() {
               ))}
             </div>
 
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-[8px] border border-brand/30 bg-brand-tint px-6 py-5">
+            {/* PLAN NEVER EXPIRES IMAGE CARD + CUSTOM CREDITS CALCULATOR */}
+            <div className="mt-8 grid gap-5 lg:grid-cols-12">
+              <Card className="lg:col-span-5 overflow-hidden border-line bg-surface flex flex-col justify-between">
+                <div className="bg-surface-2/80 border-b border-line p-6 flex items-center justify-center">
+                  <img
+                    src="/images/dashboard-hero-monoline.svg"
+                    alt="EtellyAI credit plans never expire"
+                    loading="lazy"
+                    className="h-36 w-auto object-contain"
+                  />
+                </div>
+                <CardContent className="p-6 space-y-2">
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                    Plan Never Expires
+                  </span>
+                  <h3 className="text-lg font-semibold text-ink">
+                    Pay once. Keep your credits forever.
+                  </h3>
+                  <p className="text-caption text-ink-2">
+                    No monthly billing and no expiration dates. Your credits stay in your unified wallet until you use them across Desktop Assistant, Chrome Extension, CV Builder, and Mera.
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-7 border-line bg-surface flex flex-col justify-between">
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-lg text-ink">Customize Your Credits</CardTitle>
+                      <CardDescription className="pt-1">
+                        Top up the exact amount you need — starting from 5,000 credits for ₦5,000 (₦1 per credit).
+                      </CardDescription>
+                    </div>
+                    <span className="inline-flex items-center rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold text-brand-ink shrink-0">
+                      Min 5,000 cr
+                    </span>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {(() => {
+                    const parsed = Math.max(5000, Math.round(Number(customPlanCredits) || 5000));
+                    return (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                          <div>
+                            <label className="block text-xs font-semibold text-ink-2 mb-1">
+                              Credits (min 5,000)
+                            </label>
+                            <input
+                              type="number"
+                              min={5000}
+                              max={500000}
+                              step={1000}
+                              value={customPlanCredits}
+                              onChange={(e) => setCustomPlanCredits(e.target.value)}
+                              className="w-full h-11 rounded-[8px] border border-line bg-surface-2 px-3.5 text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-brand/30"
+                            />
+                          </div>
+                          <div className="rounded-[8px] border border-line bg-surface-2 px-4 py-2.5 h-11 flex items-center justify-between sm:mt-5">
+                            <span className="text-xs font-medium text-ink-3">You Pay</span>
+                            <span className="text-lg font-bold text-ink">
+                              ₦{parsed.toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {[5000, 10000, 15000, 25000].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setCustomPlanCredits(String(preset))}
+                              className={`rounded-full px-3 py-1 text-xs font-semibold border transition-colors cursor-pointer ${
+                                parsed === preset
+                                  ? "bg-ink text-white border-ink"
+                                  : "bg-surface-2 text-ink-2 border-line hover:text-ink"
+                              }`}
+                            >
+                              {preset.toLocaleString()} cr · ₦{preset.toLocaleString()}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <span className="text-xs text-ink-3">
+                            Instant Paystack checkout · Plan never expires
+                          </span>
+                          <a href="/dashboard" className="shrink-0">
+                            <Button size="default">
+                              <KeyRound className="h-4 w-4" />
+                              Buy {parsed.toLocaleString()} Credits (₦{parsed.toLocaleString()})
+                            </Button>
+                          </a>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-[8px] border border-brand/30 bg-brand-tint px-6 py-5">
               <div className="flex items-start gap-3.5 text-center sm:text-left">
                 <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-brand-strong text-white mt-0.5">
                   <WhatsAppIcon className="h-5 w-5" />

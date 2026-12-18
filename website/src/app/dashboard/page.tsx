@@ -25,6 +25,7 @@ import {
   MicOff,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Play,
   Search,
   Send,
@@ -90,6 +91,7 @@ type UserLicense = {
   signedKey: string;
   status: string;
   createdAtUtc: string;
+  keyName?: string | null;
 };
 
 type CvItem = {
@@ -177,8 +179,11 @@ export default function UserDashboardPage() {
   // Analytics + Licenses + Ledger
   const [licenses, setLicenses] = useState<UserLicense[]>([]);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
+  const [keyNameInput, setKeyNameInput] = useState("");
   const [hwidInput, setHwidInput] = useState("");
   const [keyBusy, setKeyBusy] = useState(false);
+  const [editingKeyId, setEditingKeyId] = useState<string | null>(null);
+  const [editingKeyName, setEditingKeyName] = useState("");
   const [transactions, setTransactions] = useState<TxItem[]>([]);
   const [featureUsage, setFeatureUsage] = useState<{ feature: string; spent: number; runs: number }[]>([]);
   const [dailyUsage, setDailyUsage] = useState<{ day: string; spent: number; added: number }[]>([]);
@@ -187,6 +192,7 @@ export default function UserDashboardPage() {
   // Paystack checkout state
   const [payBusy, setPayBusy] = useState(false);
   const [payMsg, setPayMsg] = useState("");
+  const [customCreditsInput, setCustomCreditsInput] = useState("5000");
   const [pendingSandbox, setPendingSandbox] = useState<{
     reference: string;
     planName: string;
@@ -350,10 +356,19 @@ export default function UserDashboardPage() {
           await loadAllData();
 
           const params = new URLSearchParams(window.location.search);
+          const requestedTab = params.get("tab") as UserNavTab | null;
+          if (
+            requestedTab &&
+            ["overview", "cv", "simulation", "keys", "billing", "ledger", "apps", "profile", "help"].includes(
+              requestedTab
+            )
+          ) {
+            setActiveTab(requestedTab);
+          }
           const psRef = params.get("reference") || params.get("trxref");
           if (psRef) {
-            await verifyPaystackRef(psRef);
-            window.history.replaceState({}, "", "/dashboard");
+            window.location.href = `/payment/success?reference=${encodeURIComponent(psRef)}`;
+            return;
           }
         }
       } finally {
@@ -502,10 +517,14 @@ export default function UserDashboardPage() {
       const res = await apiCall("/api/user/licenses/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ machineId: hwidInput.trim() || null }),
+        body: JSON.stringify({
+          machineId: hwidInput.trim() || null,
+          keyName: keyNameInput.trim() || null,
+        }),
       });
       if (res.ok) {
         setHwidInput("");
+        setKeyNameInput("");
         await loadAllData();
       }
     } finally {
@@ -513,17 +532,45 @@ export default function UserDashboardPage() {
     }
   }
 
-  async function handleStartPaystack(planTier: string) {
+  async function handleRenameKey(licenseId: string) {
+    const clean = editingKeyName.trim();
+    if (!clean) return;
+    setKeyBusy(true);
+    try {
+      const res = await apiCall(`/api/user/licenses/${encodeURIComponent(licenseId)}/name`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keyName: clean }),
+      });
+      if (res.ok) {
+        setEditingKeyId(null);
+        setEditingKeyName("");
+        await loadAllData();
+      }
+    } finally {
+      setKeyBusy(false);
+    }
+  }
+
+  async function handleStartPaystack(planTier: string, customCredits?: number) {
     setPayBusy(true);
     setPayMsg("");
     setPendingSandbox(null);
     try {
+      if (planTier === "custom") {
+        const amt = Math.round(Number(customCredits || 0));
+        if (!Number.isFinite(amt) || amt < 5000) {
+          throw new Error("Minimum custom top-up is 5,000 credits (₦5,000).");
+        }
+      }
       const res = await apiCall("/api/payments/paystack/initialize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           planTier,
-          callbackUrl: `${window.location.origin}/dashboard`,
+          customCredits: planTier === "custom" ? Math.round(Number(customCredits)) : null,
+          callbackUrl: `${window.location.origin}/payment/success`,
+          cancelUrl: `${window.location.origin}/payment/failed?reason=Payment+was+cancelled.`,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1535,66 +1582,158 @@ export default function UserDashboardPage() {
             </div>
           )}
 
-          {/* MY LICENSE KEYS TAB (NOT HIDDEN, COPY ANYTIME) */}
+          {/* LICENSE KEYS TAB */}
           {activeTab === "keys" && (
-            <div className="space-y-5">
-              <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
-                <CardHeader>
-                  <CardTitle className="text-sm font-bold text-[#2A1650]">Generate / Bind New License Key</CardTitle>
-                  <CardDescription className="text-xs text-[#7B718F]">
-                    Leave Machine ID blank for Chrome Extension / universal use, or paste your Windows HWID to bind to your PC.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col sm:flex-row gap-3">
-                  <Input
-                    value={hwidInput}
-                    onChange={(e) => setHwidInput(e.target.value)}
-                    placeholder="Optional Windows HWID (e.g. HWID-XXXX-XXXX)"
-                    className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] font-mono text-xs"
-                  />
-                  <Button
-                    onClick={handleGenerateKey}
-                    disabled={keyBusy}
-                    className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold cursor-pointer shrink-0"
-                  >
-                    {keyBusy ? "Generating…" : "Generate Key"}
-                  </Button>
-                </CardContent>
-              </Card>
+            <div className="max-w-5xl mx-auto space-y-5">
+              {/* HERO VISUAL BANNER */}
+              <div className="rounded-[16px] bg-white border border-[#2A1650]/10 p-6 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <div className="space-y-2 text-center sm:text-left">
+                  <Badge className="bg-[#F6F3FC] text-[#7B57E0] border border-[#2A1650]/10 font-semibold text-[11px]">
+                    Unified Wallet Sync
+                  </Badge>
+                  <h2 className="text-lg font-bold text-[#2A1650] tracking-tight">
+                    One License Key across every device
+                  </h2>
+                  <p className="text-xs text-[#54486B] max-w-lg leading-relaxed">
+                    Paste your key into the Desktop Assistant or Chrome Extension to sync your credit balance, 16 AI models, and CV Builder resumes automatically. Keys are masked on screen for privacy—click Copy Key anytime.
+                  </p>
+                </div>
+                <img
+                  src="/images/cv-foundry-illustration.svg"
+                  alt="Unified EtellyAI License Keys"
+                  className="h-32 w-auto shrink-0 object-contain"
+                />
+              </div>
+
+              {/* GENERATE KEY + QUICK SYNC GUIDE */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <Card className="lg:col-span-7 rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold text-[#2A1650]">
+                      Generate / Bind New License Key
+                    </CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Give your key a memorable name (e.g. &ldquo;Work Laptop&rdquo;). Leave Machine ID blank for Chrome Extension / universal use.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <Input
+                        value={keyNameInput}
+                        onChange={(e) => setKeyNameInput(e.target.value)}
+                        placeholder="Key Name (e.g. Work Laptop)"
+                        className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] text-xs h-10 rounded-[10px]"
+                      />
+                      <Input
+                        value={hwidInput}
+                        onChange={(e) => setHwidInput(e.target.value)}
+                        placeholder="Optional Windows HWID"
+                        className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] font-mono text-xs h-10 rounded-[10px]"
+                      />
+                    </div>
+                    <Button
+                      onClick={handleGenerateKey}
+                      disabled={keyBusy}
+                      className="w-full sm:w-auto bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold cursor-pointer h-10 px-5"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 mr-1.5" />
+                      {keyBusy ? "Generating…" : "Generate Key"}
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                <Card className="lg:col-span-5 rounded-[16px] border-[#2A1650]/10 bg-[#F8F7FC] text-[#2A1650] shadow-none">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-[#7B57E0]">
+                      How to Link Your Key
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-xs text-[#54486B]">
+                    <div><strong className="text-[#2A1650]">1.</strong> Click <strong>Copy Key</strong> on any active key below.</div>
+                    <div><strong className="text-[#2A1650]">2.</strong> Open Desktop Assistant or Chrome Extension settings.</div>
+                    <div><strong className="text-[#2A1650]">3.</strong> Paste once—your credits &amp; CVs stay synced live.</div>
+                  </CardContent>
+                </Card>
+              </div>
 
               <div className="space-y-3">
                 {licenses.length === 0 ? (
-                  <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#7B718F] p-8 text-center text-xs shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
-                    No keys yet. Click <strong className="text-[#2A1650]">Generate Key</strong> above or buy a credit plan with Paystack.
+                  <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#7B718F] p-10 text-center text-xs shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    No keys yet. Click <strong className="text-[#2A1650]">Generate Key</strong> above or top up credits in <strong>Credits &amp; Billing</strong>.
                   </Card>
                 ) : (
                   licenses.map((lic) => (
                     <Card
                       key={lic.licenseId}
-                      className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]"
+                      className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]"
                     >
-                      <CardHeader className="pb-2 flex flex-row items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Badge className="bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/10 uppercase text-[10px] font-bold">
-                            {lic.planTier}
-                          </Badge>
-                          <Badge
-                            className={
-                              lic.status === "active"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-red-50 text-red-700 border border-red-200"
-                            }
-                          >
-                            {lic.status}
-                          </Badge>
-                          <span className="text-xs text-[#54486B]">
-                            {Math.round(lic.creditsAllocated).toLocaleString()} credits · {lic.machineId || "Universal / Extension"}
-                          </span>
+                      <CardHeader className="pb-2.5 flex flex-row items-start justify-between gap-3">
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          {editingKeyId === lic.licenseId ? (
+                            <div className="flex items-center gap-2 max-w-sm">
+                              <Input
+                                value={editingKeyName}
+                                onChange={(e) => setEditingKeyName(e.target.value)}
+                                placeholder="Enter key name…"
+                                className="h-8 bg-[#F6F3FC] border-[#2A1650]/15 text-xs text-[#2A1650]"
+                              />
+                              <Button
+                                size="sm"
+                                onClick={() => handleRenameKey(lic.licenseId)}
+                                disabled={keyBusy || !editingKeyName.trim()}
+                                className="h-8 px-3 bg-[#2A1650] text-white text-xs cursor-pointer"
+                              >
+                                Save
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setEditingKeyId(null)}
+                                className="h-8 px-2 text-xs text-[#7B718F]"
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-[#2A1650] truncate">
+                                {lic.keyName || "My License Key"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingKeyId(lic.licenseId);
+                                  setEditingKeyName(lic.keyName || "My License Key");
+                                }}
+                                className="p-1 rounded text-[#7B718F] hover:text-[#2A1650] hover:bg-[#F6F3FC] cursor-pointer"
+                                title="Rename license key"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge className="bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/10 uppercase text-[10px] font-bold">
+                              {lic.planTier}
+                            </Badge>
+                            <Badge
+                              className={
+                                lic.status === "active"
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                  : "bg-red-50 text-red-700 border border-red-200"
+                              }
+                            >
+                              {lic.status}
+                            </Badge>
+                            <span className="text-xs text-[#54486B]">
+                              {Math.round(lic.creditsAllocated).toLocaleString()} credits · {lic.machineId || "Universal / Extension"}
+                            </span>
+                          </div>
                         </div>
                         <Button
                           size="sm"
                           onClick={() => copyKey(lic.signedKey, lic.licenseId)}
-                          className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold cursor-pointer"
+                          className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold cursor-pointer shrink-0"
                         >
                           {copiedKeyId === lic.licenseId ? (
                             <Check className="h-3.5 w-3.5 mr-1.5" />
@@ -1619,6 +1758,114 @@ export default function UserDashboardPage() {
           {/* PAYSTACK CREDIT PLANS TAB */}
           {activeTab === "billing" && (
             <div className="space-y-5">
+              {/* IMAGE CARD: PLAN NEVER EXPIRES + CUSTOM CREDIT BUILDER */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Never Expires Image Card */}
+                <Card className="lg:col-span-5 rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between overflow-hidden">
+                  <div className="p-5 pb-2 flex items-center justify-center bg-[#F8F7FC] border-b border-[#2A1650]/8">
+                    <img
+                      src="/images/dashboard-hero-monoline.svg"
+                      alt="Your EtellyAI credit plan never expires"
+                      className="h-36 w-auto object-contain"
+                    />
+                  </div>
+                  <CardContent className="p-5 space-y-2">
+                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px]">
+                      Plan Never Expires
+                    </Badge>
+                    <h3 className="text-base font-bold text-[#2A1650]">
+                      One-time credits. Zero expiry.
+                    </h3>
+                    <p className="text-xs text-[#54486B] leading-relaxed">
+                      Every plan and custom top-up stays in your unified wallet forever—no monthly subscriptions, no rollover limits. Use across Desktop Assistant, Chrome Extension, CV Builder, and Mera anytime.
+                    </p>
+                  </CardContent>
+                </Card>
+
+                {/* Custom Credit Top-Up Card (Min 1,500 cr = ₦1,500) */}
+                <Card className="lg:col-span-7 rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <CardTitle className="text-base font-bold text-[#2A1650]">
+                          Customize Your Credits
+                        </CardTitle>
+                        <CardDescription className="text-xs text-[#7B718F] mt-0.5">
+                          Choose any amount starting from 5,000 credits (₦5,000). ₦1 = 1 credit.
+                        </CardDescription>
+                      </div>
+                      <Badge className="bg-[#F6F3FC] text-[#7B57E0] border border-[#2A1650]/10 font-semibold text-[11px] shrink-0">
+                        Min 5,000 cr
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {(() => {
+                      const parsed = Math.max(0, Math.round(Number(customCreditsInput) || 0));
+                      const isValid = parsed >= 5000 && parsed <= 500000;
+                      return (
+                        <>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold text-[#54486B]">
+                                Credits Amount
+                              </label>
+                              <Input
+                                type="number"
+                                min={5000}
+                                max={500000}
+                                step={1000}
+                                value={customCreditsInput}
+                                onChange={(e) => setCustomCreditsInput(e.target.value)}
+                                className="h-11 rounded-[10px] bg-[#F6F3FC] border-[#2A1650]/15 text-base font-bold text-[#2A1650]"
+                              />
+                            </div>
+                            <div className="rounded-[10px] bg-[#F8F7FC] border border-[#2A1650]/10 px-4 py-2.5 flex items-center justify-between h-11">
+                              <span className="text-xs font-medium text-[#7B718F]">Total Price</span>
+                              <span className="text-lg font-extrabold text-[#2A1650]">
+                                ₦{parsed.toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {[5000, 10000, 15000, 25000, 50000].map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() => setCustomCreditsInput(String(preset))}
+                                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer border ${
+                                  parsed === preset
+                                    ? "bg-[#2A1650] text-white border-[#2A1650]"
+                                    : "bg-[#F6F3FC] text-[#54486B] border-[#2A1650]/10 hover:bg-[#EDE6FA]"
+                                }`}
+                              >
+                                {preset.toLocaleString()} cr · ₦{preset.toLocaleString()}
+                              </button>
+                            ))}
+                          </div>
+
+                          {!isValid && (
+                            <p className="text-xs text-rose-600 font-medium">
+                              Enter at least 5,000 credits (₦5,000) to top up.
+                            </p>
+                          )}
+
+                          <Button
+                            onClick={() => handleStartPaystack("custom", parsed)}
+                            disabled={payBusy || !isValid}
+                            className="w-full bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold cursor-pointer"
+                          >
+                            <CreditCard className="h-4 w-4 mr-2" />
+                            Pay ₦{parsed.toLocaleString()} for {parsed.toLocaleString()} Credits
+                          </Button>
+                        </>
+                      );
+                    })()}
+                  </CardContent>
+                </Card>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {CREDIT_PLANS.map((plan) => (
                   <Card
@@ -1638,7 +1885,7 @@ export default function UserDashboardPage() {
                         <span className="text-3xl font-extrabold text-[#2A1650]">
                           ₦{plan.priceNgn.toLocaleString()}
                         </span>
-                        <span className="text-xs text-[#7B718F] ml-2">one-time</span>
+                        <span className="text-xs text-[#7B718F] ml-2">one-time · never expires</span>
                       </div>
                       <CardDescription className="text-xs text-[#7B57E0] font-semibold pt-1">
                         {plan.credits.toLocaleString()} Unified Credits + Copyable License Key
@@ -1676,7 +1923,9 @@ export default function UserDashboardPage() {
                   </CardHeader>
                   <CardContent className="flex flex-wrap gap-3">
                     <Button
-                      onClick={() => verifyPaystackRef(pendingSandbox.reference)}
+                      onClick={() => {
+                        window.location.href = `/payment/success?reference=${encodeURIComponent(pendingSandbox.reference)}`;
+                      }}
                       disabled={payBusy}
                       className="bg-emerald-600 text-white hover:bg-emerald-700 font-semibold cursor-pointer"
                     >
@@ -1684,8 +1933,11 @@ export default function UserDashboardPage() {
                     </Button>
                     <Button
                       variant="ghost"
-                      onClick={() => setPendingSandbox(null)}
-                      className="text-[#54486B] hover:text-[#2A1650]"
+                      onClick={() => {
+                        setPendingSandbox(null);
+                        window.location.href = "/payment/failed?reason=Payment+was+cancelled.";
+                      }}
+                      className="text-[#54486B] hover:text-[#2A1650] cursor-pointer"
                     >
                       Cancel
                     </Button>
@@ -2143,21 +2395,76 @@ export default function UserDashboardPage() {
             </div>
           )}
 
-          {/* APPS TAB */}
+          {/* DOWNLOADS TAB */}
           {activeTab === "apps" && (
-            <div className="max-w-4xl mx-auto space-y-5">
+            <div className="max-w-5xl mx-auto space-y-6">
+              {/* FEATURED WINDOWS HERO BANNER */}
+              <div className="rounded-[16px] bg-white border border-[#2A1650]/10 overflow-hidden shadow-[0_1px_3px_rgba(42,22,80,0.04)] grid grid-cols-1 lg:grid-cols-12">
+                <div className="lg:col-span-6 p-6 sm:p-7 flex flex-col justify-center space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px]">
+                      Windows 10 &amp; 11 Ready
+                    </Badge>
+                    <Badge className="bg-[#F6F3FC] text-[#54486B] border border-[#2A1650]/10 text-[11px]">
+                      Mac Apple Silicon &amp; Intel Coming Soon
+                    </Badge>
+                  </div>
+                  <h2 className="text-xl font-bold text-[#2A1650] tracking-tight">
+                    Get EtellyAI Desktop Assistant
+                  </h2>
+                  <p className="text-xs text-[#54486B] leading-relaxed">
+                    Private floating companion invisible to screen sharing, with live audio capture, 16 AI models, and built-in Phone Remote—synced to your account.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <Link
+                      href="/download"
+                      className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#2A1650] text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#3a206b] transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Open Downloads Page
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("keys")}
+                      className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/12 px-4 py-2.5 text-xs font-semibold hover:bg-[#EDE6FA] transition-colors cursor-pointer"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" /> Copy License Key
+                    </button>
+                  </div>
+                </div>
+                <div className="lg:col-span-6 bg-[#F8F7FC] border-t lg:border-t-0 lg:border-l border-[#2A1650]/8">
+                  <img
+                    src="/images/hero-hud.jpg"
+                    alt="EtellyAI Desktop Assistant"
+                    className="h-full w-full min-h-[210px] object-cover object-center"
+                  />
+                </div>
+              </div>
+
+              {/* 3 VISUAL PLATFORM CARDS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between">
-                  <CardHeader>
-                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#2A1650] flex items-center justify-center mb-2">
-                      <Laptop className="h-5 w-5" />
+                <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] overflow-hidden flex flex-col justify-between">
+                  <div>
+                    <div className="aspect-[16/9] w-full overflow-hidden border-b border-[#2A1650]/8 bg-[#F8F7FC]">
+                      <img
+                        src="/images/desktop-clean.png"
+                        alt="Desktop Assistant for Windows"
+                        loading="lazy"
+                        className="h-full w-full object-cover object-top"
+                      />
                     </div>
-                    <CardTitle className="text-sm font-bold">Desktop Assistant</CardTitle>
-                    <CardDescription className="text-xs text-[#7B718F]">
-                      Private floating companion for Windows (Mac coming soon).
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <CardTitle className="text-sm font-bold">Desktop Assistant</CardTitle>
+                        <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">
+                          Windows
+                        </Badge>
+                      </div>
+                      <CardDescription className="text-xs text-[#7B718F]">
+                        Stealth floating assistant with right-edge collapse and auto-updates.
+                      </CardDescription>
+                    </CardHeader>
+                  </div>
+                  <CardContent className="pt-2">
                     <Link
                       href="/download"
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#2A1650] text-white py-2 text-xs font-semibold hover:bg-[#3a206b] transition-colors"
@@ -2167,19 +2474,31 @@ export default function UserDashboardPage() {
                   </CardContent>
                 </Card>
 
-                <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between">
-                  <CardHeader>
-                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#7B57E0] flex items-center justify-center mb-2">
-                      <Sparkles className="h-5 w-5" />
+                <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] overflow-hidden flex flex-col justify-between">
+                  <div>
+                    <div className="aspect-[16/9] w-full overflow-hidden border-b border-[#2A1650]/8 bg-[#F8F7FC]">
+                      <img
+                        src="/images/hero-slide-2-interview.jpg"
+                        alt="Chrome Side Panel Extension"
+                        loading="lazy"
+                        className="h-full w-full object-cover object-center"
+                      />
                     </div>
-                    <CardTitle className="text-sm font-bold">Chrome Extension</CardTitle>
-                    <CardDescription className="text-xs text-[#7B718F]">
-                      Side-panel assistant for browser interviews &amp; assessments.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <CardTitle className="text-sm font-bold">Chrome Extension</CardTitle>
+                        <Badge className="bg-[#F6F3FC] text-[#7B57E0] border border-[#2A1650]/10 text-[10px]">
+                          Win &amp; Mac
+                        </Badge>
+                      </div>
+                      <CardDescription className="text-xs text-[#7B718F]">
+                        Side-panel assistant for browser interviews and coding assessments.
+                      </CardDescription>
+                    </CardHeader>
+                  </div>
+                  <CardContent className="pt-2">
                     <Link
-                      href="/apps/chrome"
+                      href="/apps/chrome-extension"
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/12 py-2 text-xs font-semibold hover:bg-[#EDE6FA] transition-colors"
                     >
                       Open Setup Guide <ArrowUpRight className="h-3.5 w-3.5" />
@@ -2187,17 +2506,29 @@ export default function UserDashboardPage() {
                   </CardContent>
                 </Card>
 
-                <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between">
-                  <CardHeader>
-                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#2A1650] flex items-center justify-center mb-2">
-                      <Smartphone className="h-5 w-5" />
+                <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] overflow-hidden flex flex-col justify-between">
+                  <div>
+                    <div className="aspect-[16/9] w-full overflow-hidden border-b border-[#2A1650]/8 bg-[#F8F7FC]">
+                      <img
+                        src="/images/phone-remote.jpg"
+                        alt="Phone Web Remote"
+                        loading="lazy"
+                        className="h-full w-full object-cover object-center"
+                      />
                     </div>
-                    <CardTitle className="text-sm font-bold">Phone Remote</CardTitle>
-                    <CardDescription className="text-xs text-[#7B718F]">
-                      View answers and control sessions discreetly from your phone.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <CardTitle className="text-sm font-bold">Phone Remote</CardTitle>
+                        <Badge className="bg-[#F6F3FC] text-[#54486B] border border-[#2A1650]/10 text-[10px]">
+                          iOS &amp; Android
+                        </Badge>
+                      </div>
+                      <CardDescription className="text-xs text-[#7B718F]">
+                        Scan the QR code to read answers and control sessions from your phone.
+                      </CardDescription>
+                    </CardHeader>
+                  </div>
+                  <CardContent className="pt-2">
                     <Link
                       href="/apps/phone-remote"
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/12 py-2 text-xs font-semibold hover:bg-[#EDE6FA] transition-colors"
@@ -2210,45 +2541,113 @@ export default function UserDashboardPage() {
             </div>
           )}
 
-          {/* PROFILE TAB */}
+          {/* ACCOUNT TAB */}
           {activeTab === "profile" && (
-            <div className="max-w-2xl mx-auto">
-              <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
-                <CardHeader className="flex flex-row items-center gap-4">
-                  <Avatar className="h-14 w-14 border border-[#2A1650]/12">
-                    <AvatarFallback className="bg-[#2A1650] text-white text-lg font-bold">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <CardTitle className="text-base font-bold text-[#2A1650]">{user.fullName}</CardTitle>
-                    <CardDescription className="text-xs text-[#7B718F]">{user.email}</CardDescription>
+            <div className="max-w-4xl mx-auto space-y-5">
+              {/* PROFILE HERO CARD WITH ILLUSTRATION */}
+              <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] overflow-hidden">
+                <div className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
+                  <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                    <Avatar className="h-16 w-16 border-2 border-[#7B57E0]/25">
+                      <AvatarFallback className="bg-[#2A1650] text-white text-xl font-bold">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <h2 className="text-lg font-bold text-[#2A1650]">{user.fullName}</h2>
+                        <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                          Google Verified
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-[#7B718F]">{user.email}</p>
+                      <p className="text-[11px] text-[#54486B]">
+                        Unified EtellyAI Member · Credits never expire
+                      </p>
+                    </div>
                   </div>
+                  <img
+                    src="/images/dashboard-hero-monoline.svg"
+                    alt="Your EtellyAI Account"
+                    className="h-28 w-auto shrink-0 object-contain"
+                  />
+                </div>
+              </Card>
+
+              {/* 4 ACCOUNT METRICS */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/10 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">Available Credits</div>
+                  <div className="text-2xl font-extrabold text-[#2A1650] mt-1">
+                    {Math.round(balance).toLocaleString()}
+                  </div>
+                </div>
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/10 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">Lifetime Spent</div>
+                  <div className="text-2xl font-extrabold text-[#2A1650] mt-1">
+                    {Math.round(lifetimeSpent).toLocaleString()}
+                  </div>
+                </div>
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/10 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">Saved CVs</div>
+                  <div className="text-2xl font-extrabold text-[#2A1650] mt-1">{counts.cvCount}</div>
+                </div>
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/10 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">License Keys</div>
+                  <div className="text-2xl font-extrabold text-[#2A1650] mt-1">{counts.licenseCount}</div>
+                </div>
+              </div>
+
+              {/* CONNECTED PLATFORMS & SESSION CONTROLS */}
+              <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-bold text-[#2A1650]">Connected Workspace</CardTitle>
+                  <CardDescription className="text-xs text-[#7B718F]">
+                    Your wallet and CV Builder stay automatically synced across all EtellyAI apps.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
-                      <div className="text-[11px] text-[#7B718F]">Credits</div>
-                      <div className="text-lg font-bold text-[#2A1650]">
-                        {Math.round(balance).toLocaleString()}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { name: "Web Dashboard", status: "Active now" },
+                      { name: "Desktop Assistant", status: licenses.length > 0 ? "Key Ready" : "Needs Key" },
+                      { name: "Chrome Extension", status: licenses.length > 0 ? "Key Ready" : "Needs Key" },
+                    ].map((p) => (
+                      <div
+                        key={p.name}
+                        className="rounded-[12px] bg-[#F8F7FC] border border-[#2A1650]/8 p-3.5 flex items-center justify-between gap-2"
+                      >
+                        <span className="text-xs font-semibold text-[#2A1650]">{p.name}</span>
+                        <span className="rounded-full bg-white border border-[#2A1650]/10 px-2 py-0.5 text-[10px] font-semibold text-[#7B57E0]">
+                          {p.status}
+                        </span>
                       </div>
-                    </div>
-                    <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
-                      <div className="text-[11px] text-[#7B718F]">Saved CVs</div>
-                      <div className="text-lg font-bold text-[#2A1650]">{counts.cvCount}</div>
-                    </div>
-                    <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
-                      <div className="text-[11px] text-[#7B718F]">License Keys</div>
-                      <div className="text-lg font-bold text-[#2A1650]">{counts.licenseCount}</div>
-                    </div>
+                    ))}
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-[#2A1650]/8">
-                    <span className="text-xs text-[#7B718F]">Signed in with Google</span>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#2A1650]/8">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => setActiveTab("billing")}
+                        className="bg-[#2A1650] text-white hover:bg-[#3a206b] text-xs font-semibold cursor-pointer"
+                      >
+                        <CreditCard className="h-3.5 w-3.5 mr-1.5" /> Top Up Credits
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setActiveTab("keys")}
+                        className="border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] text-xs font-semibold cursor-pointer"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 mr-1.5" /> Manage Keys
+                      </Button>
+                    </div>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={handleLogout}
-                      className="border-[#2A1650]/15 text-[#2A1650] hover:bg-[#F6F3FC] text-xs font-semibold cursor-pointer"
+                      className="border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
                     >
                       <LogOut className="h-3.5 w-3.5 mr-1.5" /> Sign out
                     </Button>
@@ -2258,31 +2657,100 @@ export default function UserDashboardPage() {
             </div>
           )}
 
-          {/* HELP TAB */}
+          {/* HELP CENTER TAB */}
           {activeTab === "help" && (
-            <div className="max-w-3xl mx-auto space-y-5">
-              <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
-                <CardHeader>
-                  <CardTitle className="text-base font-bold text-[#2A1650]">Quick Start Guide</CardTitle>
-                  <CardDescription className="text-xs text-[#7B718F]">
-                    Three simple steps to get ready for your interview.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3 text-xs text-[#54486B]">
-                  <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
-                    <div className="font-bold text-[#2A1650] mb-0.5">1. Upload your CV</div>
-                    Go to <strong>CV Builder</strong> and drop your PDF or Word resume. It syncs automatically to your Desktop Assistant and Chrome Extension.
+            <div className="max-w-5xl mx-auto space-y-6">
+              {/* HELP HERO CARD WITH IMAGE */}
+              <div className="rounded-[16px] bg-white border border-[#2A1650]/10 p-6 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <div className="space-y-2.5 text-center sm:text-left">
+                  <Badge className="bg-[#F6F3FC] text-[#7B57E0] border border-[#2A1650]/10 font-semibold text-[11px]">
+                    Help Center
+                  </Badge>
+                  <h2 className="text-xl font-bold text-[#2A1650] tracking-tight">
+                    Everything you need to ace your next interview
+                  </h2>
+                  <p className="text-xs text-[#54486B] max-w-lg leading-relaxed">
+                    Follow the 3-step quick start below to connect your Desktop Assistant, tailor your CV, or launch a live voice session with Mera.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      onClick={() => setActiveTab("cv")}
+                      className="bg-[#2A1650] text-white hover:bg-[#3a206b] text-xs font-semibold cursor-pointer"
+                    >
+                      Open CV Builder
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setActiveTab("simulation")}
+                      className="border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] text-xs font-semibold cursor-pointer"
+                    >
+                      Practice with Mera
+                    </Button>
                   </div>
-                  <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
-                    <div className="font-bold text-[#2A1650] mb-0.5">2. Copy your License Key</div>
-                    Open <strong>My Keys</strong>, copy your key, and paste it into the Desktop Assistant or Chrome Extension to link your credit wallet.
-                  </div>
-                  <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
-                    <div className="font-bold text-[#2A1650] mb-0.5">3. Practice or Go Live</div>
-                    Use <strong>Practice</strong> for timed mock interviews with instant scorecards, or launch the Desktop Assistant during live calls.
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+                <img
+                  src="/images/simulation-illustration.jpg"
+                  alt="EtellyAI Interview Preparation Guide"
+                  className="h-36 sm:h-40 w-auto rounded-[12px] border border-[#2A1650]/8 object-cover shrink-0"
+                />
+              </div>
+
+              {/* 2-COLUMN GUIDE + SHORTCUTS & FAQ */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <Card className="lg:col-span-7 rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold text-[#2A1650]">Quick Start Guide</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Get fully set up in under 2 minutes.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3 text-xs text-[#54486B]">
+                    <div className="rounded-[12px] bg-[#F8F7FC] border border-[#2A1650]/8 p-4">
+                      <div className="font-bold text-[#2A1650] mb-1">1. Upload your CV (Free)</div>
+                      Go to <strong>CV Builder</strong> and drop your PDF or Word resume. It syncs automatically to your Desktop Assistant, Chrome Extension, and Mera.
+                    </div>
+                    <div className="rounded-[12px] bg-[#F8F7FC] border border-[#2A1650]/8 p-4">
+                      <div className="font-bold text-[#2A1650] mb-1">2. Copy &amp; Paste your License Key</div>
+                      Open <strong>License Keys</strong>, click <strong>Copy Key</strong>, and paste it into the Desktop Assistant or Chrome Extension to link your credit balance.
+                    </div>
+                    <div className="rounded-[12px] bg-[#F8F7FC] border border-[#2A1650]/8 p-4">
+                      <div className="font-bold text-[#2A1650] mb-1">3. Practice with Mera or Go Live</div>
+                      Use <strong>Mock Interviews</strong> for live voice prep with downloadable PDF/DOCX scorecards, or launch the Desktop Assistant during real calls.
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="lg:col-span-5 rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold text-[#2A1650]">Shortcuts &amp; Essentials</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Handy hotkeys and credit facts.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2.5 text-xs">
+                    {[
+                      { key: "Ctrl + Enter", desc: "Generate instant answer in Desktop Assistant" },
+                      { key: "Ctrl + H", desc: "Show or hide Desktop Assistant instantly" },
+                      { key: "Alt + Shift + E", desc: "Open Chrome Side Panel on any tab" },
+                    ].map((s) => (
+                      <div
+                        key={s.key}
+                        className="flex items-center justify-between gap-3 rounded-[10px] bg-[#F8F7FC] border border-[#2A1650]/8 px-3.5 py-2.5"
+                      >
+                        <span className="text-[#54486B]">{s.desc}</span>
+                        <kbd className="rounded bg-white border border-[#2A1650]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#2A1650] shrink-0">
+                          {s.key}
+                        </kbd>
+                      </div>
+                    ))}
+                    <div className="rounded-[10px] bg-emerald-50 border border-emerald-200 p-3 text-[11px] text-emerald-800 mt-2">
+                      <strong>Credits never expire.</strong> Top up once from ₦5,000 and use your balance at your own pace across every tool.
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           )}
         </main>

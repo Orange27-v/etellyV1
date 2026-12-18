@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260" fill="none">
+  <ellipse cx="160" cy="138" rx="116" ry="92" fill="#FFF1F2"/>
+
+  <!-- Small raindrop / muted shapes -->
+  <path d="M70 72C70 72 64 81 64 85C64 88.5 66.7 91 70 91C73.3 91 76 88.5 76 85C76 81 70 72 70 72Z" fill="#FDA4AF" stroke="#2A1650" stroke-width="2.2"/>
+  <circle cx="250" cy="76" r="4.5" fill="#FECDD3" stroke="#2A1650" stroke-width="2.2"/>
+
+  <!-- Curly hair -->
+  <path d="M126 98C112 90 110 68 126 62C128 46 150 42 160 54C170 40 194 46 194 64C210 62 218 78 206 90C212 100 202 112 190 108" fill="#2A1650" stroke="#2A1650" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Sad face -->
+  <path d="M128 96C128 128 144 146 162 146C180 146 194 128 194 104C194 88 180 80 160 80C140 80 128 86 128 96Z" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Worried brows & eyes -->
+  <path d="M140 99L152 96" stroke="#2A1650" stroke-width="3" stroke-linecap="round"/>
+  <path d="M184 99L172 96" stroke="#2A1650" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="148" cy="108" r="2.8" fill="#2A1650"/>
+  <circle cx="176" cy="108" r="2.8" fill="#2A1650"/>
+  <!-- Sad frown -->
+  <path d="M151 129C156 122 168 122 173 129" stroke="#2A1650" stroke-width="3.6" stroke-linecap="round"/>
+
+  <!-- Shoulders -->
+  <path d="M110 222C114 176 134 150 162 150C190 150 210 176 214 222" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Floating Cancelled / Failed Badge -->
+  <circle cx="222" cy="192" r="28" fill="#E11D48" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M212 182L232 202M232 182L212 202" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+</svg>

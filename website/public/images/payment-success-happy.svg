@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260" fill="none">
+  <ellipse cx="160" cy="138" rx="116" ry="92" fill="#ECFDF5"/>
+
+  <!-- Celebration sparkles & confetti -->
+  <path d="M58 76L61 68L64 76L72 79L64 82L61 90L58 82L50 79L58 76Z" fill="#10B981"/>
+  <path d="M254 64L257 56L260 64L268 67L260 70L257 78L254 70L246 67L254 64Z" fill="#7B57E0"/>
+  <circle cx="80" cy="48" r="5" fill="#C9B5FF" stroke="#2A1650" stroke-width="2.2"/>
+  <circle cx="246" cy="112" r="4.5" fill="#A7F3D0" stroke="#2A1650" stroke-width="2.2"/>
+
+  <!-- Curly hair -->
+  <path d="M126 96C112 88 110 66 126 60C128 44 150 40 160 52C170 38 194 44 194 62C210 60 218 76 206 88C212 98 202 110 190 106" fill="#2A1650" stroke="#2A1650" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Happy face -->
+  <path d="M128 94C128 126 144 144 162 144C180 144 194 126 194 102C194 86 180 78 160 78C140 78 128 84 128 94Z" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Happy arched eyes -->
+  <path d="M142 106C145 101 151 101 154 106" stroke="#2A1650" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M170 106C173 101 179 101 182 106" stroke="#2A1650" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Big happy smile -->
+  <path d="M149 122C155 131 169 131 175 122" stroke="#2A1650" stroke-width="3.8" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <circle cx="139" cy="116" r="4.5" fill="#C9B5FF" opacity="0.65"/>
+  <circle cx="185" cy="116" r="4.5" fill="#C9B5FF" opacity="0.65"/>
+
+  <!-- Torso + Raised celebratory arms -->
+  <path d="M108 220C112 174 132 148 162 148C192 148 212 174 216 220" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M116 176C98 158 92 134 100 116" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M208 176C226 158 232 134 224 116" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Floating Success Checkmark Badge -->
+  <circle cx="222" cy="192" r="28" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M210 192L218 200L235 183" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

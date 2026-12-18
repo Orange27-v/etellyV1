@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Briefcase,
   CheckCircle2,
+  Download,
   FileText,
   GraduationCap,
   MessageSquareText,
@@ -27,6 +28,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SUPPORTED_CV_ACCEPT, parseCvFile } from "@/lib/cv-file-parser";
+import {
+  downloadReportDocx,
+  downloadReportPdf,
+  downloadReportTxt,
+  type ExportableReport,
+} from "@/lib/report-exporter";
 
 type UploadedDoc = {
   id: string;
@@ -100,6 +107,7 @@ export function MeraInterviewStudio({
   const [studyDocs, setStudyDocs] = useState<UploadedDoc[]>([]);
   const [studyNotesText, setStudyNotesText] = useState("");
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
+  const [showValidation, setShowValidation] = useState(false);
 
   const cvUploadRef = useRef<HTMLInputElement | null>(null);
   const jdUploadRef = useRef<HTMLInputElement | null>(null);
@@ -620,6 +628,7 @@ export function MeraInterviewStudio({
   function handleSwitchPurpose(next: "job" | "education") {
     setPurpose(next);
     setMode(next === "education" ? "oral_exam" : "mixed");
+    setShowValidation(false);
     setError("");
   }
 
@@ -630,11 +639,38 @@ export function MeraInterviewStudio({
     setStudyDocs([]);
     setStudyNotesText("");
     onChangeTargetJd("");
+    setShowValidation(false);
     setError("");
+  }
+
+  // Validate all required fields (excluding optional ones) before starting
+  const hasTopicOrRole = topicOrRole.trim().length > 0;
+  const hasCv = Boolean(uploadedCvDoc || selectedCvId);
+  const hasJd = Boolean(uploadedJdDoc || targetJd.trim().length > 0);
+  const hasStudyMaterial = Boolean(studyDocs.length > 0 || studyNotesText.trim().length > 0);
+  const hasEnoughCredits = balance >= 150;
+
+  const missingRequirements: string[] = [];
+  if (!hasTopicOrRole) {
+    missingRequirements.push(purpose === "job" ? "Target Role" : "Course or Subject");
+  }
+  if (purpose === "job") {
+    if (!hasCv) missingRequirements.push("Your CV (upload a file or select a saved CV)");
+    if (!hasJd) missingRequirements.push("Job Description (upload a file or paste text)");
+  } else {
+    if (!hasStudyMaterial) missingRequirements.push("Notes or Past Questions (upload a file or paste text)");
+  }
+  if (!hasEnoughCredits) {
+    missingRequirements.push("At least 150 credits in your wallet");
   }
 
   // Launch full-screen pop-out studio with Mera
   async function handleStartWithMera() {
+    setShowValidation(true);
+    if (missingRequirements.length > 0) {
+      setError(`Please complete all required fields before starting: ${missingRequirements.join(" · ")}.`);
+      return;
+    }
     setError("");
     setReport(null);
     setBusy(true);
@@ -875,7 +911,8 @@ export function MeraInterviewStudio({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-[#54486B]">
-                      {purpose === "job" ? "Target Role" : "Course or Subject"}
+                      {purpose === "job" ? "Target Role" : "Course or Subject"}{" "}
+                      <span className="text-rose-600">*</span>
                     </label>
                     <Input
                       value={topicOrRole}
@@ -885,7 +922,11 @@ export function MeraInterviewStudio({
                           ? "e.g. Senior Frontend Engineer"
                           : "e.g. Organic Chemistry Midterm"
                       }
-                      className="bg-white border-[#2A1650]/15 text-[#2A1650] placeholder:text-[#7B718F] text-xs h-10 rounded-[10px]"
+                      className={`bg-white text-[#2A1650] placeholder:text-[#7B718F] text-xs h-10 rounded-[10px] ${
+                        showValidation && !hasTopicOrRole
+                          ? "border-rose-400 ring-1 ring-rose-200"
+                          : "border-[#2A1650]/15"
+                      }`}
                     />
                   </div>
 
@@ -1011,9 +1052,15 @@ export function MeraInterviewStudio({
             {purpose === "job" ? (
               <>
                 {/* 1. UPLOAD CV CARD */}
-                <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <Card
+                  className={`rounded-[16px] bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] ${
+                    showValidation && !hasCv ? "border-rose-400 ring-1 ring-rose-200" : "border-[#2A1650]/10"
+                  }`}
+                >
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-[15px] font-bold text-[#2A1650]">Your CV / Resume</CardTitle>
+                    <CardTitle className="text-[15px] font-bold text-[#2A1650]">
+                      Your CV / Resume <span className="text-rose-600">*</span>
+                    </CardTitle>
                     <CardDescription className="text-xs text-[#7B718F]">
                       Upload your CV (PDF, DOCX, TXT, RTF) or choose one saved in CV Builder.
                     </CardDescription>
@@ -1086,10 +1133,14 @@ export function MeraInterviewStudio({
                 </Card>
 
                 {/* 2. UPLOAD JOB DESCRIPTION FILE CARD */}
-                <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <Card
+                  className={`rounded-[16px] bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] ${
+                    showValidation && !hasJd ? "border-rose-400 ring-1 ring-rose-200" : "border-[#2A1650]/10"
+                  }`}
+                >
                   <CardHeader className="pb-3">
                     <CardTitle className="text-[15px] font-bold text-[#2A1650]">
-                      Job Description File
+                      Job Description File <span className="text-rose-600">*</span>
                     </CardTitle>
                     <CardDescription className="text-xs text-[#7B718F]">
                       Upload the role spec as PDF, DOCX, or TXT so Mera grills you on real requirements.
@@ -1144,10 +1195,14 @@ export function MeraInterviewStudio({
               </>
             ) : (
               /* EDUCATION MODE: UPLOAD LECTURE NOTES & PAST QUESTIONS (EDUVA RESOURCES CARD) */
-              <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+              <Card
+                className={`rounded-[16px] bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] ${
+                  showValidation && !hasStudyMaterial ? "border-rose-400 ring-1 ring-rose-200" : "border-[#2A1650]/10"
+                }`}
+              >
                 <CardHeader className="pb-3">
                   <CardTitle className="text-[15px] font-bold text-[#2A1650]">
-                    Notes &amp; Past Questions
+                    Notes &amp; Past Questions <span className="text-rose-600">*</span>
                   </CardTitle>
                   <CardDescription className="text-xs text-[#7B718F]">
                     Upload one or more study files (PDF, DOCX, TXT, MD, RTF). Mera will quiz you directly from them.
@@ -1237,14 +1292,21 @@ export function MeraInterviewStudio({
               Available Balance:{" "}
               <strong className="text-[#2A1650]">{Math.round(balance).toLocaleString()} cr</strong>
             </span>
-            <span className="hidden sm:inline text-[#2A1650]/20">•</span>
-            <span className="text-[#7B718F]">
-              {purpose === "job"
-                ? `${uploadedCvDoc || selectedCvId ? "CV ready" : "No CV attached"} · ${
-                    uploadedJdDoc || targetJd.trim() ? "JD ready" : "No JD attached"
-                  }`
-                : `${studyDocs.length} study ${studyDocs.length === 1 ? "file" : "files"} attached`}
-            </span>
+            {missingRequirements.length === 0 ? (
+              <>
+                <span className="hidden sm:inline text-[#2A1650]/20">•</span>
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> All requirements ready
+                </span>
+              </>
+            ) : showValidation ? (
+              <>
+                <span className="hidden sm:inline text-[#2A1650]/20">•</span>
+                <span className="text-rose-600 font-medium">
+                  Missing: {missingRequirements.length} required {missingRequirements.length === 1 ? "item" : "items"}
+                </span>
+              </>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
@@ -1285,23 +1347,70 @@ export function MeraInterviewStudio({
         {/* POST-INTERVIEW FEEDBACK REPORT */}
         {report && !ending && (
           <Card className="rounded-[16px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_4px_rgba(42,22,80,0.05)]">
-            <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-[#2A1650]/8">
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#2A1650]/8">
               <div>
                 <CardTitle className="text-base font-bold flex items-center gap-2 text-[#2A1650]">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                   Mera&apos;s Interview Scorecard
                 </CardTitle>
                 <CardDescription className="text-xs text-[#7B718F] mt-0.5">
-                  Completed {mode} ({difficulty}) mock interview
+                  {topicOrRole.trim() ? `${topicOrRole.trim()} · ` : ""}
+                  {purpose === "education" ? "Education & Exam Prep" : "Job Interview"} ({difficulty})
                 </CardDescription>
               </div>
-              <div className="text-right">
-                <div className="text-3xl font-extrabold text-[#2A1650] leading-none">
-                  {report.overallScore}
-                  <span className="text-sm font-medium text-[#7B718F]">/100</span>
-                </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#7B57E0] mt-1">
-                  Overall Score
+              <div className="flex flex-wrap items-center gap-3">
+                {(() => {
+                  const buildPayload = (): ExportableReport => ({
+                    title: topicOrRole.trim() || (purpose === "education" ? "Study Session" : "Mock Interview"),
+                    purpose,
+                    mode,
+                    difficulty,
+                    dateLabel: new Date().toLocaleString(),
+                    overallScore: report.overallScore,
+                    communication: report.communication,
+                    technicalDepth: report.technicalDepth,
+                    confidence: report.confidence,
+                    summary: report.summary,
+                    feedback: report.feedback || [],
+                    transcript: turns,
+                  });
+                  return (
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => downloadReportPdf(buildPayload())}
+                        className="h-8 px-2.5 text-[11px] font-semibold border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] cursor-pointer"
+                      >
+                        <Download className="h-3 w-3 mr-1" /> PDF
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => downloadReportDocx(buildPayload())}
+                        className="h-8 px-2.5 text-[11px] font-semibold border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] cursor-pointer"
+                      >
+                        <Download className="h-3 w-3 mr-1" /> DOCX
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => downloadReportTxt(buildPayload())}
+                        className="h-8 px-2.5 text-[11px] font-semibold border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] cursor-pointer"
+                      >
+                        <Download className="h-3 w-3 mr-1" /> TXT
+                      </Button>
+                    </div>
+                  );
+                })()}
+                <div className="text-right pl-2 border-l border-[#2A1650]/10">
+                  <div className="text-3xl font-extrabold text-[#2A1650] leading-none">
+                    {report.overallScore}
+                    <span className="text-sm font-medium text-[#7B718F]">/100</span>
+                  </div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#7B57E0] mt-1">
+                    Overall Score
+                  </div>
                 </div>
               </div>
             </CardHeader>

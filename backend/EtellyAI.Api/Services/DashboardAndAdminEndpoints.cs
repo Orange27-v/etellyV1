@@ -157,7 +157,7 @@ public static class DashboardAndAdminEndpoints
             await conn.OpenAsync(ct);
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = """
-                SELECT license_id, plan_tier, credits_allocated, machine_id, signed_key, status, valid_from_utc, expires_at_utc, created_at_utc
+                SELECT license_id, plan_tier, credits_allocated, machine_id, signed_key, status, valid_from_utc, expires_at_utc, created_at_utc, notes
                 FROM licenses
                 WHERE user_id = @uid
                 ORDER BY created_at_utc DESC;
@@ -176,7 +176,8 @@ public static class DashboardAndAdminEndpoints
                     status = r.GetString(5),
                     validFromUtc = r.GetDateTime(6),
                     expiresAtUtc = r.GetDateTime(7),
-                    createdAtUtc = r.GetDateTime(8)
+                    createdAtUtc = r.GetDateTime(8),
+                    keyName = r.IsDBNull(9) ? null : r.GetString(9)
                 });
             }
 
@@ -197,6 +198,9 @@ public static class DashboardAndAdminEndpoints
 
             var wallet = await ledger.EnsureAndGetWalletAsync(authed.UserId, 0, ct);
             var hwid = string.IsNullOrWhiteSpace(body.MachineId) ? null : body.MachineId.Trim().ToUpperInvariant();
+            var keyName = string.IsNullOrWhiteSpace(body.KeyName) ? "My License Key" : body.KeyName.Trim();
+            if (keyName.Length > 80) keyName = keyName[..80];
+
             var (licenseId, signedKey) = await IssueUserLicenseAsync(
                 authed.UserId,
                 authed.Email,
@@ -206,10 +210,38 @@ public static class DashboardAndAdminEndpoints
                 hwid,
                 keys,
                 licenseRepo,
-                "User generated key from dashboard",
+                keyName,
                 ct);
 
-            return Results.Ok(new { licenseId, signedKey, machineId = hwid });
+            return Results.Ok(new { licenseId, signedKey, machineId = hwid, keyName });
+        }).RequireRateLimiting("api");
+
+        app.MapPatch("/api/user/licenses/{licenseId}/name", async (
+            string licenseId,
+            RenameUserKeyRequest body,
+            UserAuthService userAuth,
+            HttpRequest req,
+            CancellationToken ct) =>
+        {
+            var authed = userAuth.GetAuthenticatedUser(req);
+            if (authed is null) return Results.Unauthorized();
+
+            var cleanName = (body.KeyName ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(cleanName))
+                return Results.BadRequest(new { error = "Key name cannot be empty." });
+            if (cleanName.Length > 80) cleanName = cleanName[..80];
+
+            await using var conn = new MySqlConnection(connStr);
+            await conn.OpenAsync(ct);
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "UPDATE licenses SET notes = @name WHERE license_id = @lid AND user_id = @uid;";
+            cmd.Parameters.AddWithValue("@name", cleanName);
+            cmd.Parameters.AddWithValue("@lid", licenseId);
+            cmd.Parameters.AddWithValue("@uid", authed.UserId);
+            var rows = await cmd.ExecuteNonQueryAsync(ct);
+            return rows > 0
+                ? Results.Ok(new { ok = true, licenseId, keyName = cleanName })
+                : Results.NotFound(new { error = "License key not found." });
         }).RequireRateLimiting("api");
 
         // =========================================================================
@@ -227,8 +259,20 @@ public static class DashboardAndAdminEndpoints
             if (authed is null) return Results.Unauthorized();
 
             var tierId = (body.PlanTier ?? "starter").Trim().ToLowerInvariant();
-            if (!PaystackPlans.TryGetValue(tierId, out var plan))
-                return Results.BadRequest(new { error = "Invalid plan tier. Choose starter, standard, or pro." });
+            (string Name, int AmountNgn, double Credits) plan;
+            if (tierId == "custom")
+            {
+                if (body.CustomCredits is null || body.CustomCredits.Value < 5000)
+                    return Results.BadRequest(new { error = "Minimum custom top-up is 5,000 credits (₦5,000)." });
+                if (body.CustomCredits.Value > 500000)
+                    return Results.BadRequest(new { error = "Maximum single custom top-up is 500,000 credits." });
+                var cr = body.CustomCredits.Value;
+                plan = ($"Custom Top-Up ({cr:N0} cr)", cr, cr);
+            }
+            else if (!PaystackPlans.TryGetValue(tierId, out plan))
+            {
+                return Results.BadRequest(new { error = "Invalid plan tier. Choose starter, standard, pro, or custom." });
+            }
 
             var reference = $"ETELLY_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}_{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
             var now = DateTime.UtcNow;
@@ -265,7 +309,13 @@ public static class DashboardAndAdminEndpoints
                     amount = plan.AmountNgn * 100, // kobo
                     reference,
                     callback_url = body.CallbackUrl,
-                    metadata = new { userId = authed.UserId, planTier = tierId, credits = plan.Credits }
+                    metadata = new
+                    {
+                        userId = authed.UserId,
+                        planTier = tierId,
+                        credits = plan.Credits,
+                        cancel_action = body.CancelUrl
+                    }
                 });
                 using var psRes = await client.SendAsync(psReq, ct);
                 var raw = await psRes.Content.ReadAsStringAsync(ct);
@@ -801,7 +851,8 @@ public static class DashboardAndAdminEndpoints
 
 public sealed record RegisterUserRequest(string Email, string? FullName, string Password, string? MachineId = null);
 public sealed record LoginUserRequest(string Email, string Password);
-public sealed record GenerateUserKeyRequest(string? MachineId = null);
-public sealed record PaystackInitRequest(string PlanTier, string? CallbackUrl = null);
+public sealed record GenerateUserKeyRequest(string? MachineId = null, string? KeyName = null);
+public sealed record RenameUserKeyRequest(string KeyName);
+public sealed record PaystackInitRequest(string PlanTier, string? CallbackUrl = null, int? CustomCredits = null, string? CancelUrl = null);
 public sealed record PaystackVerifyRequest(string Reference, string? MachineId = null);
 public sealed record AdminBanUserRequest(bool Banned, string? Reason = null);
