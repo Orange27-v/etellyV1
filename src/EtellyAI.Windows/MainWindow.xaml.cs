@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly GlobalHotkeyService _hotkeyService = new();
     private readonly WasapiMicCapture _micCapture = new();
     private readonly WasapiSystemAudioCapture _systemAudioCapture = new();
+    private readonly UnifiedCloudClient _cloudClient = new();
     private SttWebSocketClient? _micSttClient;
     private SttWebSocketClient? _systemSttClient;
     private RemoteControlServer? _remoteServer;
@@ -56,6 +57,11 @@ public partial class MainWindow : Window
     private bool _isOwnDialogOpen;
     private bool _isClickThrough;
     private bool _isCursorLocked;
+    private bool _isCollapsedToEdge;
+    private double _restoreLeft;
+    private double _restoreTop;
+    private double _restoreWidth = 740;
+    private double _restoreHeight = 590;
     private DateTime _lockStartedUtc;
     private readonly DispatcherTimer _lockTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private readonly DispatcherTimer _topmostWatchdog = new() { Interval = TimeSpan.FromMilliseconds(450) };
@@ -81,6 +87,12 @@ public partial class MainWindow : Window
         _topmostWatchdog.Tick += OnTopmostWatchdogTick;
         _topmostWatchdog.Start();
         Deactivated += (_, _) => ReassertTopmost();
+        Activated += (_, _) => _ = _cloudClient.FetchBalanceAsync();
+        _cloudClient.OnBalanceUpdated += bal => Dispatcher.BeginInvoke(() =>
+        {
+            _wallet = _wallet with { CreditsRemaining = Math.Max(0, bal), UpdatedAt = DateTimeOffset.UtcNow };
+            PostToHud("WALLET_UPDATED", BuildWalletPayload());
+        });
         _sttMeterTimer.Tick += OnSttMeterTick;
         _sttMeterTimer.Start();
         _sttInactivityTimer.Tick += OnSttInactivityTick;
@@ -153,6 +165,10 @@ public partial class MainWindow : Window
 
             await _localStore.InitializeAsync();
             await _cvService.GetSavedProfileAsync();
+
+            UnifiedCloudClient.RegisterCustomUriScheme();
+            _cloudClient.ConfigureApiBase(_apiUrl);
+            _ = _cloudClient.TryRestoreSavedSessionAsync();
 
             _remoteServer = new RemoteControlServer(GetRemoteSnapshot, ExecuteRemoteCommandAsync);
             _remoteServer.OnPhoneConnected += () => Dispatcher.Invoke(() => PostToHud("REMOTE_CONNECTED", new { connected = true }));
@@ -614,6 +630,8 @@ public partial class MainWindow : Window
                         }
 
                         PostToHud("WALLET_UPDATED", BuildWalletPayload());
+                        _cloudClient.ConfigureApiBase(_apiUrl);
+                        _ = _cloudClient.ExchangeLicenseKeyAsync(rawKey, hwid);
                         PostToHud("LICENSE_RESULT", new
                         {
                             ok = true,
@@ -676,6 +694,14 @@ public partial class MainWindow : Window
                     }
                     break;
 
+                case "COLLAPSE_TO_EDGE":
+                    SetCollapsedToEdge(true);
+                    break;
+
+                case "RESTORE_FROM_EDGE":
+                    SetCollapsedToEdge(false);
+                    break;
+
                 case "EXIT_APP":
                     Close();
                     break;
@@ -689,6 +715,44 @@ public partial class MainWindow : Window
                 "startup.log");
             Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
             File.AppendAllText(logPath, $"[{DateTimeOffset.Now:O}] WebMessage: {ex}\n");
+        }
+    }
+
+    private void SetCollapsedToEdge(bool collapsed)
+    {
+        if (collapsed == _isCollapsedToEdge) return;
+
+        var workArea = SystemParameters.WorkArea;
+        if (collapsed)
+        {
+            if (_isCursorLocked) ReleaseCursorLock();
+            _restoreLeft = Left;
+            _restoreTop = Top;
+            _restoreWidth = Width > 140 ? Width : 740;
+            _restoreHeight = Height > 100 ? Height : 590;
+
+            _isCollapsedToEdge = true;
+            MinWidth = 100;
+            MinHeight = 36;
+            Width = 114;
+            Height = 44;
+            Left = workArea.Right - Width;
+            Top = Math.Clamp(_restoreTop + 6, workArea.Top + 12, Math.Max(workArea.Top + 12, workArea.Bottom - Height - 12));
+            ReassertTopmost();
+            PostToHud("COLLAPSE_STATE_CHANGED", new { collapsed = true });
+        }
+        else
+        {
+            _isCollapsedToEdge = false;
+            MinWidth = 460;
+            MinHeight = 320;
+            Width = Math.Min(_restoreWidth > 0 ? _restoreWidth : 740, workArea.Width);
+            Height = Math.Min(_restoreHeight > 0 ? _restoreHeight : 590, workArea.Height);
+            Left = Math.Clamp(_restoreLeft, workArea.Left, Math.Max(workArea.Left, workArea.Right - Width));
+            Top = Math.Clamp(_restoreTop, workArea.Top, Math.Max(workArea.Top, workArea.Bottom - Height));
+            ReassertTopmost();
+            BringToFocus();
+            PostToHud("COLLAPSE_STATE_CHANGED", new { collapsed = false });
         }
     }
 

@@ -71,6 +71,28 @@ public sealed class LicenseRepository
         cmd.CommandText = schemaSql;
         await cmd.ExecuteNonQueryAsync(ct);
 
+        // Safe idempotent column migrations for existing users tables
+        string[] safeAlterStatements =
+        [
+            "ALTER TABLE users ADD COLUMN google_sub VARCHAR(191) NULL UNIQUE",
+            "ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) NULL",
+            "ALTER TABLE users ADD COLUMN avatar_url VARCHAR(500) NULL",
+            "ALTER TABLE users ADD COLUMN trial_claimed TINYINT(1) NOT NULL DEFAULT 0"
+        ];
+        foreach (var alter in safeAlterStatements)
+        {
+            try
+            {
+                await using var alterCmd = conn.CreateCommand();
+                alterCmd.CommandText = alter;
+                await alterCmd.ExecuteNonQueryAsync(ct);
+            }
+            catch (MySqlException ex) when (ex.Number == 1060)
+            {
+                // Duplicate column name: already migrated
+            }
+        }
+
         // Enforce database-level immutability on signed licenses:
         // once issued, signed_key, credits_allocated, machine_id, plan_tier, and user_id cannot be mutated.
         await using (var dropTrig = conn.CreateCommand())

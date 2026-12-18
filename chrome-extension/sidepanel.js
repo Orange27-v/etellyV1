@@ -1,32 +1,15 @@
 (() => {
-  const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-  const DEEPGRAM_QUERY =
-    "model=nova-3&language=en-US&smart_format=true&interim_results=true&endpointing=300&no_delay=true&vad_events=true&encoding=linear16&sample_rate=16000&channels=1";
-  const DEEPGRAM_ENDPOINTS = [
-    `wss://api.eu.deepgram.com/v1/listen?${DEEPGRAM_QUERY}`,
-    `wss://api.deepgram.com/v1/listen?${DEEPGRAM_QUERY}`
-  ];
+  const DEFAULT_API_BASE = "http://127.0.0.1:5000";
   const INACTIVITY_TIMEOUT_MS = 2 * 60 * 1000;
-  const WS_CONNECT_TIMEOUT_MS = 6000;
-  const FETCH_TIMEOUT_MS = 25000;
+  const FETCH_TIMEOUT_MS = 30000;
 
-  // Load hidden keys into private closure scope and wipe global immediately.
-  let hiddenOpenRouterKey = "";
-  let hiddenDeepgramKey = "";
-  try {
-    if (window.__ETELLY_CFG__) {
-      if (window.__ETELLY_CFG__.k) hiddenOpenRouterKey = atob(window.__ETELLY_CFG__.k).trim();
-      if (window.__ETELLY_CFG__.d) hiddenDeepgramKey = atob(window.__ETELLY_CFG__.d).trim();
-    }
-  } catch {
-    hiddenOpenRouterKey = "";
-    hiddenDeepgramKey = "";
-  }
-  try {
-    delete window.__ETELLY_CFG__;
-  } catch {
-    window.__ETELLY_CFG__ = undefined;
-  }
+  let apiBase = DEFAULT_API_BASE;
+  let accessToken = "";
+  let refreshToken = "";
+  let clientInstanceId = "";
+  let creditsBalance = null;
+  let activeCvContext = "";
+  let walletSocket = null;
 
   const el = {
     reel: document.getElementById("reel"),
@@ -35,13 +18,22 @@
     transcriptText: document.getElementById("transcript-text"),
     chatForm: document.getElementById("chat-form"),
     chatInput: document.getElementById("chat-input"),
+    modelSelect: document.getElementById("model-select"),
     btnListen: document.getElementById("btn-listen"),
     listenLabel: document.getElementById("listen-label"),
     btnAnswer: document.getElementById("btn-answer"),
     btnAuto: document.getElementById("btn-auto"),
     btnDetail: document.getElementById("btn-detail"),
     btnCopy: document.getElementById("btn-copy"),
-    btnClear: document.getElementById("btn-clear")
+    btnClear: document.getElementById("btn-clear"),
+    btnExtAuth: document.getElementById("btn-ext-auth"),
+    authGate: document.getElementById("auth-gate"),
+    btnCloseAuth: document.getElementById("btn-close-auth"),
+    extKeyInput: document.getElementById("ext-key-input"),
+    extApiInput: document.getElementById("ext-api-input"),
+    btnExtActivate: document.getElementById("btn-ext-activate"),
+    btnExtSignout: document.getElementById("btn-ext-signout"),
+    extAuthStatus: document.getElementById("ext-auth-status")
   };
 
   let model = "openai/gpt-4o-mini";
@@ -50,7 +42,7 @@
   let lastTurn = null;
   let abortCtrl = null;
 
-  // Live STT state (Deepgram primary + Browser SpeechRecognition fallback)
+  // Live STT state (Browser SpeechRecognition — zero client API keys)
   let isListening = false;
   let needsFreshPickerClick = false;
   let mediaStream = null;
@@ -68,14 +60,176 @@
 
   function setModel(next) {
     model = next || "openai/gpt-4o-mini";
-    document.querySelectorAll("#model-pills .pill").forEach((btn) => {
-      btn.classList.toggle("selected", btn.dataset.model === model);
-    });
+    if (el.modelSelect) el.modelSelect.value = model;
     chrome.storage.local.set({ aiModel: model }).catch(() => {});
   }
 
-  document.querySelectorAll("#model-pills .pill").forEach((btn) => {
-    btn.addEventListener("click", () => setModel(btn.dataset.model));
+  if (el.modelSelect) {
+    el.modelSelect.addEventListener("change", () => setModel(el.modelSelect.value));
+  }
+
+  function updateCreditsBadge(bal) {
+    if (typeof bal === "number" && Number.isFinite(bal)) {
+      creditsBalance = bal;
+      if (el.btnExtAuth) el.btnExtAuth.textContent = `${Math.round(bal).toLocaleString()} cr`;
+    } else if (el.btnExtAuth) {
+      el.btnExtAuth.textContent = accessToken ? "Account" : "Key";
+    }
+  }
+
+  function showAuthStatus(msg, isError = false) {
+    if (!el.extAuthStatus) return;
+    el.extAuthStatus.textContent = msg;
+    el.extAuthStatus.classList.toggle("err", isError);
+    el.extAuthStatus.classList.remove("hidden");
+  }
+
+  function toggleAuthGate(show) {
+    if (!el.authGate) return;
+    el.authGate.classList.toggle("hidden", !show);
+    if (el.btnCloseAuth) el.btnCloseAuth.classList.toggle("hidden", !accessToken);
+    if (el.btnExtSignout) el.btnExtSignout.classList.toggle("hidden", !accessToken);
+  }
+
+  function connectWalletSocket() {
+    if (walletSocket) {
+      try { walletSocket.close(); } catch {}
+      walletSocket = null;
+    }
+    if (!accessToken || !apiBase) return;
+    try {
+      const wsBase = apiBase.replace(/^http/i, "ws").replace(/\/+$/, "");
+      walletSocket = new WebSocket(`${wsBase}/ws/wallet?token=${encodeURIComponent(accessToken)}`);
+      walletSocket.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (typeof msg.balance === "number") updateCreditsBadge(msg.balance);
+        } catch {}
+      };
+    } catch {}
+  }
+
+  async function refreshAccessTokenIfNeeded() {
+    if (!refreshToken) return false;
+    try {
+      const res = await fetch(`${apiBase}/api/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken })
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data.accessToken) return false;
+      accessToken = data.accessToken;
+      if (data.refreshToken) refreshToken = data.refreshToken;
+      await chrome.storage.local.set({ accessToken, refreshToken });
+      if (typeof data.balance === "number") updateCreditsBadge(data.balance);
+      connectWalletSocket();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function apiFetch(path, options = {}, retryOn401 = true) {
+    const headers = { ...(options.headers || {}) };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetch(`${apiBase}${path}`, { ...options, headers });
+    if (res.status === 401 && retryOn401 && await refreshAccessTokenIfNeeded()) {
+      return apiFetch(path, options, false);
+    }
+    return res;
+  }
+
+  async function syncCatalogAndCv() {
+    try {
+      const mRes = await fetch(`${apiBase}/api/models`);
+      if (mRes.ok) {
+        const { models } = await mRes.json();
+        if (Array.isArray(models) && models.length > 0 && el.modelSelect) {
+          el.modelSelect.innerHTML = "";
+          for (const m of models) {
+            const opt = document.createElement("option");
+            opt.value = m.id;
+            opt.textContent = m.name;
+            el.modelSelect.appendChild(opt);
+          }
+          el.modelSelect.value = models.some((m) => m.id === model) ? model : models[0].id;
+          model = el.modelSelect.value;
+        }
+      }
+    } catch {}
+
+    if (!accessToken) return;
+    try {
+      const cvRes = await apiFetch("/api/cv-foundry/active");
+      if (cvRes.ok) {
+        const { cv } = await cvRes.json();
+        if (cv?.structuredJson) {
+          activeCvContext = `Candidate CV (${cv.title}):\n${String(cv.structuredJson).slice(0, 1800)}`;
+        }
+      }
+    } catch {}
+  }
+
+  async function activateWithKey() {
+    const key = (el.extKeyInput?.value || "").trim();
+    const base = (el.extApiInput?.value || DEFAULT_API_BASE).trim().replace(/\/+$/, "");
+    if (!key) {
+      showAuthStatus("Please paste your signed Etelly License Key.", true);
+      return;
+    }
+    apiBase = base || DEFAULT_API_BASE;
+    el.btnExtActivate.disabled = true;
+    showAuthStatus("Verifying key & syncing wallet…");
+
+    try {
+      if (!clientInstanceId) {
+        clientInstanceId = `chrome-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+        await chrome.storage.local.set({ clientInstanceId });
+      }
+      const res = await fetch(`${apiBase}/api/auth/extension/exchange`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ licenseKey: key, clientInstanceId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showAuthStatus(data.error || `Activation failed (HTTP ${res.status})`, true);
+        return;
+      }
+
+      accessToken = data.accessToken;
+      refreshToken = data.refreshToken || "";
+      await chrome.storage.local.set({ apiBase, accessToken, refreshToken, userEmail: data.user?.email || "" });
+      updateCreditsBadge(data.balance);
+      el.extKeyInput.value = "";
+      showAuthStatus(`Connected as ${data.user?.email || "Etelly User"} (${Math.round(data.balance || 0)} credits).`);
+      toggleAuthGate(false);
+      connectWalletSocket();
+      await syncCatalogAndCv();
+    } catch (err) {
+      showAuthStatus(`Cannot reach server at ${apiBase}: ${err?.message || "network error"}`, true);
+    } finally {
+      el.btnExtActivate.disabled = false;
+    }
+  }
+
+  el.btnExtAuth?.addEventListener("click", () => {
+    const isHidden = el.authGate?.classList.contains("hidden");
+    toggleAuthGate(isHidden);
+  });
+  el.btnCloseAuth?.addEventListener("click", () => toggleAuthGate(false));
+  el.btnExtActivate?.addEventListener("click", activateWithKey);
+  el.btnExtSignout?.addEventListener("click", async () => {
+    accessToken = "";
+    refreshToken = "";
+    creditsBalance = null;
+    if (walletSocket) { try { walletSocket.close(); } catch {} walletSocket = null; }
+    await chrome.storage.local.remove(["accessToken", "refreshToken", "userEmail"]);
+    updateCreditsBadge(null);
+    showAuthStatus("Signed out. Paste your Etelly License Key to reconnect.");
+    toggleAuthGate(true);
   });
 
   function showStatusLine(text) {
@@ -244,16 +398,7 @@
   }
 
   async function connectDeepgramWithFallback() {
-    if (!hiddenDeepgramKey) throw new Error("Deepgram key missing");
-    let lastErr = null;
-    for (const url of DEEPGRAM_ENDPOINTS) {
-      try {
-        return await openDeepgramSocketWithTimeout(url, hiddenDeepgramKey);
-      } catch (err) {
-        lastErr = err;
-      }
-    }
-    throw lastErr || new Error("Deepgram unreachable");
+    throw new Error("Using live Chrome Speech recognition (zero client keys)");
   }
 
   function startBrowserSpeechFallback(notice) {
@@ -603,6 +748,7 @@
     streamCard.scrollIntoView({ behavior: "auto", block: "end" });
 
     const contextParts = [];
+    if (activeCvContext) contextParts.push(activeCvContext);
     if (snapshot) {
       if (snapshot.title) contextParts.push(`Page: ${snapshot.title}`);
       if (snapshot.selection) contextParts.push(`Selection:\n${snapshot.selection.slice(0, 1200)}`);
@@ -626,92 +772,47 @@
       "Write each bullet cleanly with NO sub-headings, NO labels, and NO colon prefixes. If asked a coding question, include clean working code and complexity. " +
       detailRule;
 
-    try {
-      const reqBody = {
-        model: activeModel,
-        stream: true,
-        temperature: 0.25,
-        max_tokens: expandedDetail ? 700 : 360,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: question }
-        ]
-      };
-      if (activeModel.startsWith("openai/")) {
-        reqBody.response_format = { type: "json_object" };
-      }
+    if (!accessToken) {
+      document.getElementById("streaming-turn")?.remove();
+      toggleAuthGate(true);
+      showAuthStatus("Enter your Etelly License Key to unlock answers.", true);
+      el.btnAnswer.disabled = false;
+      clearTimeout(fetchTimeout);
+      return;
+    }
 
-      const res = await fetch(OPENROUTER_URL, {
+    try {
+      const res = await apiFetch("/api/assistant/ask", {
         method: "POST",
         signal: abortCtrl.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${hiddenOpenRouterKey}`,
-          "HTTP-Referer": "https://etelly.ai",
-          "X-Title": "EtellyAI"
-        },
-        body: JSON.stringify(reqBody)
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: activeModel,
+          maxTokens: expandedDetail ? 800 : 420,
+          hasScreenshot: false,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: question }
+          ]
+        })
       });
 
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        toggleAuthGate(true);
+        showAuthStatus("Session expired. Please re-enter your Etelly License Key.", true);
+        throw new Error("Authentication required");
+      }
+      if (res.status === 402) {
+        if (typeof data.balance === "number") updateCreditsBadge(data.balance);
+        throw new Error(data.error || "Insufficient credits in your unified Etelly wallet.");
+      }
       if (!res.ok) {
-        let errDetail = `HTTP ${res.status}`;
-        try {
-          const errJson = await res.json();
-          if (errJson?.error?.message) errDetail = `${errDetail}: ${errJson.error.message}`;
-        } catch {
-          // Keep status code.
-        }
-        throw new Error(errDetail);
+        throw new Error(data.error || `HTTP ${res.status}`);
       }
 
-      const reader = res.body?.getReader();
-      if (!reader) {
-        const json = await res.json();
-        const raw = json?.choices?.[0]?.message?.content || "";
-        const parsed = parseAnswerJson(raw);
-        lastTurn = { question, parsed };
-        clearTranscript();
-        appendAnswer(parsed);
-        el.btnDetail.disabled = false;
-        el.btnCopy.disabled = false;
-        return;
-      }
-
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let fullContent = "";
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data:")) continue;
-          const data = trimmed.slice(5).trim();
-          if (data === "[DONE]") continue;
-          try {
-            const chunk = JSON.parse(data);
-            const delta = chunk.choices?.[0]?.delta?.content;
-            if (delta) {
-              fullContent += delta;
-              const preview = extractStreamPreview(fullContent);
-              if (preview && streamCard.firstChild) {
-                streamCard.firstChild.classList.remove("turn-streaming");
-                streamCard.firstChild.textContent = preview;
-                streamCard.scrollIntoView({ behavior: "auto", block: "end" });
-              }
-            }
-          } catch {
-            // Ignore partial SSE chunk.
-          }
-        }
-      }
-
-      const parsed = parseAnswerJson(fullContent);
+      if (typeof data.balance === "number") updateCreditsBadge(data.balance);
+      const parsed = parseAnswerJson(data.content || "");
       lastTurn = { question, parsed };
       clearTranscript();
       appendAnswer(parsed);
@@ -810,10 +911,33 @@
   });
 
   (async () => {
-    const stored = await chrome.storage.local.get(["aiModel"]);
+    const stored = await chrome.storage.local.get(["aiModel", "apiBase", "accessToken", "refreshToken", "clientInstanceId"]);
+    apiBase = (stored.apiBase || DEFAULT_API_BASE).replace(/\/+$/, "");
+    if (el.extApiInput) el.extApiInput.value = apiBase;
+    accessToken = stored.accessToken || "";
+    refreshToken = stored.refreshToken || "";
+    clientInstanceId = stored.clientInstanceId || "";
     if (stored.aiModel) {
-      const migrated = stored.aiModel === "google/gemini-4-neon" ? "google/gemini-2.5-flash" : stored.aiModel;
-      setModel(migrated);
+      setModel(stored.aiModel === "google/gemini-4-neon" ? "gemini-4-neon" : stored.aiModel);
+    }
+
+    await syncCatalogAndCv();
+    if (accessToken) {
+      try {
+        const meRes = await apiFetch("/api/auth/me");
+        if (meRes.ok) {
+          const me = await meRes.json();
+          updateCreditsBadge(me.wallet?.balance);
+          connectWalletSocket();
+          toggleAuthGate(false);
+        } else {
+          toggleAuthGate(true);
+        }
+      } catch {
+        toggleAuthGate(false);
+      }
+    } else {
+      toggleAuthGate(true);
     }
     await consumePendingPrompt();
   })();

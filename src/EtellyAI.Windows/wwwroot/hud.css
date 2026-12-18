@@ -30,8 +30,8 @@
   --accent-danger-hover: #dc2626;
   --accent-live-red: #f14c4c;
   --accent-live-green: #4CC2FF;
-  --accent-start: #005FB8;
-  --accent-start-hover: #004C97;
+  --accent-start: #ffffff;
+  --accent-start-hover: #e4e4e7;
   --shadow-hud: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--fluent-stroke-top);
 }
 
@@ -388,8 +388,8 @@ button, input, select, textarea {
   cursor: pointer;
 }
 .end-btn:hover { background: var(--accent-danger-hover); }
-.end-btn.is-start { background: var(--accent-start); }
-.end-btn.is-start:hover { background: var(--accent-start-hover); }
+.end-btn.is-start { background: var(--accent-start); color: #09090b; }
+.end-btn.is-start:hover { background: var(--accent-start-hover); color: #09090b; }
 
 /* Overflow Menu */
 .menu-wrapper { position: relative; }
@@ -1870,7 +1870,23 @@ a:focus-visible {
   padding: 2px 6px;
 }
 
-/* Windows 11 Fluent UI 2 Dark Button System + Deep Windows Blue (#005FB8) */
+/* Windows 11 Fluent UI 2 Flat Button System (No Shadows) + White-on-Black Primary Buttons */
+button,
+.pill-btn,
+.icon-btn,
+.mini-btn,
+.end-btn,
+.setup-cta-btn,
+.model-picker-trigger,
+.model-option-btn,
+.menu-toggle,
+.profile-item,
+.power-exit-btn,
+.feedback-btn,
+.toolbar-label-btn {
+  box-shadow: none !important;
+}
+
 .pill-btn,
 .icon-btn,
 .mini-btn,
@@ -1878,10 +1894,9 @@ a:focus-visible {
 .model-option-btn,
 .menu-toggle,
 .profile-item {
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-top-color: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.28);
-  transition: background 140ms var(--fluent-ease), border-color 140ms var(--fluent-ease), box-shadow 140ms var(--fluent-ease), transform 90ms var(--fluent-ease);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.18);
+  transition: background 140ms var(--fluent-ease), border-color 140ms var(--fluent-ease), color 140ms var(--fluent-ease), transform 90ms var(--fluent-ease);
 }
 .pill-btn:hover,
 .icon-btn:hover,
@@ -1890,9 +1905,9 @@ a:focus-visible {
 .model-option-btn:hover,
 .menu-toggle:hover,
 .profile-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(76, 194, 255, 0.35);
-  border-top-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.24);
+  border-top-color: rgba(255, 255, 255, 0.3);
 }
 .pill-btn:active,
 .icon-btn:active,
@@ -1905,43 +1920,166 @@ a:focus-visible {
   transform: scale(0.975);
 }
 
-/* Fluent Primary Accent Buttons — Deep Windows Blue */
+/* Fluent Primary Accent Buttons — White fill with Black text (No Shadow) */
 .setup-cta-btn,
 .end-btn.is-start,
 #btn-answer {
-  background: linear-gradient(180deg, #0067C5 0%, #005FB8 100%) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(76, 194, 255, 0.35) !important;
-  border-top-color: rgba(180, 228, 255, 0.45) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 6px rgba(0, 95, 184, 0.38) !important;
+  background: #ffffff !important;
+  color: #09090b !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: none !important;
 }
 .setup-cta-btn:hover,
 .end-btn.is-start:hover,
 #btn-answer:hover {
-  background: linear-gradient(180deg, #0072DA 0%, #0056A8 100%) !important;
-  border-color: rgba(76, 194, 255, 0.55) !important;
+  background: #e4e4e7 !important;
+  border-color: #e4e4e7 !important;
+  color: #09090b !important;
 }
 .setup-cta-btn:active,
 .end-btn.is-start:active,
 #btn-answer:active {
-  background: #004C97 !important;
+  background: #d4d4d8 !important;
+  border-color: #d4d4d8 !important;
+  color: #09090b !important;
+}
+.setup-cta-btn svg,
+.end-btn.is-start svg,
+#btn-answer svg {
+  stroke: #09090b !important;
+  color: #09090b !important;
 }
 
-/* Selected / Active Fluent States in Deep Windows Blue */
+/* Selected / Active Fluent States — White fill with Black text (No Shadow) */
 .model-option-btn.selected,
 .profile-item.active,
 .pill-btn.active {
-  background: rgba(0, 95, 184, 0.32) !important;
-  border-color: #4CC2FF !important;
-  box-shadow: inset 0 1px 0 rgba(76, 194, 255, 0.25) !important;
-  color: #ffffff !important;
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  box-shadow: none !important;
+  color: #09090b !important;
+}
+.model-option-btn.selected span,
+.profile-item.active span,
+.pill-btn.active span,
+.pill-btn.active svg {
+  color: #09090b !important;
+  stroke: #09090b !important;
+}
+.model-option-btn.selected img[src*="openai-dark"],
+.model-active-chip img[src*="openai-dark"] {
+  filter: invert(1);
 }
 
 #btn-answer .keycap,
 #btn-answer .keycap span,
 #btn-answer .keycap svg {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.45) !important;
-  background: rgba(255, 255, 255, 0.16) !important;
+  color: #09090b !important;
+  stroke: #09090b !important;
+  border-color: rgba(9, 9, 11, 0.22) !important;
+  background: rgba(9, 9, 11, 0.08) !important;
+}
+
+/* Labeled Models & Settings Toolbar Buttons + Dedicated Models Panel */
+.toolbar-label-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  height: 26px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.toolbar-label-btn .feather-icon {
+  width: 13px;
+  height: 13px;
+}
+.model-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #09090b;
+  font-size: 11px;
+  font-weight: 600;
+}
+.models-panel-list {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  max-height: 245px;
+}
+
+/* Minimize-to-Right-Edge Button & Collapsed Restore Tab */
+.minimize-hud-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f3f3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: none !important;
+  transition: background 140ms var(--fluent-ease), border-color 140ms var(--fluent-ease), transform 90ms var(--fluent-ease);
+}
+.minimize-hud-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.minimize-hud-btn:active {
+  transform: scale(0.96);
+}
+
+.collapsed-dock {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  background: transparent;
+}
+.collapsed-dock.hidden {
+  display: none !important;
+}
+
+.restore-dock-btn {
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: 6px 0 0 6px !important;
+  border: 1px solid #ffffff;
+  border-right: none;
+  background: #ffffff;
+  color: #09090b;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background 140ms var(--fluent-ease), transform 90ms var(--fluent-ease);
+}
+.restore-dock-btn:hover {
+  background: #e4e4e7;
+}
+.restore-dock-btn:active {
+  background: #d4d4d8;
+  transform: scale(0.98);
+}
+.restore-dock-btn .restore-expand-icon {
+  stroke: #09090b !important;
+  color: #09090b !important;
+  width: 13px;
+  height: 13px;
 }

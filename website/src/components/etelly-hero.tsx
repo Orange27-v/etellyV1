@@ -215,7 +215,7 @@ export function EtellyHero() {
   const isLightSlide = slideIdx === 1;
 
   return (
-    <section className="bg-surface pt-20 pb-8">
+    <section className="bg-surface pt-4 pb-8">
       <div className="mx-auto w-full max-w-[var(--container-content)] px-4 sm:px-6">
         <div
           ref={frameRef}
@@ -456,23 +456,23 @@ export function EtellyHero() {
                 REAL-TIME
               </span>
 
-              {/* Centered Feathered Professional Candidate Portrait (team-2.jpg) */}
+              {/* Centered Feathered Over-the-Shoulder Candidate Laptop Interview Image */}
               <div className="pointer-events-none absolute inset-0 -z-10">
                 <img
-                  src="/images/team-2.jpg"
-                  alt="Candidate preparing with laptop and EtellyAI"
-                  className="mx-auto h-full w-full object-cover object-top opacity-40"
+                  src="/images/hero-slide-2-interview.jpg"
+                  alt="Candidate facing laptop during a live video interview with EtellyAI"
+                  className="mx-auto h-full w-full object-cover object-center opacity-55"
                   style={{
                     WebkitMaskImage:
-                      "linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent), linear-gradient(180deg, transparent, #000 12%)",
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 10%)",
                     WebkitMaskComposite: "source-in",
                     maskImage:
-                      "linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent), linear-gradient(180deg, transparent, #000 12%)",
+                      "linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent), linear-gradient(180deg, transparent, #000 10%)",
                     maskComposite: "intersect"
                   }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#F6F3FC]/95 via-[#F6F3FC]/45 to-[#F6F3FC]/85" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#F6F3FC]/90 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#F6F3FC]/90 via-[#F6F3FC]/35 to-[#F6F3FC]/80" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#F6F3FC]/85 via-transparent to-transparent" />
               </div>
 
               {/* Floating Tilted App Icons spread on both left & right sides */}

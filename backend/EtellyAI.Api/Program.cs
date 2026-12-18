@@ -8,10 +8,13 @@ using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Enforce tight request body cap (64 KB) to block payload-flooding DoS.
+// Ensure local gitignored dev config loads even if dotnet run is invoked without --launch-profile.
+builder.Configuration.AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: true);
+
+// Allow up to 10 MB for CV uploads and screenshot-to-AI payloads while blocking DoS floods.
 builder.WebHost.ConfigureKestrel(opts =>
 {
-    opts.Limits.MaxRequestBodySize = 64 * 1024;
+    opts.Limits.MaxRequestBodySize = 10 * 1024 * 1024;
     opts.AddServerHeader = false;
 });
 
@@ -21,7 +24,9 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get
 builder.Services.AddCors(opts =>
 {
     opts.AddDefaultPolicy(policy =>
-        policy.WithOrigins(allowedOrigins)
+        policy.SetIsOriginAllowed(origin =>
+                allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase) ||
+                origin.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase))
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials());
@@ -56,6 +61,9 @@ builder.Services.AddRateLimiter(opts =>
 builder.Services.AddSingleton<MasterKeyProvider>();
 builder.Services.AddSingleton<LicenseRepository>();
 builder.Services.AddSingleton<AdminAuthService>();
+builder.Services.AddSingleton<UserAuthService>();
+builder.Services.AddSingleton<WalletSyncHub>();
+builder.Services.AddSingleton<UnifiedLedgerRepository>();
 builder.Services.AddHttpClient("openrouter", client =>
 {
     client.BaseAddress = new Uri("https://openrouter.ai/api/v1/");
@@ -82,17 +90,19 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-// Security headers middleware.
+// Security headers middleware (GSI-compatible Referrer-Policy & COOP for Google OAuth popup).
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    ctx.Response.Headers["X-Frame-Options"] = "DENY";
-    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
-    ctx.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    ctx.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups";
+    ctx.Response.Headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()";
     ctx.Response.Headers["X-Permitted-Cross-Domain-Policies"] = "none";
     await next();
 });
 
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(25) });
 app.UseCors();
 app.UseRateLimiter();
 
@@ -319,13 +329,8 @@ app.MapPost("/api/client/ai/chat", async (
     if (string.IsNullOrWhiteSpace(openRouterKey))
         return Results.Json(new { error = "Server AI provider key is not configured." }, statusCode: StatusCodes.Status503ServiceUnavailable);
 
-    var allowedModels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "openai/gpt-4o-mini",
-        "openai/gpt-4o",
-        "google/gemini-2.5-flash"
-    };
-    var model = allowedModels.Contains(body.Model ?? string.Empty) ? body.Model! : "openai/gpt-4o-mini";
+    var catalogItem = ModelPricingRegistry.FindCatalogItem(body.Model) ?? ModelPricingRegistry.Catalog[0];
+    var model = catalogItem.UpstreamOpenRouterModel;
 
     var client = httpFactory.CreateClient("openrouter");
     using var upstreamReq = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
@@ -366,6 +371,9 @@ app.MapPost("/api/client/stt/authorize", async (ClientAuthorizeRequest body, Can
         creditsAllocated
     });
 }).RequireRateLimiting("api");
+
+app.MapUnifiedPlatformEndpoints();
+app.MapDashboardAndAdminEndpoints();
 
 app.Run();
 

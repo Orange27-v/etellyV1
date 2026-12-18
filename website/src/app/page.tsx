@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { EtellyHero } from "@/components/etelly-hero";
 import { BrandMark } from "@/components/brand-mark";
+import { SiteHeader } from "@/components/site-header";
 import { ChromeExtensionMockup, PhoneWebRemoteMockup } from "@/components/etelly-ui-mockups";
 import { HeroShowcaseSlider } from "@/components/hero-showcase-slider";
 import { SupportedModelsGrid } from "@/components/model-logos";
@@ -206,14 +207,6 @@ const PRIVACY_PILLARS = [
 
 const PLANS = [
   {
-    name: "Free Trial",
-    price: "₦0",
-    credits: "1,500 Credits",
-    capacity: "~1–2 mock sessions",
-    featured: false,
-    items: ["15-minute live STT cap", "GPT-4o mini live answers", "CV & Notes context"]
-  },
-  {
     name: "Starter Pass",
     price: "₦15,000",
     credits: "15,000 Credits",
@@ -280,91 +273,8 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-ink">
-      {/* Minimal translucent fixed navbar */}
-      <header
-        className={`fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color] duration-300 ${
-          isScrolled || menuOpen
-            ? "bg-surface/85 backdrop-blur-xl border-b border-line"
-            : "bg-transparent border-b border-transparent"
-        }`}
-      >
-        <div className="mx-auto flex h-15 w-full max-w-[var(--container-content)] items-center justify-between px-6 sm:px-8">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <BrandMark />
-            <span className="text-base font-semibold tracking-tight text-ink">EtellyAI</span>
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-8" aria-label="Main">
-            <a href="#how-it-works" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
-              How it works
-            </a>
-            <a href="#modes" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
-              Modes
-            </a>
-            <a href="#ecosystem" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
-              Apps
-            </a>
-            <a href="#features" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
-              Features
-            </a>
-            <a href="#pricing" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
-              Pricing
-            </a>
-            <a href="#faq" className="text-caption font-medium text-ink-2 hover:text-ink transition-colors">
-              FAQ
-            </a>
-          </nav>
-
-          <div className="hidden md:flex items-center gap-2">
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-              <Button variant="secondary" size="sm">
-                <WhatsAppIcon className="h-3.5 w-3.5 text-brand" />
-                Get License
-              </Button>
-            </a>
-            <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
-              <Button size="sm">
-                <Download className="h-3.5 w-3.5" />
-                Download .exe
-              </Button>
-            </a>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            className="md:hidden -mr-2 rounded-[8px] p-2 text-ink hover:bg-surface-2"
-            aria-label="Toggle menu"
-          >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-
-        {menuOpen && (
-          <div className="md:hidden border-t border-line bg-surface px-6 py-4 space-y-3">
-            <a href="#how-it-works" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">How it works</a>
-            <a href="#modes" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Modes</a>
-            <a href="#ecosystem" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Apps</a>
-            <a href="#features" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Features</a>
-            <a href="#pricing" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">Pricing</a>
-            <a href="#faq" onClick={() => setMenuOpen(false)} className="block text-caption font-medium text-ink-2">FAQ</a>
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>
-                <Button variant="secondary" className="w-full" size="sm">
-                  <WhatsAppIcon className="h-3.5 w-3.5 text-brand" />
-                  Get License
-                </Button>
-              </a>
-              <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe" onClick={() => setMenuOpen(false)}>
-                <Button className="w-full" size="sm">
-                  <Download className="h-3.5 w-3.5" />
-                  Download .exe
-                </Button>
-              </a>
-            </div>
-          </div>
-        )}
-      </header>
+      {/* Shared top navigation across all pages */}
+      <SiteHeader />
 
       <main className="flex-1">
         {/* 1. ETELLY INTERACTIVE HERO */}
@@ -703,6 +613,160 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* 8B. AI INTERVIEW SIMULATION SECTION */}
+        <section
+          id="simulation"
+          className="bg-surface"
+          style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
+        >
+          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+            <div className="grid gap-10 lg:grid-cols-2 items-center">
+              <div className="space-y-5">
+                <p className="text-eyebrow uppercase text-brand-ink">AI Interview Simulation</p>
+                <h2 className="text-h2 text-ink text-balance">Practice the exact interview before you walk in.</h2>
+                <p className="text-body text-ink-2 leading-relaxed">
+                  Rehearse realistic voice and video mock interviews powered by your tailored CV and target job description. Switch between Behavioral (STAR), Technical, and Mixed Hiring Manager rounds at Junior, Mid, or Senior level.
+                </p>
+                <ul className="space-y-2.5 text-caption text-ink-2">
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+                    <span>Natural voice conversation with instant barge-in and optional self-view camera</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+                    <span>0–100 Post-Interview Scorecard across Communication, Technical Depth, and Confidence</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+                    <span>Question-by-question comparison of what you said vs. a stronger answer</span>
+                  </li>
+                </ul>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <Link href="/simulation">
+                    <Button size="default">
+                      <Headphones className="h-4 w-4" />
+                      Learn About Simulation
+                    </Button>
+                  </Link>
+                  <Link href="/dashboard">
+                    <Button variant="secondary" size="default">
+                      <KeyRound className="h-4 w-4 text-brand" />
+                      Try for Free
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="rounded-[8px] border border-[#2A1650]/20 bg-[#1B1035] p-6 text-white space-y-4 shadow-2">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#C9B5FF] uppercase tracking-wider">Mock Interview Scorecard</p>
+                    <p className="text-sm font-semibold">Senior Product &amp; Engineering Round</p>
+                  </div>
+                  <span className="rounded-[6px] bg-emerald-500/20 border border-emerald-400/35 px-3 py-1 text-lg font-extrabold text-emerald-300">
+                    92/100
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
+                    <div className="text-white/60">Communication</div>
+                    <div className="mt-1 text-base font-bold text-white">94%</div>
+                  </div>
+                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
+                    <div className="text-white/60">Technical Depth</div>
+                    <div className="mt-1 text-base font-bold text-white">90%</div>
+                  </div>
+                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
+                    <div className="text-white/60">Confidence</div>
+                    <div className="mt-1 text-base font-bold text-white">91%</div>
+                  </div>
+                </div>
+                <div className="rounded-[6px] bg-[#2A1650]/70 border border-[#C9B5FF]/20 p-3.5 text-xs space-y-1.5">
+                  <div className="font-semibold text-[#C9B5FF]">Live Interviewer Follow-Up</div>
+                  <p className="text-white/85 leading-relaxed">
+                    &ldquo;You mentioned cutting API latency by 42%. What trade-off did you make on consistency, and how did you monitor regressions after launch?&rdquo;
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 8C. CV FOUNDRY SECTION */}
+        <section
+          id="cv-foundry"
+          className="bg-surface-2"
+          style={{ paddingTop: "var(--space-section)", paddingBottom: "var(--space-section)" }}
+        >
+          <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+            <div className="grid gap-10 lg:grid-cols-2 items-center">
+              <div className="order-2 lg:order-1 rounded-[8px] border border-[#2A1650]/20 bg-[#1B1035] p-6 text-white space-y-4 shadow-2">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#C9B5FF] uppercase tracking-wider">CV Foundry · ATS Match</p>
+                    <p className="text-sm font-semibold">Tailored Resume Optimization</p>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <span className="text-white/50 line-through">64%</span>
+                    <span className="rounded-[6px] bg-[#C9B5FF] text-[#1B1035] px-2.5 py-1">94% ATS Fit</span>
+                  </div>
+                </div>
+                <div className="space-y-2 text-xs">
+                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
+                    <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold mb-1">Quantified Impact Rewrite</div>
+                    <p className="text-white/85">
+                      Re-architected checkout pipeline for 120k monthly users, cutting p95 latency by 42% and lifting conversion by 11% without fabricating any roles.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {["Distributed Systems", "TypeScript", "API Design", "CI/CD", "Synced to Desktop HUD"].map((tag) => (
+                      <span key={tag} className="rounded bg-white/10 border border-white/10 px-2 py-0.5 text-[11px] text-[#C9B5FF]">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="order-1 lg:order-2 space-y-5">
+                <p className="text-eyebrow uppercase text-brand-ink">CV Foundry · ATS Optimizer</p>
+                <h2 className="text-h2 text-ink text-balance">Tailor your CV to every job description in seconds.</h2>
+                <p className="text-body text-ink-2 leading-relaxed">
+                  Upload your base CV once for free, paste any job description, and let CV Foundry rewrite your impact bullets, surface missing ATS keywords, and export clean recruiter-ready PDFs.
+                </p>
+                <ul className="space-y-2.5 text-caption text-ink-2">
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+                    <span>Free Master CV ingestion with honest, zero-fabrication impact bullet rewrites</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+                    <span>Instant before/after ATS Match Score and missing keyword diagnostics</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+                    <span>Automatically syncs into AI Simulation, your Windows Desktop HUD, and Chrome Extension</span>
+                  </li>
+                </ul>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <Link href="/cv-foundry">
+                    <Button size="default">
+                      <FileText className="h-4 w-4" />
+                      Learn About CV Foundry
+                    </Button>
+                  </Link>
+                  <Link href="/dashboard">
+                    <Button variant="secondary" size="default">
+                      <KeyRound className="h-4 w-4 text-brand" />
+                      Try for Free
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* 9. PRICING */}
         <section
           id="pricing"
@@ -719,7 +783,7 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {PLANS.map((p) => (
                 <Card
                   key={p.name}
@@ -758,16 +822,16 @@ export default function LandingPage() {
                   <WhatsAppIcon className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-ink">How to Get Your License Key</p>
+                  <p className="text-sm font-semibold text-ink">Start Free — 1,500 Credits Included on Signup</p>
                   <p className="text-caption text-ink-2">
-                    Download EtellyAI, copy your Machine ID from Settings, and request your signed license key on WhatsApp to unlock your credits immediately.
+                    Create your account with Google to receive 1,500 free trial credits and your copyable License Key instantly, then top up anytime with Paystack.
                   </p>
                 </div>
               </div>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="shrink-0">
+              <a href="/dashboard" className="shrink-0">
                 <Button size="default">
-                  <WhatsAppIcon className="h-4 w-4" />
-                  Get License
+                  <KeyRound className="h-4 w-4" />
+                  Try for Free
                 </Button>
               </a>
             </div>
@@ -834,10 +898,10 @@ export default function LandingPage() {
                     Download for Windows (.exe)
                   </Button>
                 </a>
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                <a href="/dashboard">
                   <Button variant="outline" size="lg" className="border-white/25 text-white hover:bg-white/10 hover:text-white">
-                    <WhatsAppIcon className="h-4 w-4 text-white" />
-                    Get License
+                    <KeyRound className="h-4 w-4 text-white" />
+                    Try for Free
                   </Button>
                 </a>
               </div>

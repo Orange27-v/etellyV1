@@ -17,21 +17,39 @@
         <span class="brand-name">Etelly</span>
       </div>
 
-      <div id="model-pills" class="model-pills">
-        <button type="button" class="pill selected" data-model="openai/gpt-4o-mini">4o-mini</button>
-        <button type="button" class="pill" data-model="openai/gpt-4o">4o</button>
-        <button type="button" class="pill" data-model="google/gemini-2.5-flash">Gemini</button>
-      </div>
+      <select id="model-select" class="model-select" title="Select AI Model">
+        <option value="openai/gpt-4o-mini">GPT-4o mini</option>
+      </select>
 
-      <button id="btn-listen" class="listen-btn" title="Listen to active tab audio (Deepgram Nova-3)">
+      <button id="btn-listen" class="listen-btn" title="Listen to active tab audio">
         <span id="listen-dot" class="listen-dot"></span>
         <span id="listen-label">Listen</span>
       </button>
+
+      <button id="btn-ext-auth" class="credits-badge" title="Account &amp; License Key">Key</button>
 
       <button id="btn-clear" class="icon-btn" title="Clear">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </header>
+
+    <!-- UNIFIED KEY / ACCOUNT ACTIVATION GATE -->
+    <section id="auth-gate" class="auth-gate hidden">
+      <div class="auth-gate-header">
+        <span class="auth-gate-title">Connect EtellyAI Account</span>
+        <button id="btn-close-auth" type="button" class="icon-btn hidden" title="Close">✕</button>
+      </div>
+      <p class="auth-gate-desc">Enter your Etelly License Key to sync your unified credit wallet, 16 AI models, and CV Foundry profile across Chrome, Windows, and Web.</p>
+      <label class="auth-label" for="ext-key-input">Etelly License Key</label>
+      <input id="ext-key-input" class="input" type="password" autocomplete="off" placeholder="Paste your signed Etelly key…" />
+      <label class="auth-label" for="ext-api-input">Backend Server URL</label>
+      <input id="ext-api-input" class="input" type="url" value="http://127.0.0.1:5000" placeholder="https://api.etelly.ai" />
+      <div class="auth-actions">
+        <button id="btn-ext-activate" type="button" class="btn primary">Activate Key</button>
+        <button id="btn-ext-signout" type="button" class="btn secondary hidden">Sign Out</button>
+      </div>
+      <div id="ext-auth-status" class="auth-status hidden"></div>
+    </section>
 
     <div id="transcript-bar" class="transcript-bar hidden">
       <span id="transcript-text" class="transcript-text"></span>
@@ -54,7 +72,6 @@
     </footer>
   </div>
 
-  <script src="local.config.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

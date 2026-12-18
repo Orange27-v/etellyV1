@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   ArrowLeft,
+  Ban,
+  BarChart3,
   Check,
   ChevronDown,
   Copy,
@@ -20,6 +23,8 @@ import {
   PlusCircle,
   RefreshCw,
   ShieldCheck,
+  Trash2,
+  UserCheck,
   Users,
   X
 } from "lucide-react";
@@ -32,6 +37,12 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  UsageBarGraph,
+  UsagePieChart,
+  formatFeatureLabel,
+  pickSliceColor
+} from "@/components/ui/usage-charts";
 import { API_BASE } from "@/lib/utils";
 
 const TIER_CREDITS: Record<string, number> = {
@@ -115,9 +126,16 @@ export default function AdminDashboardPage() {
   const [issuedKey, setIssuedKey] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Filters
+  // Filters & Analytics + User Flow Inspector
   const [userSearch, setUserSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [adminAnalytics, setAdminAnalytics] = useState<{
+    byFeature: { feature: string; spent: number; events: number }[];
+    dailyFlow: { day: string; spent: number; credited: number; events: number }[];
+    kpis: { bannedUsers: number; totalCvs: number; totalSimulations: number; paidOrders: number; totalRevenueNgn: number; totalSpentCredits: number };
+  } | null>(null);
+  const [inspectFlow, setInspectFlow] = useState<any | null>(null);
+  const [inspectLoading, setInspectLoading] = useState(false);
 
   const apiFetch = useCallback(
     async <T,>(path: string, init?: RequestInit): Promise<T> => {
@@ -155,18 +173,47 @@ export default function AdminDashboardPage() {
     }
 
     try {
-      const [s, u, l] = await Promise.all([
+      const [s, u, l, an] = await Promise.all([
         apiFetch<Stats>("/api/admin/stats"),
         apiFetch<UserRow[]>("/api/admin/users"),
-        apiFetch<LicenseRow[]>("/api/admin/licenses")
+        apiFetch<LicenseRow[]>("/api/admin/licenses"),
+        apiFetch<any>("/api/admin/analytics").catch(() => null)
       ]);
       setStats(s);
       setUsers(u);
       setLicenses(l);
+      if (an) setAdminAnalytics(an);
     } finally {
       setLoading(false);
     }
   }, [apiFetch]);
+
+  async function handleBanToggle(u: UserRow) {
+    const willBan = u.status !== "banned";
+    if (!window.confirm(`${willBan ? "Ban" : "Unban"} ${u.email}?`)) return;
+    await apiFetch(`/api/admin/users/${encodeURIComponent(u.id)}/ban`, {
+      method: "POST",
+      body: JSON.stringify({ banned: willBan, reason: willBan ? "Suspended by admin" : "Restored by admin" })
+    });
+    await loadDashboard();
+  }
+
+  async function handleDeleteUser(u: UserRow) {
+    if (!window.confirm(`Permanently DELETE ${u.email} and all their keys, wallet, CVs, and logs?`)) return;
+    await apiFetch(`/api/admin/users/${encodeURIComponent(u.id)}`, { method: "DELETE" });
+    if (inspectFlow?.profile?.id === u.id) setInspectFlow(null);
+    await loadDashboard();
+  }
+
+  async function openUserFlow(u: UserRow) {
+    setInspectLoading(true);
+    try {
+      const data = await apiFetch<any>(`/api/admin/users/${encodeURIComponent(u.id)}/activity`);
+      setInspectFlow(data);
+    } finally {
+      setInspectLoading(false);
+    }
+  }
 
   // Verify existing HttpOnly cookie session on mount
   useEffect(() => {
@@ -849,6 +896,52 @@ export default function AdminDashboardPage() {
                 </Card>
               </div>
 
+              {adminAnalytics && (
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <Card className="bg-[#1B1035] border-[#2A1650] text-white">
+                    <CardHeader>
+                      <CardTitle className="text-sm text-white flex items-center gap-2">
+                        <BarChart3 className="h-4 w-4 text-[#C9B5FF]" />
+                        Platform Usage by Tool (Pie Chart)
+                      </CardTitle>
+                      <CardDescription className="text-xs text-white/60">
+                        Paystack Revenue: ₦{Math.round(adminAnalytics.kpis.totalRevenueNgn).toLocaleString()} · {adminAnalytics.kpis.totalCvs} CVs · {adminAnalytics.kpis.totalSimulations} Simulations
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <UsagePieChart
+                        data={adminAnalytics.byFeature.map((f, idx) => ({
+                          label: formatFeatureLabel(f.feature),
+                          value: f.spent,
+                          color: pickSliceColor(idx)
+                        }))}
+                        emptyLabel="No tool usage recorded yet"
+                      />
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-[#1B1035] border-[#2A1650] text-white">
+                    <CardHeader>
+                      <CardTitle className="text-sm text-white">7-Day Platform Credit Flow</CardTitle>
+                      <CardDescription className="text-xs text-white/60">
+                        Total Spent: {Math.round(adminAnalytics.kpis.totalSpentCredits).toLocaleString()} cr · Banned Users: {adminAnalytics.kpis.bannedUsers}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <UsageBarGraph
+                        data={adminAnalytics.dailyFlow.map((d) => ({
+                          label: d.day,
+                          primary: d.spent,
+                          secondary: d.credited
+                        }))}
+                        primaryLabel="Spent"
+                        secondaryLabel="Credited"
+                      />
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
               <Card>
                 <CardHeader className="flex-row items-center justify-between">
                   <div>
@@ -1028,10 +1121,10 @@ export default function AdminDashboardPage() {
                     <TableRow>
                       <TableHead>Email</TableHead>
                       <TableHead>Name</TableHead>
-                      <TableHead>Role</TableHead>
+                      <TableHead>Status</TableHead>
                       <TableHead>Keys</TableHead>
                       <TableHead>Created</TableHead>
-                      <TableHead>Action</TableHead>
+                      <TableHead>Manage User</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1040,23 +1133,47 @@ export default function AdminDashboardPage() {
                         <TableCell className="font-medium">{u.email}</TableCell>
                         <TableCell>{u.fullName}</TableCell>
                         <TableCell>
-                          <Badge variant={u.role === "admin" ? "warning" : "success"}>{u.role}</Badge>
+                          <Badge variant={u.status === "banned" ? "destructive" : "success"}>
+                            {u.status || "active"}
+                          </Badge>
                         </TableCell>
                         <TableCell>{u.licenseCount}</TableCell>
                         <TableCell className="text-ink-3">{fmtDate(u.createdAtUtc)}</TableCell>
                         <TableCell>
-                          <Button
-                            variant="secondary"
-                            size="xs"
-                            onClick={() => {
-                              setEmail(u.email);
-                              setFullName(u.fullName);
-                              setRole(u.role);
-                              setActiveTab("issue");
-                            }}
-                          >
-                            Issue Key
-                          </Button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Button variant="secondary" size="xs" onClick={() => openUserFlow(u)} title="Inspect complete end-to-end activity">
+                              <Activity className="h-3 w-3 mr-1" /> Flow
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => {
+                                setEmail(u.email);
+                                setFullName(u.fullName);
+                                setRole(u.role);
+                                setActiveTab("issue");
+                              }}
+                            >
+                              Key
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => handleBanToggle(u)}
+                              className={u.status === "banned" ? "text-emerald-700" : "text-amber-700"}
+                            >
+                              {u.status === "banned" ? <UserCheck className="h-3 w-3 mr-1" /> : <Ban className="h-3 w-3 mr-1" />}
+                              {u.status === "banned" ? "Unban" : "Ban"}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => handleDeleteUser(u)}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -1069,6 +1186,77 @@ export default function AdminDashboardPage() {
                     )}
                   </TableBody>
                 </Table>
+
+                {/* END-TO-END USER ACTIVITY FLOW INSPECTOR */}
+                {(inspectLoading || inspectFlow) && (
+                  <div className="mt-6 rounded-lg border border-[#2A1650] bg-[#1B1035] p-5 text-white space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm font-bold flex items-center gap-2">
+                          <Activity className="h-4 w-4 text-[#C9B5FF]" />
+                          End-to-End User Flow: {inspectFlow?.profile?.email || "Loading…"}
+                        </h3>
+                        {inspectFlow && (
+                          <p className="text-xs text-white/65">
+                            Wallet: <strong>{inspectFlow.wallet?.balance} cr</strong> · Lifetime Spent: <strong>{inspectFlow.wallet?.lifetimeSpent} cr</strong> · Status: <strong className="uppercase">{inspectFlow.profile?.status}</strong>
+                          </p>
+                        )}
+                      </div>
+                      <Button size="xs" variant="secondary" onClick={() => setInspectFlow(null)}>Close</Button>
+                    </div>
+
+                    {inspectFlow && (
+                      <div className="grid gap-4 md:grid-cols-3 text-xs">
+                        <div className="rounded-lg bg-black/30 border border-white/10 p-3 space-y-1.5">
+                          <div className="font-bold text-[#C9B5FF] uppercase text-[10px]">Paystack Payments ({inspectFlow.payments?.length || 0})</div>
+                          {(inspectFlow.payments || []).slice(0, 5).map((p: any) => (
+                            <div key={p.reference} className="flex justify-between text-white/80">
+                              <span className="truncate">{p.planTier} · ₦{Number(p.amountNgn).toLocaleString()}</span>
+                              <span className="text-emerald-300">{p.status}</span>
+                            </div>
+                          ))}
+                          {(!inspectFlow.payments || inspectFlow.payments.length === 0) && <div className="text-white/45">No payments yet</div>}
+                        </div>
+
+                        <div className="rounded-lg bg-black/30 border border-white/10 p-3 space-y-1.5">
+                          <div className="font-bold text-[#C9B5FF] uppercase text-[10px]">Devices &amp; Extensions ({inspectFlow.devices?.length || 0})</div>
+                          {(inspectFlow.devices || []).slice(0, 5).map((d: any, idx: number) => (
+                            <div key={idx} className="flex justify-between text-white/80">
+                              <span className="capitalize">{d.platform.replace("_", " ")}</span>
+                              <span className="font-mono text-[10px] text-white/60">{d.deviceId}</span>
+                            </div>
+                          ))}
+                          {(!inspectFlow.devices || inspectFlow.devices.length === 0) && <div className="text-white/45">No active devices</div>}
+                        </div>
+
+                        <div className="rounded-lg bg-black/30 border border-white/10 p-3 space-y-1.5">
+                          <div className="font-bold text-[#C9B5FF] uppercase text-[10px]">CVs ({inspectFlow.cvs?.length || 0}) &amp; Simulations ({inspectFlow.simulations?.length || 0})</div>
+                          {(inspectFlow.cvs || []).slice(0, 3).map((c: any) => (
+                            <div key={c.id} className="truncate text-white/80">CV: {c.title} {c.atsScore ? `(ATS ${c.atsScore}%)` : ""}</div>
+                          ))}
+                          {(inspectFlow.simulations || []).slice(0, 3).map((s: any) => (
+                            <div key={s.id} className="truncate text-white/80">Sim: {s.mode} ({s.difficulty}) — {s.overallScore ?? "—"}%</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {inspectFlow?.transactions?.length > 0 && (
+                      <div className="rounded-lg bg-black/30 border border-white/10 p-3 max-h-56 overflow-y-auto space-y-1.5 text-xs">
+                        <div className="font-bold text-[#C9B5FF] uppercase text-[10px] mb-1">Chronological Credit &amp; Tool Timeline</div>
+                        {inspectFlow.transactions.slice(0, 20).map((tx: any) => (
+                          <div key={tx.id} className="flex items-center justify-between border-b border-white/5 pb-1">
+                            <span>{formatFeatureLabel(tx.feature)}</span>
+                            <span className={tx.amount >= 0 ? "text-emerald-300 font-bold" : "text-rose-300 font-bold"}>
+                              {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} cr (bal: {tx.balanceAfter})
+                            </span>
+                            <span className="text-white/50 text-[10px]">{new Date(tx.createdAtUtc).toLocaleString()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}

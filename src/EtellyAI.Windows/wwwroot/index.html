@@ -9,6 +9,18 @@
 </head>
 <body>
   <div id="focus-toast" class="focus-toast hidden" role="status"></div>
+  <!-- COLLAPSED RIGHT-EDGE RESTORE DOCK -->
+  <div id="collapsed-dock" class="collapsed-dock hidden">
+    <button id="btn-restore-hud" class="restore-dock-btn" title="Restore EtellyAI">
+      <svg class="feather-icon tiny restore-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 3 21 3 21 9" />
+        <polyline points="9 21 3 21 3 15" />
+        <line x1="21" y1="3" x2="14" y2="10" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </svg>
+      <span>ETELLY</span>
+    </button>
+  </div>
   <div id="hud-root" class="hud-root">
     <!-- LAUNCH ANIMATION & ONBOARDING WELCOME -->
     <section id="launch-splash" class="hud-surface launch-splash tw-card">
@@ -33,6 +45,11 @@
             <polyline points="19 9 22 12 19 15" />
             <line x1="2" y1="12" x2="22" y2="12" />
             <line x1="12" y1="2" x2="12" y2="22" />
+          </svg>
+        </button>
+        <button id="btn-splash-minimize" class="minimize-hud-btn" title="Minimize to right edge">
+          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
         </button>
         <button id="btn-splash-power-exit" class="power-exit-btn" title="Quit EtellyAI">
@@ -103,6 +120,11 @@
           </svg>
           <span>Phone</span>
         </button>
+        <button id="btn-minimize-hud" class="minimize-hud-btn" title="Minimize to right edge">
+          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
         <button id="btn-power-exit" class="power-exit-btn" title="Quit EtellyAI">
           <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
@@ -172,24 +194,65 @@
             <line x1="3" y1="21" x2="10" y2="14" />
           </svg>
         </button>
+        <button id="btn-models" class="pill-btn compact toolbar-label-btn" title="Choose AI Model">
+          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+            <line x1="9" y1="1" x2="9" y2="4" />
+            <line x1="15" y1="1" x2="15" y2="4" />
+            <line x1="9" y1="20" x2="9" y2="23" />
+            <line x1="15" y1="20" x2="15" y2="23" />
+            <line x1="20" y1="9" x2="23" y2="9" />
+            <line x1="20" y1="14" x2="23" y2="14" />
+            <line x1="1" y1="9" x2="4" y2="9" />
+            <line x1="1" y1="14" x2="4" y2="14" />
+          </svg>
+          <span>Models</span>
+        </button>
         <div class="menu-wrapper">
-          <button id="btn-settings" class="icon-btn" title="Settings &amp; Profiles">
+          <button id="btn-settings" class="pill-btn compact toolbar-label-btn" title="Settings &amp; Profiles">
             <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
+            <span>Settings</span>
           </button>
         </div>
         <button id="btn-end" class="end-btn is-start" title="Start Session">Start</button>
       </div>
     </header>
 
+    <!-- FULL-WIDTH MODELS PANEL (Dedicated Model Picker) -->
+    <section id="models-panel" class="hud-surface settings-panel win-settings hidden">
+      <div class="settings-header win-settings-header">
+        <div class="win-settings-heading">
+          <span class="win-settings-title">Models</span>
+          <span id="setting-model-burn-desc" class="win-settings-sub">Budget</span>
+        </div>
+        <div class="cv-actions">
+          <span class="model-active-chip">
+            <span id="selected-model-icon" class="model-logo-slot"></span>
+            <span id="selected-model-name">GPT-4o mini</span>
+          </span>
+          <span id="models-saved-msg" class="settings-saved hidden">Saved</span>
+          <button id="btn-close-models" class="mini-btn subtle">Close</button>
+        </div>
+      </div>
+
+      <div class="win-settings-card">
+        <div id="model-picker-list" class="model-picker-list models-panel-list"></div>
+        <div id="model-select-notice" class="model-select-notice is-info">
+          Low credit usage — ideal for everyday live interviews and longest session time.
+        </div>
+      </div>
+    </section>
+
     <!-- FULL-WIDTH UNIFIED SETTINGS PANEL (Cleanly Organized) -->
     <section id="settings-menu" class="hud-surface settings-panel win-settings hidden">
       <div class="settings-header win-settings-header">
         <div class="win-settings-heading">
           <span class="win-settings-title">Settings</span>
-          <span class="win-settings-sub">Model, interview mode, CV, display, and license</span>
+          <span class="win-settings-sub">Interview mode, CV, display, and license</span>
         </div>
         <div class="cv-actions">
           <span id="settings-saved-msg" class="settings-saved hidden">Saved</span>
@@ -197,26 +260,7 @@
         </div>
       </div>
 
-      <!-- 1. AI Model -->
-      <div class="win-settings-card">
-        <div class="win-settings-card-head">
-          <div class="win-settings-row-info">
-            <div class="win-settings-card-title">AI Model</div>
-            <div id="setting-model-burn-desc" class="win-settings-card-desc">Budget</div>
-          </div>
-          <button id="btn-toggle-model-picker" class="model-picker-trigger" type="button" title="Choose AI Model">
-            <span id="selected-model-icon" class="model-logo-slot"></span>
-            <span id="selected-model-name">GPT-6 Luna</span>
-            <span class="model-caret">&#9662;</span>
-          </button>
-        </div>
-        <div id="model-picker-list" class="model-picker-list hidden"></div>
-        <div id="model-select-notice" class="model-select-notice is-info">
-          Low credit usage — ideal for everyday live interviews and longest session time.
-        </div>
-      </div>
-
-      <!-- 2. Interview Mode (Simple Prompt Profiles — Coding Always Supported) -->
+      <!-- 1. Interview Mode (Simple Prompt Profiles — Coding Always Supported) -->
       <div class="win-settings-card">
         <div class="win-settings-row-info" style="margin-bottom: 6px;">
           <div class="win-settings-card-title">Interview Mode</div>

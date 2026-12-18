@@ -53,6 +53,10 @@
     btnMenu: document.getElementById("btn-menu"),
     overflowMenu: document.getElementById("overflow-menu"),
     btnCloseOverflow: document.getElementById("btn-close-overflow"),
+    btnModels: document.getElementById("btn-models"),
+    modelsPanel: document.getElementById("models-panel"),
+    btnCloseModels: document.getElementById("btn-close-models"),
+    modelsSavedMsg: document.getElementById("models-saved-msg"),
     btnSettings: document.getElementById("btn-settings"),
     settingsMenu: document.getElementById("settings-menu"),
     btnCloseSettings: document.getElementById("btn-close-settings"),
@@ -482,8 +486,21 @@
   if (el.btnCloseOverflow) {
     el.btnCloseOverflow.onclick = () => el.overflowMenu?.classList.add("hidden");
   }
+  if (el.btnModels) {
+    el.btnModels.onclick = () => {
+      el.overflowMenu?.classList.add("hidden");
+      el.settingsMenu?.classList.add("hidden");
+      el.shortcutsPanel?.classList.add("hidden");
+      el.remotePanel?.classList.add("hidden");
+      el.modelsPanel?.classList.toggle("hidden");
+    };
+  }
+  if (el.btnCloseModels) {
+    el.btnCloseModels.onclick = () => el.modelsPanel?.classList.add("hidden");
+  }
   el.btnSettings.onclick = () => {
     el.overflowMenu?.classList.add("hidden");
+    el.modelsPanel?.classList.add("hidden");
     el.shortcutsPanel?.classList.add("hidden");
     el.remotePanel?.classList.add("hidden");
     el.settingsMenu?.classList.toggle("hidden");
@@ -491,6 +508,7 @@
   el.btnCloseSettings.onclick = () => el.settingsMenu?.classList.add("hidden");
   el.btnShortcuts.onclick = () => {
     el.overflowMenu?.classList.add("hidden");
+    el.modelsPanel?.classList.add("hidden");
     el.settingsMenu?.classList.add("hidden");
     el.remotePanel?.classList.add("hidden");
     el.shortcutsPanel?.classList.toggle("hidden");
@@ -498,6 +516,7 @@
   el.btnCloseShortcuts.onclick = () => el.shortcutsPanel?.classList.add("hidden");
   el.btnRemote.onclick = () => {
     el.overflowMenu?.classList.add("hidden");
+    el.modelsPanel?.classList.add("hidden");
     el.settingsMenu?.classList.add("hidden");
     el.shortcutsPanel?.classList.add("hidden");
     el.remotePanel?.classList.toggle("hidden");
@@ -644,8 +663,9 @@
         btn.onclick = () => {
           setSelectedModel(m.id);
           savedModel = selectedModel;
-          el.modelPickerList?.classList.add("hidden");
           postToHost("SAVE_SETTINGS", { aiModel: selectedModel });
+          el.modelsSavedMsg?.classList.remove("hidden");
+          setTimeout(() => el.modelsSavedMsg?.classList.add("hidden"), 1400);
           el.settingsSavedMsg?.classList.remove("hidden");
           setTimeout(() => el.settingsSavedMsg?.classList.add("hidden"), 1400);
         };
@@ -992,6 +1012,45 @@
     btnPowerExit.onclick = () => postToHost("EXIT_APP");
   }
 
+  const collapsedDock = document.getElementById("collapsed-dock");
+  const btnMinimizeHud = document.getElementById("btn-minimize-hud");
+  const btnSplashMinimize = document.getElementById("btn-splash-minimize");
+  const btnRestoreHud = document.getElementById("btn-restore-hud");
+
+  function setEdgeCollapsed(isCollapsed) {
+    if (isCollapsed) {
+      el.overflowMenu?.classList.add("hidden");
+      el.modelsPanel?.classList.add("hidden");
+      el.settingsMenu?.classList.add("hidden");
+      el.shortcutsPanel?.classList.add("hidden");
+      el.remotePanel?.classList.add("hidden");
+      el.root?.classList.add("hidden");
+      collapsedDock?.classList.remove("hidden");
+    } else {
+      collapsedDock?.classList.add("hidden");
+      el.root?.classList.remove("hidden");
+    }
+  }
+
+  if (btnMinimizeHud) {
+    btnMinimizeHud.onclick = () => {
+      setEdgeCollapsed(true);
+      postToHost("COLLAPSE_TO_EDGE");
+    };
+  }
+  if (btnSplashMinimize) {
+    btnSplashMinimize.onclick = () => {
+      setEdgeCollapsed(true);
+      postToHost("COLLAPSE_TO_EDGE");
+    };
+  }
+  if (btnRestoreHud) {
+    btnRestoreHud.onclick = () => {
+      postToHost("RESTORE_FROM_EDGE");
+      setEdgeCollapsed(false);
+    };
+  }
+
   el.btnClearScreenshot.onclick = () => {
     el.screenshotBar.classList.add("hidden");
     postToHost("CLEAR_SCREENSHOT");
@@ -1024,10 +1083,12 @@
 
     if (e.key === "Escape") {
       if ((el.overflowMenu && !el.overflowMenu.classList.contains("hidden")) ||
+          (el.modelsPanel && !el.modelsPanel.classList.contains("hidden")) ||
           (el.settingsMenu && !el.settingsMenu.classList.contains("hidden")) ||
           (el.shortcutsPanel && !el.shortcutsPanel.classList.contains("hidden")) ||
           (el.remotePanel && !el.remotePanel.classList.contains("hidden"))) {
         el.overflowMenu?.classList.add("hidden");
+        el.modelsPanel?.classList.add("hidden");
         el.settingsMenu?.classList.add("hidden");
         el.shortcutsPanel?.classList.add("hidden");
         el.remotePanel?.classList.add("hidden");
@@ -1072,8 +1133,8 @@
       if (state.activeIndex < state.history.length - 1) { state.activeIndex++; renderAnswer(); }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      if (el.modelPickerList && !el.modelPickerList.classList.contains("hidden")) {
-        el.modelPickerList.scrollBy({ top: -56, behavior: "smooth" });
+      if (el.modelsPanel && !el.modelsPanel.classList.contains("hidden")) {
+        el.modelPickerList?.scrollBy({ top: -56, behavior: "smooth" });
       } else if (el.settingsMenu && !el.settingsMenu.classList.contains("hidden")) {
         el.settingsMenu.scrollBy({ top: -64, behavior: "smooth" });
       } else {
@@ -1081,8 +1142,8 @@
       }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      if (el.modelPickerList && !el.modelPickerList.classList.contains("hidden")) {
-        el.modelPickerList.scrollBy({ top: 56, behavior: "smooth" });
+      if (el.modelsPanel && !el.modelsPanel.classList.contains("hidden")) {
+        el.modelPickerList?.scrollBy({ top: 56, behavior: "smooth" });
       } else if (el.settingsMenu && !el.settingsMenu.classList.contains("hidden")) {
         el.settingsMenu.scrollBy({ top: 64, behavior: "smooth" });
       } else {
@@ -1096,6 +1157,11 @@
         !el.overflowMenu.contains(e.target) &&
         (!el.btnMenu || !el.btnMenu.contains(e.target))) {
       el.overflowMenu.classList.add("hidden");
+    }
+    if (el.modelsPanel && !el.modelsPanel.classList.contains("hidden") &&
+        !el.modelsPanel.contains(e.target) &&
+        (!el.btnModels || !el.btnModels.contains(e.target))) {
+      el.modelsPanel.classList.add("hidden");
     }
     if (el.settingsMenu && !el.settingsMenu.classList.contains("hidden") &&
         !el.settingsMenu.contains(e.target) &&
@@ -1320,6 +1386,9 @@
         if (el.hoverThroughBadge) el.hoverThroughBadge.textContent = data.enabled ? "ON" : "OFF";
         el.root.classList.add("click-through-flash");
         setTimeout(() => el.root.classList.remove("click-through-flash"), 800);
+        break;
+      case "COLLAPSE_STATE_CHANGED":
+        setEdgeCollapsed(!!data?.collapsed);
         break;
       case "CURSOR_LOCK_CHANGED": {
         el.root.classList.toggle("cursor-locked", !!data.locked);
