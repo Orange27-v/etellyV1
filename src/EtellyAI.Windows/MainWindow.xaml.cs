@@ -22,6 +22,10 @@ public partial class MainWindow : Window
     private readonly WasapiMicCapture _micCapture = new();
     private readonly WasapiSystemAudioCapture _systemAudioCapture = new();
     private readonly UnifiedCloudClient _cloudClient = new();
+    private readonly AutoUpdateService _autoUpdater = new();
+    private readonly CancellationTokenSource _appLifetimeCts = new();
+    private ReleaseManifest? _pendingUpdateManifest;
+    private bool _isUpdating;
     private SttWebSocketClient? _micSttClient;
     private SttWebSocketClient? _systemSttClient;
     private RemoteControlServer? _remoteServer;
@@ -167,8 +171,10 @@ public partial class MainWindow : Window
             await _cvService.GetSavedProfileAsync();
 
             UnifiedCloudClient.RegisterCustomUriScheme();
+            AutoUpdateService.CleanupPreviousUpdateArtifacts();
             _cloudClient.ConfigureApiBase(_apiUrl);
-            _ = _cloudClient.TryRestoreSavedSessionAsync();
+            _ = _cloudClient.TryRestoreSavedSessionAsync(_appLifetimeCts.Token);
+            _ = RunDelayedUpdateCheckAsync(_appLifetimeCts.Token);
 
             _remoteServer = new RemoteControlServer(GetRemoteSnapshot, ExecuteRemoteCommandAsync);
             _remoteServer.OnPhoneConnected += () => Dispatcher.Invoke(() => PostToHud("REMOTE_CONNECTED", new { connected = true }));
@@ -267,6 +273,7 @@ public partial class MainWindow : Window
         _ = SyncLicenseOnlineAsync();
         PostToHud("INIT_STATE", new
         {
+            appVersion = UpdateConfig.CurrentVersionString,
             profiles = PromptProfile.Defaults,
             activeProfileId = _activeProfile.Id,
             cvFileName = cv?.FileName,
@@ -702,6 +709,52 @@ public partial class MainWindow : Window
                     SetCollapsedToEdge(false);
                     break;
 
+                case "CHECK_FOR_UPDATES":
+                    {
+                        var upd = await _autoUpdater.CheckForUpdateAsync();
+                        if (upd.UpdateAvailable && upd.Manifest is not null)
+                        {
+                            _pendingUpdateManifest = upd.Manifest;
+                            PostToHud("UPDATE_AVAILABLE", new
+                            {
+                                version = upd.Manifest.Version,
+                                currentVersion = upd.CurrentVersion,
+                                releaseNotes = upd.Manifest.ReleaseNotes ?? "New improvements and fixes."
+                            });
+                        }
+                        else
+                        {
+                            PostToHud("UPDATE_STATUS", new { message = $"You're on v{upd.CurrentVersion}." });
+                        }
+                    }
+                    break;
+
+                case "INSTALL_UPDATE":
+                    {
+                        if (_pendingUpdateManifest is null || _isUpdating) break;
+                        _isUpdating = true;
+                        try
+                        {
+                            var targetVer = _pendingUpdateManifest.Version;
+                            var (ok, msg) = await _autoUpdater.DownloadVerifyAndScheduleSwapAsync(
+                                _pendingUpdateManifest,
+                                onProgress: (stage, pct) => Dispatcher.BeginInvoke(() =>
+                                    PostToHud("UPDATE_PROGRESS", new { version = targetVer, stage, percent = pct })),
+                                ct: _appLifetimeCts.Token);
+                            PostToHud("UPDATE_STATUS", new { message = msg, ok });
+                            if (ok)
+                            {
+                                await Task.Delay(500);
+                                Application.Current.Shutdown();
+                            }
+                        }
+                        finally
+                        {
+                            _isUpdating = false;
+                        }
+                    }
+                    break;
+
                 case "EXIT_APP":
                     Close();
                     break;
@@ -716,6 +769,27 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
             File.AppendAllText(logPath, $"[{DateTimeOffset.Now:O}] WebMessage: {ex}\n");
         }
+    }
+
+    private async Task RunDelayedUpdateCheckAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(5000, ct);
+            if (_isClosing || ct.IsCancellationRequested) return;
+            var upd = await _autoUpdater.CheckForUpdateAsync(ct);
+            if (!_isClosing && upd.UpdateAvailable && upd.Manifest is not null)
+            {
+                _pendingUpdateManifest = upd.Manifest;
+                await Dispatcher.InvokeAsync(() => PostToHud("UPDATE_AVAILABLE", new
+                {
+                    version = upd.Manifest.Version,
+                    currentVersion = upd.CurrentVersion,
+                    releaseNotes = upd.Manifest.ReleaseNotes ?? "New update ready."
+                }));
+            }
+        }
+        catch { }
     }
 
     private void SetCollapsedToEdge(bool collapsed)
@@ -1425,7 +1499,14 @@ public partial class MainWindow : Window
     private async void OnClosed(object? sender, EventArgs e)
     {
         _isClosing = true;
+        try { _appLifetimeCts.Cancel(); } catch { }
+        _appLifetimeCts.Dispose();
+        _cloudClient.Dispose();
         _topmostWatchdog.Stop();
+        _lockTimer.Stop();
+        _sttMeterTimer.Stop();
+        _sttInactivityTimer.Stop();
+        _autoAnswerTimer.Stop();
         ReleaseCursorLock();
         _hotkeyService.Dispose();
         if (_remoteServer is not null) await _remoteServer.DisposeAsync();

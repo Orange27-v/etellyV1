@@ -21,43 +21,22 @@
       <span>ETELLY</span>
     </button>
   </div>
-  <div id="hud-root" class="hud-root">
+  <div id="hud-root" class="hud-root splash-active">
     <!-- LAUNCH ANIMATION & ONBOARDING WELCOME -->
-    <section id="launch-splash" class="hud-surface launch-splash tw-card">
-      <div class="launch-stage flex items-center gap-3">
-        <div class="launch-emblem">
-          <span class="launch-ring r1"></span>
-          <span class="launch-ring r2"></span>
+    <section id="launch-splash" class="launch-splash">
+      <div class="launch-stage launch-stage-centered">
+        <div class="launch-emblem launch-emblem-lg">
           <svg class="launch-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="6" fill="#252526" stroke="#FFFFFF" stroke-width="1.4" />
             <path d="M7.5 8h9M7.5 12h6.5M7.5 16h9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
           </svg>
         </div>
-        <div class="launch-copy">
-          <div class="launch-title text-[15px] font-semibold tracking-tight text-white">EtellyAI</div>
-          <div class="launch-subtitle text-[11.5px] text-muted">Real-Time Interview &amp; Audio Copilot</div>
+      </div>
+
+      <div id="splash-loader" class="splash-loader">
+        <div class="splash-progress-track">
+          <div class="splash-progress-bar"></div>
         </div>
-        <button id="btn-splash-drag" class="icon-btn drag-handle" title="Drag to Move Window">
-          <svg class="feather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="5 9 2 12 5 15" />
-            <polyline points="9 5 12 2 15 5" />
-            <polyline points="15 19 12 22 9 19" />
-            <polyline points="19 9 22 12 19 15" />
-            <line x1="2" y1="12" x2="22" y2="12" />
-            <line x1="12" y1="2" x2="12" y2="22" />
-          </svg>
-        </button>
-        <button id="btn-splash-minimize" class="minimize-hud-btn" title="Minimize to right edge">
-          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-        </button>
-        <button id="btn-splash-power-exit" class="power-exit-btn" title="Quit EtellyAI">
-          <svg class="feather-icon tiny" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
-            <line x1="12" y1="2" x2="12" y2="12" />
-          </svg>
-        </button>
       </div>
 
       <div id="license-gate" class="hidden space-y-2.5 border-t border-white/10 pt-3">
@@ -134,7 +113,40 @@
       </div>
     </section>
 
-    <!-- TIER 1: Top Action Toolbar -->
+    <!-- VERSION AVAILABLE NOTIFICATION -->
+    <div id="update-banner" class="update-banner hidden" role="status">
+      <div class="update-banner-left">
+        <span class="update-pulse-dot" aria-hidden="true"></span>
+        <span id="update-version-pill" class="update-version-pill">v1.0.1</span>
+        <span id="update-banner-text" class="update-banner-text">New version available</span>
+      </div>
+      <div class="update-banner-actions">
+        <button id="btn-install-update" class="update-install-btn">Update Now</button>
+        <button id="btn-dismiss-update" class="mini-btn subtle" title="Dismiss">Later</button>
+      </div>
+    </div>
+
+    <!-- DEDICATED UPDATING ANIMATION OVERLAY -->
+    <section id="updating-overlay" class="hud-surface updating-overlay hidden" aria-live="polite">
+      <div class="updating-head">
+        <div class="updating-spinner-wrap">
+          <span class="updating-spinner-ring"></span>
+          <svg class="updating-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="#252526" stroke="#FFFFFF" stroke-width="1.4" />
+            <path d="M7.5 8h9M7.5 12h6.5M7.5 16h9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="updating-copy">
+          <div id="updating-title" class="updating-title">Updating EtellyAI…</div>
+          <div id="updating-stage" class="updating-stage">Downloading verified release package…</div>
+        </div>
+        <span id="updating-percent" class="updating-percent">15%</span>
+      </div>
+      <div class="updating-progress-track">
+        <div id="updating-progress-fill" class="updating-progress-fill" style="width: 15%"></div>
+      </div>
+    </section>
+
     <header id="tier-1" class="hud-surface tier-1 hidden">
       <div class="status-cluster">
         <button id="btn-toggle-screen" class="status-icon status-btn" title="Toggle Screen Context">

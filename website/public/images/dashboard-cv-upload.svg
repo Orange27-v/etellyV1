@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 200" fill="none">
+  <ellipse cx="130" cy="108" rx="96" ry="74" fill="#F6F3FC"/>
+
+  <!-- Floating sparkles -->
+  <path d="M44 58L46.5 52L49 58L55 60.5L49 63L46.5 69L44 63L38 60.5L44 58Z" fill="#7B57E0"/>
+  <circle cx="218" cy="64" r="4.5" fill="#C9B5FF" stroke="#2A1650" stroke-width="2.2"/>
+
+  <!-- Back stacked page -->
+  <rect x="82" y="34" width="96" height="126" rx="12" transform="rotate(-6 82 34)" fill="#EDE6FA" stroke="#2A1650" stroke-width="3.6"/>
+
+  <!-- Front CV page -->
+  <rect x="86" y="30" width="98" height="128" rx="12" fill="#FFFFFF" stroke="#2A1650" stroke-width="4"/>
+
+  <!-- Avatar circle + name bars -->
+  <circle cx="110" cy="56" r="10" fill="#EDE6FA" stroke="#2A1650" stroke-width="3"/>
+  <path d="M128 52H166M128 62H154" stroke="#2A1650" stroke-width="3.4" stroke-linecap="round"/>
+
+  <!-- CV lines -->
+  <path d="M102 82H166M102 95H160M102 108H146M102 124H158M102 137H138" stroke="#2A1650" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- Upload badge circle -->
+  <circle cx="182" cy="136" r="24" fill="#2A1650" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M182 146V127M174 134L182 126L190 134" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

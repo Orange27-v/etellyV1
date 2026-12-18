@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" fill="none">
+  <!-- Soft pastel backdrop blob -->
+  <ellipse cx="184" cy="148" rx="134" ry="104" fill="#F6F3FC" />
+
+  <!-- Subtle floating sparkles -->
+  <path d="M58 76L61 68L64 76L72 79L64 82L61 90L58 82L50 79L58 76Z" fill="#C9B5FF" stroke="#2A1650" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="306" cy="86" r="5" fill="#C9B5FF" stroke="#2A1650" stroke-width="2.2"/>
+  <path d="M294 56L296.5 50L299 56L305 58.5L299 61L296.5 67L294 61L288 58.5L294 56Z" fill="#7B57E0"/>
+
+  <!-- Desk line -->
+  <path d="M24 222C80 216 280 216 336 222" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Curly hair silhouette -->
+  <path d="M150 96C136 88 134 68 150 62C152 46 174 42 184 54C194 40 218 46 218 64C234 62 242 78 230 90C236 100 226 112 214 108" fill="#2A1650" stroke="#2A1650" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Head & Ear -->
+  <path d="M152 94C152 126 168 144 188 144C208 144 220 126 220 102C220 86 206 78 186 78C166 78 152 84 152 94Z" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M220 100C228 98 232 106 228 114C225 119 220 119 218 118" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.2" stroke-linecap="round"/>
+
+  <!-- Round Glasses -->
+  <circle cx="171" cy="105" r="12" fill="#FFFFFF" stroke="#2A1650" stroke-width="3.6"/>
+  <circle cx="199" cy="105" r="12" fill="#FFFFFF" stroke="#2A1650" stroke-width="3.6"/>
+  <path d="M183 105H187" stroke="#2A1650" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M211 104L220 102" stroke="#2A1650" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Eyes, Nose & Warm Smile -->
+  <circle cx="171" cy="105" r="2.6" fill="#2A1650"/>
+  <circle cx="199" cy="105" r="2.6" fill="#2A1650"/>
+  <path d="M184 108L181 118L188 119" stroke="#2A1650" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M180 128C184 132 191 132 195 127" stroke="#2A1650" stroke-width="3.4" stroke-linecap="round"/>
+
+  <!-- Shirt Collar & Torso -->
+  <path d="M132 218C132 172 152 146 188 146C226 146 254 168 258 218" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Striped undershirt -->
+  <path d="M174 147L188 174L202 147" fill="#EDE6FA" stroke="#2A1650" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M178 156H198M181 164H195" stroke="#2A1650" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Collar lapels -->
+  <path d="M168 148L158 172L188 176" stroke="#2A1650" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M208 148L218 172L188 176" stroke="#2A1650" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Right Arm typing -->
+  <path d="M238 178C246 196 238 214 214 214H174" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Hand on keyboard -->
+  <path d="M176 206C166 204 156 208 152 216H186C188 210 183 206 176 206Z" fill="#FFFFFF" stroke="#2A1650" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- Laptop -->
+  <path d="M54 156L138 164L154 218L76 218L54 156Z" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M154 218H212L204 226H76L76 218" fill="#EDE6FA" stroke="#2A1650" stroke-width="4.2" stroke-linejoin="round"/>
+  <!-- Laptop Emblem -->
+  <circle cx="102" cy="188" r="7.5" fill="#EDE6FA" stroke="#2A1650" stroke-width="3.5"/>
+
+  <!-- Stack of CV Papers on the right -->
+  <path d="M242 228L286 210L326 220L282 240L242 228Z" fill="#FFFFFF" stroke="#2A1650" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M246 236L282 246L322 228" stroke="#2A1650" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M268 225L294 216M276 230L302 221" stroke="#7B57E0" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

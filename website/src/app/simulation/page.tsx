@@ -130,51 +130,13 @@ export default function SimulationFeaturePage() {
                 </div>
               </div>
 
-              {/* Clean Product Preview Card */}
-              <div className="rounded-[8px] bg-surface-3 p-6 sm:p-7 text-white shadow-2 border border-white/10 space-y-5">
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-hl">
-                      Post-Interview Scorecard
-                    </p>
-                    <p className="text-base font-semibold text-white mt-0.5">
-                      Senior Engineering · Mixed Round
-                    </p>
-                  </div>
-                  <div className="rounded-[8px] bg-hl text-hl-ink px-3.5 py-1.5 text-xl font-bold">
-                    92/100
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="rounded-[8px] bg-white/5 border border-white/10 p-3">
-                    <div className="text-[11px] text-white/65">Communication</div>
-                    <div className="mt-1 text-lg font-bold text-white">94%</div>
-                  </div>
-                  <div className="rounded-[8px] bg-white/5 border border-white/10 p-3">
-                    <div className="text-[11px] text-white/65">Technical Depth</div>
-                    <div className="mt-1 text-lg font-bold text-white">90%</div>
-                  </div>
-                  <div className="rounded-[8px] bg-white/5 border border-white/10 p-3">
-                    <div className="text-[11px] text-white/65">Confidence</div>
-                    <div className="mt-1 text-lg font-bold text-white">91%</div>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5 text-xs">
-                  <div className="rounded-[8px] bg-white/5 border border-white/10 p-3.5">
-                    <div className="font-semibold text-hl mb-1">Interviewer Follow-Up</div>
-                    <p className="text-white/85 leading-relaxed">
-                      &ldquo;You mentioned cutting p95 latency by 42%. What trade-offs did you weigh on data consistency, and how did you validate the rollout?&rdquo;
-                    </p>
-                  </div>
-                  <div className="rounded-[8px] bg-emerald-500/10 border border-emerald-400/25 p-3.5">
-                    <div className="font-semibold text-emerald-300 mb-1">Stronger Answer Coaching</div>
-                    <p className="text-white/85 leading-relaxed">
-                      Lead with the architectural bottleneck first, state the exact metric impact, then close with the rollback safeguard you shipped.
-                    </p>
-                  </div>
-                </div>
+              {/* Custom Editorial Line-Art Illustration (No Card Wrapper) */}
+              <div className="flex items-center justify-center">
+                <img
+                  src="/images/simulation-illustration.jpg"
+                  alt="Candidate practicing a voice mock interview with EtellyAI Simulation"
+                  className="w-full max-w-[500px] h-auto object-contain"
+                />
               </div>
             </div>
           </div>

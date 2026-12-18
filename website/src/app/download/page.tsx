@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { getWindowsDownloadUrl } from "@/lib/downloads";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,22 +85,59 @@ export default function DownloadPage() {
               </div>
             </div>
 
-            {/* 3-COLUMN DESKTOP DOWNLOAD CARDS */}
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {/* WINDOWS — LIVE NOW */}
-              <Card className="border-brand ring-1 ring-brand/20 flex flex-col justify-between">
-                <CardHeader>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[8px] bg-brand-tint text-brand-ink">
-                      <Monitor className="h-5 w-5" />
-                    </div>
-                    <Badge variant="success">Available Now</Badge>
+            {/* HERO PRODUCT PREVIEW BANNER */}
+            <div className="mt-10 mx-auto max-w-4xl overflow-hidden rounded-[14px] border border-line bg-surface-2 shadow-2">
+              <div className="relative aspect-[16/9] w-full overflow-hidden">
+                <img
+                  src="/images/hero-hud.jpg"
+                  alt="EtellyAI Desktop Assistant running privately during a live interview"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1B1035]/85 via-[#1B1035]/35 to-transparent p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div>
+                    <span className="inline-flex items-center rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      Windows 10 &amp; 11 · Native Desktop App
+                    </span>
+                    <p className="mt-1.5 text-sm sm:text-base font-semibold text-white">
+                      Invisible to screen sharing, instant answers beside your call.
+                    </p>
                   </div>
-                  <CardTitle className="text-xl">Windows (10 &amp; 11)</CardTitle>
-                  <CardDescription className="pt-1">
-                    64-bit native Desktop Assistant (.exe) with screen-share invisibility, speaker-only audio, and Phone Web Remote.
-                  </CardDescription>
-                </CardHeader>
+                  <a href={getWindowsDownloadUrl()} download="EtellyAI.exe" className="shrink-0">
+                    <Button size="sm" className="bg-white text-ink hover:bg-zinc-100 font-semibold">
+                      <Download className="h-3.5 w-3.5" />
+                      Download (.exe)
+                    </Button>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* 3-COLUMN DESKTOP DOWNLOAD CARDS */}
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {/* WINDOWS — LIVE NOW */}
+              <Card className="border-brand ring-1 ring-brand/20 flex flex-col justify-between overflow-hidden">
+                <div>
+                  <div className="aspect-[16/9] w-full overflow-hidden border-b border-line bg-surface-2">
+                    <img
+                      src="/images/desktop-clean.png"
+                      alt="EtellyAI Desktop Assistant on Windows"
+                      loading="lazy"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </div>
+                  <CardHeader>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-[8px] bg-brand-tint text-brand-ink">
+                        <Monitor className="h-5 w-5" />
+                      </div>
+                      <Badge variant="success">Available Now</Badge>
+                    </div>
+                    <CardTitle className="text-xl">Windows (10 &amp; 11)</CardTitle>
+                    <CardDescription className="pt-1">
+                      64-bit native Desktop Assistant (.exe) with screen-share invisibility, speaker-only audio, and Phone Web Remote.
+                    </CardDescription>
+                  </CardHeader>
+                </div>
                 <CardContent className="space-y-4">
                   <ul className="space-y-2 text-xs text-ink-2">
                     <li className="flex items-center gap-2">
@@ -115,7 +153,7 @@ export default function DownloadPage() {
                       <span>Includes built-in Phone Web Remote</span>
                     </li>
                   </ul>
-                  <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe" className="block">
+                  <a href={getWindowsDownloadUrl()} download="EtellyAI.exe" className="block">
                     <Button className="w-full" size="default">
                       <Download className="h-4 w-4" />
                       Download for Windows (.exe)
@@ -210,17 +248,27 @@ export default function DownloadPage() {
               <h2 className="text-h2 text-ink text-balance">Use EtellyAI on Chrome &amp; Mobile too.</h2>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[8px] bg-brand-tint text-brand-ink">
-                    <Chrome className="h-5 w-5" />
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card className="overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="aspect-[16/9] w-full overflow-hidden border-b border-line bg-surface-2">
+                    <img
+                      src="/images/hero-slide-2-interview.jpg"
+                      alt="Using EtellyAI Chrome Side Panel during a live interview"
+                      loading="lazy"
+                      className="h-full w-full object-cover object-center"
+                    />
                   </div>
-                  <CardTitle>Chrome Side Panel Extension</CardTitle>
-                  <CardDescription className="pt-1">
-                    Works on Windows and macOS right inside Chrome — great for Mac users while the native macOS desktop app is on the way.
-                  </CardDescription>
-                </CardHeader>
+                  <CardHeader>
+                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[8px] bg-brand-tint text-brand-ink">
+                      <Chrome className="h-5 w-5" />
+                    </div>
+                    <CardTitle>Chrome Side Panel Extension</CardTitle>
+                    <CardDescription className="pt-1">
+                      Works on Windows and macOS right inside Chrome — great for Mac users while the native macOS desktop app is on the way.
+                    </CardDescription>
+                  </CardHeader>
+                </div>
                 <CardContent>
                   <Link href="/apps/chrome-extension">
                     <Button variant="secondary" size="sm">Learn About Chrome Extension</Button>
@@ -228,16 +276,26 @@ export default function DownloadPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[8px] bg-brand-tint text-brand-ink">
-                    <Smartphone className="h-5 w-5" />
+              <Card className="overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="aspect-[16/9] w-full overflow-hidden border-b border-line bg-surface-2">
+                    <img
+                      src="/images/phone-remote.jpg"
+                      alt="EtellyAI Phone Web Remote paired with Desktop Assistant"
+                      loading="lazy"
+                      className="h-full w-full object-cover object-center"
+                    />
                   </div>
-                  <CardTitle>Phone Web Remote</CardTitle>
-                  <CardDescription className="pt-1">
-                    Zero app store download needed — scan the QR code inside your Desktop Assistant to control everything from any iPhone or Android browser.
-                  </CardDescription>
-                </CardHeader>
+                  <CardHeader>
+                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[8px] bg-brand-tint text-brand-ink">
+                      <Smartphone className="h-5 w-5" />
+                    </div>
+                    <CardTitle>Phone Web Remote</CardTitle>
+                    <CardDescription className="pt-1">
+                      Zero app store download needed — scan the QR code inside your Desktop Assistant to control everything from any iPhone or Android browser.
+                    </CardDescription>
+                  </CardHeader>
+                </div>
                 <CardContent>
                   <Link href="/apps/phone-remote">
                     <Button variant="secondary" size="sm">Learn About Phone Remote</Button>

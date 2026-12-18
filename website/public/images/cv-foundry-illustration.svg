@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+
+  <!-- Subtle Desk Line -->
+  <path d="M84 398 H556" stroke="#2A1650" stroke-width="4" stroke-linecap="round" />
+
+  <!-- Floating Soft Lilac Accent Shapes -->
+  <circle cx="486" cy="128" r="38" fill="#C9B5FF" fill-opacity="0.55" />
+  <rect x="132" y="138" width="94" height="122" rx="10" fill="#F1ECFA" />
+
+  <!-- Back Stacked Resume Sheet -->
+  <rect x="150" y="106" width="224" height="278" rx="14" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" />
+
+  <!-- Front Tailored Resume Sheet -->
+  <rect x="184" y="84" width="240" height="298" rx="14" fill="#FFFFFF" stroke="#2A1650" stroke-width="4.5" />
+
+  <!-- Resume Header Avatar & Name Lines -->
+  <circle cx="230" cy="134" r="20" fill="#C9B5FF" stroke="#2A1650" stroke-width="4" />
+  <path d="M222 146 C224 139, 236 139, 238 146" stroke="#2A1650" stroke-width="3.5" stroke-linecap="round" />
+  <circle cx="230" cy="129" r="5" fill="#2A1650" />
+
+  <path d="M266 125 H384" stroke="#2A1650" stroke-width="5" stroke-linecap="round" />
+  <path d="M266 143 H348" stroke="#2A1650" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.55" />
+
+  <!-- Divider -->
+  <path d="M210 174 H398" stroke="#2A1650" stroke-width="3" stroke-linecap="round" stroke-opacity="0.25" />
+
+  <!-- Resume Bullet Rows -->
+  <circle cx="216" cy="204" r="4.5" fill="#7B57E0" />
+  <path d="M232 204 H392" stroke="#2A1650" stroke-width="4" stroke-linecap="round" />
+  <path d="M232 222 H360" stroke="#2A1650" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.6" />
+
+  <circle cx="216" cy="252" r="4.5" fill="#7B57E0" />
+  <path d="M232 252 H384" stroke="#2A1650" stroke-width="4" stroke-linecap="round" />
+  <path d="M232 270 H342" stroke="#2A1650" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.6" />
+
+  <circle cx="216" cy="300" r="4.5" fill="#7B57E0" />
+  <path d="M232 300 H374" stroke="#2A1650" stroke-width="4" stroke-linecap="round" />
+
+  <!-- Keyword Pill Chips at Bottom of Resume -->
+  <rect x="210" y="328" width="66" height="24" rx="12" fill="#C9B5FF" stroke="#2A1650" stroke-width="3.5" />
+  <rect x="286" y="328" width="54" height="24" rx="12" fill="#F1ECFA" stroke="#2A1650" stroke-width="3.5" />
+  <rect x="350" y="328" width="48" height="24" rx="12" fill="#C9B5FF" stroke="#2A1650" stroke-width="3.5" />
+
+  <!-- ATS Verified Checkmark Badge (Top Right) -->
+  <circle cx="468" cy="136" r="40" fill="#C9B5FF" stroke="#2A1650" stroke-width="4.5" />
+  <path d="M450 137 L463 150 L488 123" stroke="#2A1650" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Magnifying Glass Inspecting Keywords (Bottom Right) -->
+  <circle cx="436" cy="296" r="46" fill="#FFFFFF" stroke="#2A1650" stroke-width="5" />
+  <circle cx="436" cy="296" r="32" fill="#F1ECFA" stroke="#2A1650" stroke-width="3" stroke-dasharray="6 6" />
+  <path d="M423 296 L432 305 L451 285" stroke="#7B57E0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M470 330 L516 376" stroke="#2A1650" stroke-width="11" stroke-linecap="round" />
+  <path d="M470 330 L516 376" stroke="#C9B5FF" stroke-width="4" stroke-linecap="round" />
+
+  <!-- Minimal Spark Stars -->
+  <path d="M120 96 L124 84 L128 96 L140 100 L128 104 L124 116 L120 104 L108 100 Z" fill="#C9B5FF" stroke="#2A1650" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M518 206 L521 198 L524 206 L532 209 L524 212 L521 220 L518 212 L510 209 Z" fill="#C9B5FF" stroke="#2A1650" stroke-width="2.5" stroke-linejoin="round" />
+  <circle cx="114" cy="296" r="5" fill="#2A1650" />
+  <circle cx="534" cy="108" r="5" fill="#2A1650" />
+</svg>

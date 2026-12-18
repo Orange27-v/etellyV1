@@ -5,15 +5,19 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowUpRight,
   BarChart3,
+  Bell,
   Check,
   CheckCircle2,
   Copy,
   CreditCard,
   Download,
   FileText,
+  HelpCircle,
   History,
   KeyRound,
+  Laptop,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -22,9 +26,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Play,
+  Search,
   Send,
+  Settings,
+  Smartphone,
   Sparkles,
   Square,
+  Upload,
+  User,
   Video,
   VideoOff,
   Wallet,
@@ -48,15 +57,28 @@ import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  ActivityHeatmap,
+  AreaTrendChart,
+  SemiCircleGauge,
   UsageBarGraph,
   UsagePieChart,
   formatFeatureLabel,
   pickSliceColor,
 } from "@/components/ui/usage-charts";
 import { API_BASE } from "@/lib/utils";
+import { SUPPORTED_CV_ACCEPT, parseCvFile } from "@/lib/cv-file-parser";
 
 type UserProfile = { id: string; email: string; fullName: string; avatarUrl?: string | null };
-type UserNavTab = "overview" | "keys" | "billing" | "cv" | "simulation" | "ledger";
+type UserNavTab =
+  | "overview"
+  | "cv"
+  | "simulation"
+  | "keys"
+  | "billing"
+  | "ledger"
+  | "apps"
+  | "profile"
+  | "help";
 type AuthMode = "login" | "register" | "key";
 
 type UserLicense = {
@@ -137,13 +159,19 @@ export default function UserDashboardPage() {
   const [licenseKeyInput, setLicenseKeyInput] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
-  const [googleClientId, setGoogleClientId] = useState("");
+  const [googleClientId, setGoogleClientId] = useState(
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ""
+  );
+  const [googleReady, setGoogleReady] = useState(false);
+  const [backendOffline, setBackendOffline] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
   // Sidebar & navigation
   const [activeTab, setActiveTab] = useState<UserNavTab>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [ledgerFilter, setLedgerFilter] = useState<"all" | "spent" | "added">("all");
 
   // Analytics + Licenses + Ledger
   const [licenses, setLicenses] = useState<UserLicense[]>([]);
@@ -174,6 +202,12 @@ export default function UserDashboardPage() {
   const [cvBusy, setCvBusy] = useState(false);
   const [cvMessage, setCvMessage] = useState("");
   const [activeCvPreview, setActiveCvPreview] = useState<CvItem | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState("");
+  const [uploadedFileFormat, setUploadedFileFormat] = useState("");
+  const [cvParsing, setCvParsing] = useState(false);
+  const [cvDragging, setCvDragging] = useState(false);
+  const [showManualPaste, setShowManualPaste] = useState(false);
+  const cvFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // AI Simulation state
   const [simMode, setSimMode] = useState<"behavioral" | "technical" | "mixed">("mixed");
@@ -194,9 +228,10 @@ export default function UserDashboardPage() {
   const camStreamRef = useRef<MediaStream | null>(null);
   const speechRef = useRef<any>(null);
 
-  async function apiCall(path: string, init?: RequestInit) {
+  async function apiCall(path: string, init?: RequestInit, tokenOverride?: string) {
     const headers: Record<string, string> = { ...(init?.headers as Record<string, string>) };
-    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const tok = tokenOverride || accessToken;
+    if (tok) headers.Authorization = `Bearer ${tok}`;
     return fetch(`${API_BASE}${path}`, {
       ...init,
       headers,
@@ -223,12 +258,12 @@ export default function UserDashboardPage() {
     } catch {}
   }
 
-  async function loadAllData() {
+  async function loadAllData(tokenOverride?: string) {
     const [licRes, cvRes, txRes, anRes] = await Promise.all([
-      apiCall("/api/user/licenses"),
-      apiCall("/api/cv-foundry/list"),
-      apiCall("/api/wallet/transactions?limit=50"),
-      apiCall("/api/user/analytics"),
+      apiCall("/api/user/licenses", undefined, tokenOverride),
+      apiCall("/api/cv-foundry/list", undefined, tokenOverride),
+      apiCall("/api/wallet/transactions?limit=50", undefined, tokenOverride),
+      apiCall("/api/user/analytics", undefined, tokenOverride),
     ]);
 
     if (licRes.ok) {
@@ -278,15 +313,32 @@ export default function UserDashboardPage() {
     }
   }
 
+  async function fetchAuthConfig() {
+    setBackendOffline(false);
+    setAuthError("");
+    try {
+      const r = await fetch(`${API_BASE}/api/auth/config`, { cache: "no-store" });
+      if (!r.ok) {
+        setBackendOffline(true);
+        setAuthError("Backend API is not responding on port 5000. Start EtellyAI.Api and click Retry.");
+        return;
+      }
+      const cfg = await r.json().catch(() => null);
+      if (cfg?.googleClientId) {
+        setGoogleClientId(cfg.googleClientId);
+      } else {
+        setAuthError("Google Client ID is not configured on the backend.");
+      }
+    } catch {
+      setBackendOffline(true);
+      setAuthError("Cannot reach EtellyAI backend API on port 5000. Start EtellyAI.Api and click Retry.");
+    }
+  }
+
   useEffect(() => {
     (async () => {
       try {
-        fetch(`${API_BASE}/api/auth/config`, { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((cfg) => {
-            if (cfg?.googleClientId) setGoogleClientId(cfg.googleClientId);
-          })
-          .catch(() => {});
+        await fetchAuthConfig();
 
         const res = await apiCall("/api/auth/me");
         if (res.ok) {
@@ -336,7 +388,7 @@ export default function UserDashboardPage() {
         setBalance(data.balance ?? 0);
         setAccessToken(data.accessToken || "");
         if (data.accessToken) connectWalletWs(data.accessToken);
-        await loadAllData();
+        await loadAllData(data.accessToken || undefined);
       } catch {
         setAuthError("Could not reach EtellyAI backend server.");
       } finally {
@@ -356,6 +408,7 @@ export default function UserDashboardPage() {
         width: 360,
         text: "continue_with",
       });
+      setGoogleReady(true);
     };
 
     if ((window as any).google?.accounts?.id) {
@@ -375,6 +428,9 @@ export default function UserDashboardPage() {
     script.async = true;
     script.defer = true;
     script.onload = initGsi;
+    script.onerror = () => {
+      setAuthError("Could not load Google Sign-In script. Check your internet connection or disable ad-blockers for localhost.");
+    };
     document.head.appendChild(script);
   }, [checkingAuth, user, googleClientId]);
 
@@ -433,6 +489,12 @@ export default function UserDashboardPage() {
     setTimeout(() => setCopiedKeyId(null), 1800);
   }
 
+  function maskLicenseKey(key: string): string {
+    if (!key) return "****";
+    const visible = key.slice(0, Math.min(10, Math.max(4, Math.floor(key.length / 4))));
+    return `${visible}****************`;
+  }
+
   async function handleGenerateKey() {
     setKeyBusy(true);
     try {
@@ -484,6 +546,26 @@ export default function UserDashboardPage() {
     }
   }
 
+  async function handleCvFileSelect(file: File | null) {
+    if (!file) return;
+    setCvParsing(true);
+    setCvMessage("");
+    try {
+      const parsed = await parseCvFile(file);
+      setRawCvText(parsed.text);
+      setCvTitle(parsed.suggestedTitle);
+      setUploadedFileName(parsed.fileName);
+      setUploadedFileFormat(parsed.format);
+      setCvMessage(`Loaded ${parsed.fileName} (${parsed.format}). Click "Save CV" to store it for free.`);
+    } catch (err: any) {
+      setUploadedFileName("");
+      setUploadedFileFormat("");
+      setCvMessage(err.message || "Could not read that file. Try PDF, DOCX, TXT, or paste your CV text.");
+    } finally {
+      setCvParsing(false);
+    }
+  }
+
   async function handleUploadBaseCv(e: React.FormEvent) {
     e.preventDefault();
     if (!rawCvText.trim()) return;
@@ -497,8 +579,11 @@ export default function UserDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
-      setCvMessage("Base CV saved for free and synced across Windows & Chrome Extension.");
+      setCvMessage("CV saved for free and synced across Desktop Assistant & Chrome Extension.");
       setRawCvText("");
+      setUploadedFileName("");
+      setUploadedFileFormat("");
+      setShowManualPaste(false);
       setSelectedCvId(data.cv.id);
       setActiveCvPreview(data.cv);
       await loadAllData();
@@ -767,15 +852,15 @@ export default function UserDashboardPage() {
               </div>
 
               <div className="rounded-[8px] border border-line bg-surface-2/70 p-5 space-y-4">
-                {googleClientId ? (
-                  <div className="flex justify-center min-h-[44px]">
-                    <div ref={googleBtnRef} />
-                  </div>
-                ) : (
+                <div className={googleReady ? "flex justify-center min-h-[44px]" : "hidden"}>
+                  <div ref={googleBtnRef} />
+                </div>
+
+                {!googleReady && (
                   <button
                     type="button"
-                    disabled
-                    className="w-full flex items-center justify-center gap-3 rounded-[8px] border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink shadow-1"
+                    onClick={() => fetchAuthConfig()}
+                    className="w-full flex items-center justify-center gap-3 rounded-[8px] border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink shadow-1 hover:bg-surface-2 cursor-pointer transition"
                   >
                     <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z" />
@@ -783,7 +868,7 @@ export default function UserDashboardPage() {
                       <path fill="#FBBC05" d="M5.28 14.29A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z" />
                       <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z" />
                     </svg>
-                    <span>Continue with Google</span>
+                    <span>{backendOffline ? "Retry Google Sign-In" : "Continue with Google"}</span>
                   </button>
                 )}
 
@@ -857,12 +942,15 @@ export default function UserDashboardPage() {
   }
 
   const navItems: { id: UserNavTab; label: string; icon: any }[] = [
-    { id: "overview", label: "Overview & Analytics", icon: LayoutDashboard },
-    { id: "keys", label: "My License Keys", icon: KeyRound },
-    { id: "billing", label: "Buy Credits (Paystack)", icon: CreditCard },
-    { id: "cv", label: "CV Foundry", icon: FileText },
-    { id: "simulation", label: "AI Simulation", icon: Mic },
-    { id: "ledger", label: "Usage Ledger", icon: History },
+    { id: "overview", label: "Dashboard", icon: LayoutDashboard },
+    { id: "cv", label: "CV Builder", icon: FileText },
+    { id: "simulation", label: "Mock Interviews", icon: Mic },
+    { id: "keys", label: "License Keys", icon: KeyRound },
+    { id: "billing", label: "Credits & Billing", icon: CreditCard },
+    { id: "ledger", label: "Usage History", icon: History },
+    { id: "apps", label: "Downloads", icon: Laptop },
+    { id: "profile", label: "Account", icon: User },
+    { id: "help", label: "Help Center", icon: HelpCircle },
   ];
 
   const pieData = featureUsage.map((f, idx) => ({
@@ -877,220 +965,582 @@ export default function UserDashboardPage() {
     secondary: d.added,
   }));
 
+  const trendData = dailyUsage.map((d) => ({
+    label: d.day,
+    value: d.spent,
+  }));
+
   const initials = (user.fullName || user.email || "U").slice(0, 2).toUpperCase();
+  const firstName = (user.fullName || user.email || "there").split(/\s+|@/)[0];
+  const hourNow = new Date().getHours();
+  const greeting =
+    hourNow < 12 ? "Good Morning" : hourNow < 18 ? "Good Afternoon" : "Good Evening";
+
+  const filteredTransactions = searchQuery.trim()
+    ? transactions.filter((t) =>
+        formatFeatureLabel(t.feature).toLowerCase().includes(searchQuery.trim().toLowerCase())
+      )
+    : transactions;
+
+  const ledgerTransactions = filteredTransactions.filter((t) => {
+    if (ledgerFilter === "spent") return t.amount < 0;
+    if (ledgerFilter === "added") return t.amount > 0;
+    return true;
+  });
+
+  const totalCreditsAdded = transactions.reduce(
+    (sum, t) => (t.amount > 0 ? sum + t.amount : sum),
+    0
+  );
+  const totalFeatureRuns =
+    featureUsage.reduce((sum, f) => sum + (f.runs || 0), 0) ||
+    transactions.filter((t) => t.amount < 0).length;
+  const topToolEntry = featureUsage.reduce<{ feature: string; spent: number } | null>(
+    (best, f) => (!best || f.spent > best.spent ? f : best),
+    null
+  );
+
+  function exportLedgerCsv() {
+    const header = "Feature,Delta,Balance After,Date\n";
+    const rows = ledgerTransactions
+      .map(
+        (tx) =>
+          `"${formatFeatureLabel(tx.feature).replace(/"/g, '""')}",${tx.amount},${tx.balanceAfter},"${new Date(tx.createdAtUtc).toISOString()}"`
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "etellyai-usage-history.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
-    <div className="min-h-screen bg-[#120A24] text-white flex">
+    <div className="min-h-screen bg-[#F8F7FC] text-[#2A1650] flex">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-[#2A1650]/35 backdrop-blur-[1px] lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* SHADCN SIDEBAR */}
+      {/* CRISP WHITE EXECUTIVE SIDEBAR */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-40 flex flex-col border-r border-white/10 bg-[#1B1035] transition-all duration-200 ${
-          sidebarCollapsed ? "w-16" : "w-64"
+        className={`fixed lg:static inset-y-0 left-0 z-40 flex flex-col border-r border-[#2A1650]/10 bg-white transition-all duration-200 ${
+          sidebarCollapsed ? "w-[74px]" : "w-[248px]"
         } ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
+        <div className="h-[72px] px-4 flex items-center justify-between border-b border-[#2A1650]/8">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
             <BrandMark className="h-7 w-7 shrink-0" />
-            {!sidebarCollapsed && <span className="font-bold tracking-tight truncate">EtellyAI</span>}
+            {!sidebarCollapsed && (
+              <span className="text-[17px] font-bold tracking-tight text-[#2A1650] truncate">
+                EtellyAI
+              </span>
+            )}
           </Link>
           <button
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden lg:inline-flex p-1.5 rounded-md text-white/60 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-[#7B718F] hover:text-[#2A1650] hover:bg-[#F6F3FC] cursor-pointer transition-colors"
             title="Toggle Sidebar"
           >
             {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1.5 rounded-md text-white/60 hover:text-white"
+            className="lg:hidden p-1.5 rounded-lg text-[#7B718F] hover:text-[#2A1650]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
-                className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold cursor-pointer transition ${
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-[13px] font-medium cursor-pointer transition-all ${
                   active
-                    ? "bg-[#C9B5FF] text-[#1B1035]"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                    ? "bg-[#2A1650] text-white shadow-[0_4px_12px_rgba(42,22,80,0.18)]"
+                    : "text-[#54486B] hover:bg-[#F6F3FC] hover:text-[#2A1650]"
                 }`}
                 title={item.label}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? "text-white" : "text-[#7B718F]"}`} />
                 {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
               </button>
             );
           })}
         </nav>
 
-        <Separator className="bg-white/10" />
-        <div className="p-3 space-y-2">
+        <div className="p-3.5 space-y-3 border-t border-[#2A1650]/8">
           {!sidebarCollapsed && (
-            <div className="rounded-lg bg-[#2A1650] border border-[#C9B5FF]/30 p-3">
-              <div className="text-[10px] uppercase tracking-wider text-[#C9B5FF]">Unified Balance</div>
-              <div className="text-lg font-extrabold text-white">{Math.round(balance).toLocaleString()} cr</div>
+            <div className="rounded-[14px] bg-[#F6F3FC] border border-[#2A1650]/8 p-4 text-center">
+              <img
+                src="/images/dashboard-hero-monoline.svg"
+                alt="Top up EtellyAI credits"
+                className="mx-auto h-24 w-auto object-contain mb-2"
+              />
+              <div className="text-[13px] font-bold text-[#2A1650]">Top Up Credits</div>
+              <p className="mt-1 text-[11px] leading-relaxed text-[#7B718F]">
+                Balance: <span className="font-semibold text-[#2A1650]">{Math.round(balance).toLocaleString()} cr</span> across Desktop, Extension &amp; Web.
+              </p>
               <button
                 onClick={() => setActiveTab("billing")}
-                className="mt-2 w-full rounded bg-white text-[#1B1035] py-1.5 text-[11px] font-bold hover:bg-white/90 cursor-pointer"
+                className="mt-3 w-full rounded-[8px] bg-[#2A1650] text-white py-2 text-xs font-semibold hover:bg-[#3a206b] transition-colors cursor-pointer"
               >
-                Top Up via Paystack
+                Upgrade Now
               </button>
             </div>
           )}
           <Button
             variant="ghost"
             onClick={handleLogout}
-            className="w-full justify-start gap-2.5 text-xs text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="w-full justify-start gap-2.5 text-[13px] font-medium text-[#54486B] hover:text-[#2A1650] hover:bg-[#F6F3FC] cursor-pointer"
           >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!sidebarCollapsed && <span>Sign Out</span>}
+            <LogOut className="h-4 w-4 shrink-0 text-[#7B718F]" />
+            {!sidebarCollapsed && <span>Sign out</span>}
           </Button>
         </div>
       </aside>
 
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-white/10 bg-[#1B1035]/80 backdrop-blur px-5 flex items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3">
+        {/* TOP EXECUTIVE HEADER */}
+        <header className="h-[72px] border-b border-[#2A1650]/8 bg-white/95 backdrop-blur px-5 lg:px-7 flex items-center justify-between gap-4 sticky top-0 z-20">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-white/15 text-white/80"
+              className="lg:hidden p-2 rounded-lg border border-[#2A1650]/12 text-[#2A1650] hover:bg-[#F6F3FC]"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div>
-              <h1 className="text-sm font-bold">{navItems.find((n) => n.id === activeTab)?.label}</h1>
-              <p className="text-[11px] text-white/55">Web · Desktop Assistant · Chrome Extension</p>
+            <div className="min-w-0">
+              <h1 className="text-[18px] sm:text-[20px] font-bold tracking-tight text-[#2A1650] truncate">
+                {activeTab === "overview"
+                  ? `${greeting}, ${firstName}!`
+                  : navItems.find((n) => n.id === activeTab)?.label}
+              </h1>
+              <p className="text-[11px] text-[#7B718F] truncate">
+                Web · Desktop Assistant · Chrome Extension
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Badge className="bg-[#2A1650] border border-[#C9B5FF]/40 text-white px-3 py-1 text-xs font-bold">
-              <Wallet className="h-3.5 w-3.5 mr-1.5 text-[#C9B5FF]" />
-              {Math.round(balance).toLocaleString()} cr
-            </Badge>
-            <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8 border border-[#C9B5FF]/40">
-                <AvatarFallback className="bg-[#2A1650] text-[#C9B5FF] text-xs font-bold">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Search Pill */}
+            <div className="relative hidden md:block w-56 lg:w-64">
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search activity or tools..."
+                className="h-9 rounded-full bg-[#F6F3FC] border-[#2A1650]/10 pl-3.5 pr-9 text-xs text-[#2A1650] placeholder:text-[#7B718F] focus-visible:ring-[#7B57E0]"
+              />
+              <Search className="h-3.5 w-3.5 text-[#7B718F] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            <button
+              onClick={() => setActiveTab("ledger")}
+              className="h-9 w-9 rounded-full bg-[#F6F3FC] border border-[#2A1650]/8 flex items-center justify-center text-[#54486B] hover:text-[#2A1650] hover:bg-[#EDE6FA] transition-colors cursor-pointer"
+              title="Recent Activity & Ledger"
+            >
+              <Bell className="h-4 w-4" />
+            </button>
+
+            <button
+              onClick={() => setActiveTab("keys")}
+              className="h-9 w-9 rounded-full bg-[#F6F3FC] border border-[#2A1650]/8 flex items-center justify-center text-[#54486B] hover:text-[#2A1650] hover:bg-[#EDE6FA] transition-colors cursor-pointer"
+              title="License Keys & Sync"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-center gap-2.5 pl-1">
+              <Avatar className="h-9 w-9 border border-[#2A1650]/12">
+                <AvatarFallback className="bg-[#2A1650] text-white text-xs font-bold">
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              <span className="hidden sm:inline text-xs font-medium text-white/85">{user.fullName}</span>
+              <div className="hidden sm:block leading-tight">
+                <div className="text-xs font-semibold text-[#2A1650] max-w-[130px] truncate">
+                  {user.fullName}
+                </div>
+                <div className="text-[10px] text-[#7B718F]">
+                  {Math.round(balance).toLocaleString()} cr · Member
+                </div>
+              </div>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 p-5 lg:p-7 max-w-6xl w-full mx-auto space-y-6">
-          {/* OVERVIEW & ANALYTICS TAB */}
+        <main className="flex-1 p-5 lg:p-7 max-w-[1440px] w-full mx-auto space-y-6">
+          {/* OVERVIEW & ANALYTICS TAB (EDUVA 3-ZONE WHITE-SURFACE LAYOUT) */}
           {activeTab === "overview" && (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader className="pb-2">
-                    <CardDescription className="text-white/60 text-xs">Available Credits</CardDescription>
-                    <CardTitle className="text-2xl font-extrabold text-[#C9B5FF]">
-                      {Math.round(balance).toLocaleString()}
-                    </CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader className="pb-2">
-                    <CardDescription className="text-white/60 text-xs">Lifetime Spent</CardDescription>
-                    <CardTitle className="text-2xl font-extrabold">{Math.round(lifetimeSpent).toLocaleString()}</CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader className="pb-2">
-                    <CardDescription className="text-white/60 text-xs">Active License Keys</CardDescription>
-                    <CardTitle className="text-2xl font-extrabold">{counts.licenseCount}</CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader className="pb-2">
-                    <CardDescription className="text-white/60 text-xs">CVs &amp; Simulations</CardDescription>
-                    <CardTitle className="text-2xl font-extrabold">{counts.cvCount + counts.simCount}</CardTitle>
-                  </CardHeader>
-                </Card>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader>
-                    <CardTitle className="text-sm flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-[#C9B5FF]" />
-                      Credit Usage Breakdown (Pie Chart)
-                    </CardTitle>
-                    <CardDescription className="text-xs text-white/55">
-                      Share of credits spent across Desktop Assistant, Chrome Extension, CV Foundry &amp; Simulations
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <UsagePieChart data={pieData} emptyLabel="Run any tool to populate your usage pie chart" />
-                  </CardContent>
-                </Card>
-
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader>
-                    <CardTitle className="text-sm">7-Day Usage &amp; Top-Up Trend</CardTitle>
-                    <CardDescription className="text-xs text-white/55">
-                      Daily credits consumed vs. credits added to your unified wallet
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <UsageBarGraph data={barData} />
-                  </CardContent>
-                </Card>
-              </div>
-
-              {licenses[0] && (
-                <Card className="border-[#C9B5FF]/30 bg-[#1B1035] text-white">
-                  <CardHeader className="pb-2 flex flex-row items-center justify-between gap-4">
-                    <div>
-                      <CardTitle className="text-sm">Your Active License Key (Visible &amp; Copyable Anytime)</CardTitle>
-                      <CardDescription className="text-xs text-white/60">
-                        Paste this key into the Desktop Assistant and Chrome Extension to sync your wallet.
-                      </CardDescription>
+            <div className="flex flex-col xl:flex-row gap-5 items-start">
+              {/* LEFT + CENTER MAIN ANALYTICS COLUMN */}
+              <div className="flex-1 min-w-0 w-full space-y-5">
+                {/* WELCOME ILLUSTRATION BANNER (MONOLINE STYLE) */}
+                <div className="rounded-[16px] bg-white border border-[#2A1650]/8 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-5 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="space-y-2.5 text-center sm:text-left">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6F3FC] px-3 py-1 text-[11px] font-semibold text-[#7B57E0]">
+                      <Sparkles className="h-3.5 w-3.5" /> Ready for your next interview
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-bold text-[#2A1650] tracking-tight">
+                      Prepare smarter with your unified workspace
+                    </h2>
+                    <p className="text-xs text-[#54486B] max-w-md leading-relaxed">
+                      Upload your CV once in PDF or Word format, practice live with AI, and keep your credits synced across Desktop and Chrome.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+                      <Button
+                        size="sm"
+                        onClick={() => setActiveTab("cv")}
+                        className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
+                      >
+                        <Upload className="h-3.5 w-3.5 mr-1.5" /> Upload CV
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setActiveTab("simulation")}
+                        className="border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] font-semibold text-xs cursor-pointer"
+                      >
+                        <Mic className="h-3.5 w-3.5 mr-1.5" /> Start Practice
+                      </Button>
                     </div>
-                    <Button
-                      size="sm"
-                      onClick={() => copyKey(licenses[0].signedKey, licenses[0].licenseId)}
-                      className="bg-[#C9B5FF] text-[#1B1035] hover:bg-white font-bold cursor-pointer"
+                  </div>
+                  <img
+                    src="/images/dashboard-hero-monoline.svg"
+                    alt="Candidate preparing with EtellyAI"
+                    className="h-36 sm:h-40 w-auto shrink-0 object-contain"
+                  />
+                </div>
+
+                {/* TOP 3 COMPACT KPI CARDS */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="rounded-[14px] bg-white border border-[#2A1650]/8 p-4 flex items-center gap-3.5 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#7B57E0] flex items-center justify-center shrink-0">
+                      <Wallet className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#7B718F]">Available Credits</div>
+                      <div className="text-[22px] font-extrabold text-[#2A1650] leading-tight">
+                        {Math.round(balance).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[14px] bg-white border border-[#2A1650]/8 p-4 flex items-center gap-3.5 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#2A1650] flex items-center justify-center shrink-0">
+                      <Sparkles className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#7B718F]">Lifetime Spent</div>
+                      <div className="text-[22px] font-extrabold text-[#2A1650] leading-tight">
+                        {Math.round(lifetimeSpent).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[14px] bg-white border border-[#2A1650]/8 p-4 flex items-center gap-3.5 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#7B57E0] flex items-center justify-center shrink-0">
+                      <KeyRound className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#7B718F]">Keys · CVs &amp; Sims</div>
+                      <div className="text-[22px] font-extrabold text-[#2A1650] leading-tight">
+                        {counts.licenseCount} · {counts.cvCount + counts.simCount}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ROW 2: CREDIT USAGE BAR CHART + USAGE TRENDS AREA CHART */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+                      <div>
+                        <CardTitle className="text-sm font-bold text-[#2A1650]">Credit Usage</CardTitle>
+                        <CardDescription className="text-[11px] text-[#7B718F] mt-0.5">
+                          Daily spent vs. credits added
+                        </CardDescription>
+                      </div>
+                      <span className="rounded-full bg-[#F6F3FC] border border-[#2A1650]/8 px-2.5 py-1 text-[10px] font-semibold text-[#54486B]">
+                        Last 7 Days
+                      </span>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="text-2xl font-extrabold text-[#2A1650]">
+                        {Math.round(balance).toLocaleString()}{" "}
+                        <span className="text-xs font-medium text-[#7B718F]">cr available</span>
+                      </div>
+                      <UsageBarGraph data={barData} theme="light" />
+                    </CardContent>
+                  </Card>
+
+                  <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+                      <div>
+                        <CardTitle className="text-sm font-bold text-[#2A1650]">Usage Trends</CardTitle>
+                        <CardDescription className="text-[11px] text-[#7B718F] mt-0.5">
+                          Total credits consumed across tools
+                        </CardDescription>
+                      </div>
+                      <span className="rounded-full bg-[#F6F3FC] border border-[#2A1650]/8 px-2.5 py-1 text-[10px] font-semibold text-[#54486B]">
+                        Last 7 Days
+                      </span>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-2xl font-extrabold text-[#2A1650]">
+                          {Math.round(lifetimeSpent).toLocaleString()}
+                        </span>
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          Unified Wallet
+                        </span>
+                      </div>
+                      <AreaTrendChart data={trendData} />
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* ROW 3: SEMI-CIRCLE TOOL BREAKDOWN + WEEKLY ACTIVITY HEATMAP */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+                      <div>
+                        <CardTitle className="text-sm font-bold text-[#2A1650]">Tool Breakdown</CardTitle>
+                        <CardDescription className="text-[11px] text-[#7B718F] mt-0.5">
+                          Share of credits spent per tool
+                        </CardDescription>
+                      </div>
+                      <span className="rounded-full bg-[#F6F3FC] border border-[#2A1650]/8 px-2.5 py-1 text-[10px] font-semibold text-[#54486B]">
+                        All Time
+                      </span>
+                    </CardHeader>
+                    <CardContent>
+                      <SemiCircleGauge
+                        data={pieData}
+                        centerLabel="Credits Used"
+                        emptyLabel="Run any tool to see your live usage breakdown"
+                      />
+                    </CardContent>
+                  </Card>
+
+                  <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+                      <div>
+                        <CardTitle className="text-sm font-bold text-[#2A1650]">Session Activity</CardTitle>
+                        <CardDescription className="text-[11px] text-[#7B718F] mt-0.5">
+                          Tool runs by day and time of day
+                        </CardDescription>
+                      </div>
+                      <span className="rounded-full bg-[#F6F3FC] border border-[#2A1650]/8 px-2.5 py-1 text-[10px] font-semibold text-[#54486B]">
+                        Last 7 Days
+                      </span>
+                    </CardHeader>
+                    <CardContent>
+                      <ActivityHeatmap
+                        txTimestamps={transactions
+                          .filter((t) => t.amount < 0)
+                          .map((t) => t.createdAtUtc)}
+                      />
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+
+              {/* RIGHT UTILITY RAIL (KEY COPY + QUICK LAUNCH + RECENT ACTIVITIES) */}
+              <div className="w-full xl:w-[320px] shrink-0 space-y-5">
+                {/* ACTIVE LICENSE KEY CARD (ALWAYS VISIBLE & COPYABLE) */}
+                <Card className="rounded-[14px] border-[#2A1650]/10 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader className="pb-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="text-sm font-bold text-[#2A1650]">Active License Key</CardTitle>
+                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        {licenses[0] ? "Active" : "Not Issued"}
+                      </span>
+                    </div>
+                    <CardDescription className="text-[11px] text-[#7B718F]">
+                      Paste into Desktop Assistant or Chrome Extension anytime.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {licenses[0] ? (
+                      <>
+                        <div className="rounded-[10px] bg-[#F6F3FC] border border-[#2A1650]/10 p-3 font-mono text-xs text-[#2A1650] tracking-wider">
+                          {maskLicenseKey(licenses[0].signedKey)}
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => copyKey(licenses[0].signedKey, licenses[0].licenseId)}
+                          className="w-full bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
+                        >
+                          {copiedKeyId === licenses[0].licenseId ? (
+                            <Check className="h-3.5 w-3.5 mr-1.5" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5 mr-1.5" />
+                          )}
+                          {copiedKeyId === licenses[0].licenseId ? "Copied to Clipboard" : "Copy License Key"}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => setActiveTab("keys")}
+                        className="w-full bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 mr-1.5" />
+                        Generate License Key
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* QUICK LAUNCH WORKSPACE TOOLS (EDUVA SCHEDULES STYLE) */}
+                <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm font-bold text-[#2A1650]">Quick Launch</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2.5">
+                    <button
+                      onClick={() => setActiveTab("simulation")}
+                      className="w-full text-left rounded-[12px] bg-[#F6F3FC] hover:bg-[#EDE6FA] transition-colors p-3 flex items-center gap-3 cursor-pointer"
                     >
-                      {copiedKeyId === licenses[0].licenseId ? <Check className="h-3.5 w-3.5 mr-1.5" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}
-                      {copiedKeyId === licenses[0].licenseId ? "Copied" : "Copy Key"}
-                    </Button>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="rounded-lg bg-black/40 border border-white/12 p-3 font-mono text-[11px] text-[#C9B5FF] break-all select-all">
-                      {licenses[0].signedKey}
-                    </div>
+                      <div className="h-11 w-11 rounded-[10px] bg-[#2A1650] text-white flex flex-col items-center justify-center shrink-0">
+                        <Mic className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#7B57E0]">
+                            Practice
+                          </span>
+                          <span className="text-[10px] text-[#7B718F]">150 cr/min</span>
+                        </div>
+                        <div className="text-xs font-bold text-[#2A1650] truncate mt-1">
+                          AI Interview Simulation
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-[#7B718F] shrink-0" />
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab("cv")}
+                      className="w-full text-left rounded-[12px] bg-[#F6F3FC] hover:bg-[#EDE6FA] transition-colors p-3 flex items-center gap-3 cursor-pointer"
+                    >
+                      <div className="h-11 w-11 rounded-[10px] bg-[#7B57E0] text-white flex flex-col items-center justify-center shrink-0">
+                        <FileText className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#7B57E0]">
+                            Resume
+                          </span>
+                          <span className="text-[10px] text-[#7B718F]">500 cr</span>
+                        </div>
+                        <div className="text-xs font-bold text-[#2A1650] truncate mt-1">
+                          CV Foundry &amp; ATS Tailoring
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-[#7B718F] shrink-0" />
+                    </button>
+
+                    <Link
+                      href="/download"
+                      className="w-full text-left rounded-[12px] bg-[#F6F3FC] hover:bg-[#EDE6FA] transition-colors p-3 flex items-center gap-3"
+                    >
+                      <div className="h-11 w-11 rounded-[10px] bg-[#EDE6FA] text-[#2A1650] flex flex-col items-center justify-center shrink-0">
+                        <Laptop className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#2A1650]">
+                            Desktop
+                          </span>
+                          <span className="text-[10px] text-[#7B718F]">Windows App</span>
+                        </div>
+                        <div className="text-xs font-bold text-[#2A1650] truncate mt-1">
+                          Download Desktop Assistant
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-[#7B718F] shrink-0" />
+                    </Link>
                   </CardContent>
                 </Card>
-              )}
-            </>
+
+                {/* RECENT ACTIVITIES FEED (EDUVA STYLE) */}
+                <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
+                    <CardTitle className="text-sm font-bold text-[#2A1650]">Recent Activities</CardTitle>
+                    <button
+                      onClick={() => setActiveTab("ledger")}
+                      className="text-[11px] font-semibold text-[#7B57E0] hover:text-[#2A1650] cursor-pointer"
+                    >
+                      View all
+                    </button>
+                  </CardHeader>
+                  <CardContent className="space-y-3.5">
+                    {filteredTransactions.length === 0 ? (
+                      <p className="text-xs text-[#7B718F] py-4 text-center">
+                        No recent wallet activity yet.
+                      </p>
+                    ) : (
+                      filteredTransactions.slice(0, 5).map((tx) => (
+                        <div key={tx.id} className="flex items-start gap-3">
+                          <div
+                            className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                              tx.amount >= 0
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-[#F6F3FC] text-[#2A1650]"
+                            }`}
+                          >
+                            <History className="h-3.5 w-3.5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-block rounded bg-[#F6F3FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#54486B] truncate">
+                                {formatFeatureLabel(tx.feature)}
+                              </span>
+                              <span
+                                className={`text-xs font-bold shrink-0 ${
+                                  tx.amount >= 0 ? "text-emerald-600" : "text-[#2A1650]"
+                                }`}
+                              >
+                                {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} cr
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-[#7B718F] mt-1">
+                              Balance after: {Math.round(tx.balanceAfter).toLocaleString()} cr
+                            </div>
+                            <div className="text-[10px] text-[#7B718F]/80 mt-0.5">
+                              {new Date(tx.createdAtUtc).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           )}
 
           {/* MY LICENSE KEYS TAB (NOT HIDDEN, COPY ANYTIME) */}
           {activeTab === "keys" && (
             <div className="space-y-5">
-              <Card className="border-white/12 bg-[#1B1035] text-white">
+              <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
                 <CardHeader>
-                  <CardTitle className="text-sm">Generate / Bind New License Key</CardTitle>
-                  <CardDescription className="text-xs text-white/60">
+                  <CardTitle className="text-sm font-bold text-[#2A1650]">Generate / Bind New License Key</CardTitle>
+                  <CardDescription className="text-xs text-[#7B718F]">
                     Leave Machine ID blank for Chrome Extension / universal use, or paste your Windows HWID to bind to your PC.
                   </CardDescription>
                 </CardHeader>
@@ -1099,12 +1549,12 @@ export default function UserDashboardPage() {
                     value={hwidInput}
                     onChange={(e) => setHwidInput(e.target.value)}
                     placeholder="Optional Windows HWID (e.g. HWID-XXXX-XXXX)"
-                    className="bg-black/30 border-white/15 text-white font-mono text-xs"
+                    className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] font-mono text-xs"
                   />
                   <Button
                     onClick={handleGenerateKey}
                     disabled={keyBusy}
-                    className="bg-[#C9B5FF] text-[#1B1035] hover:bg-white font-bold cursor-pointer shrink-0"
+                    className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold cursor-pointer shrink-0"
                   >
                     {keyBusy ? "Generating…" : "Generate Key"}
                   </Button>
@@ -1113,34 +1563,49 @@ export default function UserDashboardPage() {
 
               <div className="space-y-3">
                 {licenses.length === 0 ? (
-                  <Card className="border-white/12 bg-[#1B1035] text-white p-8 text-center text-xs text-white/60">
-                    No keys yet. Click <strong>Generate Key</strong> above or buy a credit plan with Paystack.
+                  <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#7B718F] p-8 text-center text-xs shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                    No keys yet. Click <strong className="text-[#2A1650]">Generate Key</strong> above or buy a credit plan with Paystack.
                   </Card>
                 ) : (
                   licenses.map((lic) => (
-                    <Card key={lic.licenseId} className="border-white/12 bg-[#1B1035] text-white">
+                    <Card
+                      key={lic.licenseId}
+                      className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]"
+                    >
                       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-3">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <Badge className="bg-[#2A1650] text-[#C9B5FF] uppercase text-[10px]">{lic.planTier}</Badge>
-                          <Badge className={lic.status === "active" ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}>
+                          <Badge className="bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/10 uppercase text-[10px] font-bold">
+                            {lic.planTier}
+                          </Badge>
+                          <Badge
+                            className={
+                              lic.status === "active"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : "bg-red-50 text-red-700 border border-red-200"
+                            }
+                          >
                             {lic.status}
                           </Badge>
-                          <span className="text-xs text-white/65">
+                          <span className="text-xs text-[#54486B]">
                             {Math.round(lic.creditsAllocated).toLocaleString()} credits · {lic.machineId || "Universal / Extension"}
                           </span>
                         </div>
                         <Button
                           size="sm"
                           onClick={() => copyKey(lic.signedKey, lic.licenseId)}
-                          className="bg-white text-[#120A24] hover:bg-white/90 font-bold cursor-pointer"
+                          className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold cursor-pointer"
                         >
-                          {copiedKeyId === lic.licenseId ? <Check className="h-3.5 w-3.5 mr-1.5" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}
+                          {copiedKeyId === lic.licenseId ? (
+                            <Check className="h-3.5 w-3.5 mr-1.5" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5 mr-1.5" />
+                          )}
                           {copiedKeyId === lic.licenseId ? "Copied!" : "Copy Key"}
                         </Button>
                       </CardHeader>
                       <CardContent>
-                        <div className="rounded-lg bg-black/40 border border-white/10 p-3 font-mono text-[11px] text-white/90 break-all select-all">
-                          {lic.signedKey}
+                        <div className="rounded-[10px] bg-[#F6F3FC] border border-[#2A1650]/10 p-3 font-mono text-xs text-[#2A1650] tracking-wider">
+                          {maskLicenseKey(lic.signedKey)}
                         </div>
                       </CardContent>
                     </Card>
@@ -1157,29 +1622,37 @@ export default function UserDashboardPage() {
                 {CREDIT_PLANS.map((plan) => (
                   <Card
                     key={plan.id}
-                    className={`border bg-[#1B1035] text-white flex flex-col justify-between ${
-                      plan.popular ? "border-[#C9B5FF]" : "border-white/12"
+                    className={`rounded-[14px] border bg-white text-[#2A1650] flex flex-col justify-between shadow-[0_1px_3px_rgba(42,22,80,0.04)] ${
+                      plan.popular ? "border-[#7B57E0] ring-1 ring-[#7B57E0]/20" : "border-[#2A1650]/10"
                     }`}
                   >
                     <CardHeader>
                       <div className="flex items-center justify-between">
-                        <CardTitle className="text-base">{plan.name}</CardTitle>
-                        {plan.popular && <Badge className="bg-[#C9B5FF] text-[#1B1035] font-bold">Popular</Badge>}
+                        <CardTitle className="text-base font-bold text-[#2A1650]">{plan.name}</CardTitle>
+                        {plan.popular && (
+                          <Badge className="bg-[#2A1650] text-white font-semibold">Popular</Badge>
+                        )}
                       </div>
                       <div className="pt-2">
-                        <span className="text-3xl font-extrabold">₦{plan.priceNgn.toLocaleString()}</span>
-                        <span className="text-xs text-white/60 ml-2">one-time</span>
+                        <span className="text-3xl font-extrabold text-[#2A1650]">
+                          ₦{plan.priceNgn.toLocaleString()}
+                        </span>
+                        <span className="text-xs text-[#7B718F] ml-2">one-time</span>
                       </div>
-                      <CardDescription className="text-xs text-[#C9B5FF] font-semibold pt-1">
+                      <CardDescription className="text-xs text-[#7B57E0] font-semibold pt-1">
                         {plan.credits.toLocaleString()} Unified Credits + Copyable License Key
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <p className="text-xs text-white/70">{plan.desc}</p>
+                      <p className="text-xs text-[#54486B] leading-relaxed">{plan.desc}</p>
                       <Button
                         onClick={() => handleStartPaystack(plan.id)}
                         disabled={payBusy}
-                        className="w-full bg-[#C9B5FF] text-[#1B1035] hover:bg-white font-bold cursor-pointer"
+                        className={`w-full font-semibold cursor-pointer ${
+                          plan.popular
+                            ? "bg-[#2A1650] text-white hover:bg-[#3a206b]"
+                            : "bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/15 hover:bg-[#2A1650] hover:text-white"
+                        }`}
                       >
                         <CreditCard className="h-4 w-4 mr-2" />
                         Pay with Paystack
@@ -1190,22 +1663,29 @@ export default function UserDashboardPage() {
               </div>
 
               {pendingSandbox && (
-                <Card className="border-emerald-400/40 bg-emerald-500/10 text-white">
+                <Card className="rounded-[14px] border-emerald-200 bg-emerald-50/70 text-[#2A1650]">
                   <CardHeader>
-                    <CardTitle className="text-sm text-emerald-200">Paystack Sandbox Checkout Ready</CardTitle>
-                    <CardDescription className="text-xs text-white/75">
-                      Reference: <span className="font-mono">{pendingSandbox.reference}</span> · {pendingSandbox.planName} (₦{pendingSandbox.amountNgn.toLocaleString()} → {pendingSandbox.credits.toLocaleString()} credits)
+                    <CardTitle className="text-sm font-bold text-emerald-800">
+                      Paystack Sandbox Checkout Ready
+                    </CardTitle>
+                    <CardDescription className="text-xs text-emerald-900/80">
+                      Reference: <span className="font-mono">{pendingSandbox.reference}</span> · {pendingSandbox.planName} (₦
+                      {pendingSandbox.amountNgn.toLocaleString()} → {pendingSandbox.credits.toLocaleString()} credits)
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="flex gap-3">
+                  <CardContent className="flex flex-wrap gap-3">
                     <Button
                       onClick={() => verifyPaystackRef(pendingSandbox.reference)}
                       disabled={payBusy}
-                      className="bg-emerald-400 text-[#09090b] hover:bg-emerald-300 font-bold cursor-pointer"
+                      className="bg-emerald-600 text-white hover:bg-emerald-700 font-semibold cursor-pointer"
                     >
                       Complete Paystack Payment &amp; Issue Key
                     </Button>
-                    <Button variant="ghost" onClick={() => setPendingSandbox(null)} className="text-white/70">
+                    <Button
+                      variant="ghost"
+                      onClick={() => setPendingSandbox(null)}
+                      className="text-[#54486B] hover:text-[#2A1650]"
+                    >
                       Cancel
                     </Button>
                   </CardContent>
@@ -1213,172 +1693,437 @@ export default function UserDashboardPage() {
               )}
 
               {payMsg && (
-                <div className="rounded-lg border border-[#C9B5FF]/35 bg-[#2A1650] px-4 py-3 text-xs text-white">
+                <div className="rounded-[12px] border border-[#7B57E0]/25 bg-[#F6F3FC] px-4 py-3 text-xs font-medium text-[#2A1650]">
                   {payMsg}
                 </div>
               )}
             </div>
           )}
 
-          {/* CV FOUNDRY TAB */}
+          {/* CV BUILDER TAB (SIMPLE, UNCROWDED, MULTI-FORMAT UPLOAD) */}
           {activeTab === "cv" && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="space-y-5">
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader>
-                    <CardTitle className="text-sm">1. Base Master CV (Free)</CardTitle>
-                    <CardDescription className="text-xs text-white/60">Auto-syncs to Desktop Assistant &amp; Chrome Extension</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <form onSubmit={handleUploadBaseCv} className="space-y-3">
-                      <Input
-                        value={cvTitle}
-                        onChange={(e) => setCvTitle(e.target.value)}
-                        placeholder="CV Title"
-                        className="bg-black/30 border-white/15 text-white text-xs"
-                      />
-                      <Textarea
-                        rows={5}
-                        value={rawCvText}
-                        onChange={(e) => setRawCvText(e.target.value)}
-                        placeholder="Paste your current CV / resume text…"
-                        className="bg-black/30 border-white/15 text-white text-xs"
-                      />
-                      <Button type="submit" disabled={cvBusy} className="bg-white text-[#120A24] hover:bg-white/90 font-bold text-xs cursor-pointer">
-                        Save Base CV (Free)
-                      </Button>
-                    </form>
-                  </CardContent>
-                </Card>
-
-                <Card className="border-white/12 bg-[#1B1035] text-white">
-                  <CardHeader>
-                    <CardTitle className="text-sm">2. Tailor to Job Description (500 cr)</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {cvs.length > 0 && (
-                      <select
-                        value={selectedCvId}
-                        onChange={(e) => {
-                          setSelectedCvId(e.target.value);
-                          const f = cvs.find((c) => c.id === e.target.value);
-                          if (f) setActiveCvPreview(f);
-                        }}
-                        className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white"
-                      >
-                        {cvs.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.title} {c.atsScore ? `(ATS ${c.atsScore}%)` : "(Master)"}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <Textarea
-                      rows={5}
-                      value={targetJd}
-                      onChange={(e) => setTargetJd(e.target.value)}
-                      placeholder="Paste target Job Description…"
-                      className="bg-black/30 border-white/15 text-white text-xs"
-                    />
-                    <Button onClick={handleTailorCv} disabled={cvBusy} className="bg-[#C9B5FF] text-[#1B1035] hover:bg-white font-bold text-xs cursor-pointer">
-                      {cvBusy ? "Tailoring…" : "Tailor CV & Compute ATS Score"}
-                    </Button>
-                    {cvMessage && <p className="text-xs text-[#C9B5FF]">{cvMessage}</p>}
-                  </CardContent>
-                </Card>
-              </div>
-
-              <Card className="border-white/12 bg-[#1B1035] text-white">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle className="text-sm">ATS Preview &amp; Export</CardTitle>
-                  {activeCvPreview && (
-                    <Button size="sm" onClick={exportCvPrint} className="bg-white text-[#120A24] hover:bg-white/90 font-bold text-xs cursor-pointer">
-                      <Download className="h-3.5 w-3.5 mr-1.5" /> Export PDF
-                    </Button>
-                  )}
+            <div className="max-w-4xl mx-auto space-y-6">
+              {/* STEP 1: UPLOAD YOUR CV */}
+              <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <CardTitle className="text-base font-bold text-[#2A1650]">
+                        1. Upload your CV
+                      </CardTitle>
+                      <CardDescription className="text-xs text-[#7B718F] mt-0.5">
+                        Free to save. Supports PDF, Word (DOCX / DOC), RTF, ODT, TXT, and Markdown.
+                      </CardDescription>
+                    </div>
+                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px]">
+                      Free Sync
+                    </Badge>
+                  </div>
                 </CardHeader>
-                <CardContent>
-                  {activeCvPreview ? (
-                    <pre className="whitespace-pre-wrap rounded-lg bg-black/30 border border-white/10 p-3.5 text-xs leading-relaxed max-h-[460px] overflow-y-auto font-sans">
-                      {activeCvPreview.structuredJson}
-                    </pre>
-                  ) : (
-                    <div className="text-xs text-white/50 py-16 text-center">Save or tailor a CV to preview and export.</div>
+                <CardContent className="space-y-4">
+                  <form onSubmit={handleUploadBaseCv} className="space-y-4">
+                    <input
+                      ref={cvFileInputRef}
+                      type="file"
+                      accept={SUPPORTED_CV_ACCEPT}
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        handleCvFileSelect(file);
+                        e.target.value = "";
+                      }}
+                    />
+
+                    {/* Drag & Drop Upload Box */}
+                    <div
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setCvDragging(true);
+                      }}
+                      onDragLeave={() => setCvDragging(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setCvDragging(false);
+                        const file = e.dataTransfer.files?.[0] || null;
+                        handleCvFileSelect(file);
+                      }}
+                      onClick={() => cvFileInputRef.current?.click()}
+                      className={`rounded-[14px] border-2 border-dashed p-6 sm:p-8 text-center cursor-pointer transition-all ${
+                        cvDragging
+                          ? "border-[#7B57E0] bg-[#F6F3FC]"
+                          : "border-[#2A1650]/15 bg-[#FAFAFE] hover:border-[#7B57E0]/60 hover:bg-[#F6F3FC]/60"
+                      }`}
+                    >
+                      <img
+                        src="/images/dashboard-cv-upload.svg"
+                        alt="Upload your CV"
+                        className="mx-auto h-28 w-auto object-contain mb-3"
+                      />
+                      {cvParsing ? (
+                        <p className="text-sm font-semibold text-[#7B57E0]">Reading your document…</p>
+                      ) : uploadedFileName ? (
+                        <div className="space-y-1.5">
+                          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-semibold text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {uploadedFileName} ({uploadedFileFormat})
+                          </div>
+                          <p className="text-xs text-[#7B718F]">
+                            {rawCvText.length.toLocaleString()} characters ready · Click to replace file
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <p className="text-sm font-bold text-[#2A1650]">
+                            Drop your CV here, or <span className="text-[#7B57E0] underline">browse files</span>
+                          </p>
+                          <p className="text-xs text-[#7B718F]">
+                            PDF, DOCX, DOC, ODT, RTF, TXT, or MD
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Title + Save Action (shown cleanly when file loaded or pasting) */}
+                    {(rawCvText || showManualPaste) && (
+                      <div className="space-y-3 pt-1">
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <Input
+                            value={cvTitle}
+                            onChange={(e) => setCvTitle(e.target.value)}
+                            placeholder="Give this CV a simple name (e.g. Product Manager CV)"
+                            className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] text-xs"
+                          />
+                          <Button
+                            type="submit"
+                            disabled={cvBusy || !rawCvText.trim()}
+                            className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer shrink-0 px-5"
+                          >
+                            {cvBusy ? "Saving…" : "Save CV (Free)"}
+                          </Button>
+                        </div>
+
+                        {showManualPaste && (
+                          <Textarea
+                            rows={6}
+                            value={rawCvText}
+                            onChange={(e) => setRawCvText(e.target.value)}
+                            placeholder="Paste your CV text here…"
+                            className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] text-xs"
+                          />
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setShowManualPaste((v) => !v)}
+                        className="font-medium text-[#7B57E0] hover:text-[#2A1650] cursor-pointer"
+                      >
+                        {showManualPaste ? "Hide text box" : "Or paste CV text manually"}
+                      </button>
+                      {cvMessage && (
+                        <span className="font-medium text-[#2A1650] bg-[#F6F3FC] px-3 py-1 rounded-full">
+                          {cvMessage}
+                        </span>
+                      )}
+                    </div>
+                  </form>
+
+                  {/* Saved CVs list as simple chips */}
+                  {cvs.length > 0 && (
+                    <div className="pt-3 border-t border-[#2A1650]/8 space-y-2">
+                      <div className="text-[11px] font-semibold text-[#7B718F] uppercase tracking-wider">
+                        Your Saved CVs ({cvs.length})
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {cvs.map((c) => {
+                          const isSelected = selectedCvId === c.id;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedCvId(c.id);
+                                setActiveCvPreview(c);
+                              }}
+                              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
+                                isSelected
+                                  ? "bg-[#2A1650] text-white border-[#2A1650]"
+                                  : "bg-[#F6F3FC] text-[#2A1650] border-[#2A1650]/10 hover:bg-[#EDE6FA]"
+                              }`}
+                            >
+                              {c.title}
+                              {c.atsScore ? ` · ${c.atsScore}% ATS` : ""}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
                 </CardContent>
               </Card>
+
+              {/* STEP 2: TAILOR FOR A JOB (OPTIONAL) */}
+              <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <CardTitle className="text-base font-bold text-[#2A1650]">
+                        2. Tailor for a specific job
+                      </CardTitle>
+                      <CardDescription className="text-xs text-[#7B718F] mt-0.5">
+                        Paste the job description below and we will rewrite your CV to match key skills.
+                      </CardDescription>
+                    </div>
+                    <Badge className="bg-[#F6F3FC] text-[#7B57E0] border border-[#2A1650]/10 font-semibold text-[11px]">
+                      500 credits
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Textarea
+                    rows={4}
+                    value={targetJd}
+                    onChange={(e) => setTargetJd(e.target.value)}
+                    placeholder="Paste the job posting or role requirements here…"
+                    className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] text-xs"
+                  />
+                  <Button
+                    onClick={handleTailorCv}
+                    disabled={cvBusy || !targetJd.trim()}
+                    className="bg-[#7B57E0] text-white hover:bg-[#6943d4] font-semibold text-xs cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                    {cvBusy ? "Tailoring your CV…" : "Tailor CV & Check ATS Score"}
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* STEP 3: CLEAN PREVIEW & EXPORT */}
+              {activeCvPreview && (
+                <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+                    <div>
+                      <CardTitle className="text-base font-bold text-[#2A1650]">
+                        {activeCvPreview.title}
+                      </CardTitle>
+                      <CardDescription className="text-xs text-[#7B718F] mt-0.5">
+                        {activeCvPreview.atsScore
+                          ? `ATS Match Score: ${activeCvPreview.atsScore}%`
+                          : "Saved Master CV"}
+                      </CardDescription>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={exportCvPrint}
+                      className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5 mr-1.5" /> Export PDF
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    {(() => {
+                      let parsed: any = null;
+                      try {
+                        parsed = JSON.parse(activeCvPreview.structuredJson);
+                      } catch {}
+                      if (parsed && (parsed.summary || parsed.rawText || parsed.skills)) {
+                        return (
+                          <div className="space-y-4 rounded-[12px] bg-[#F8F7FC] border border-[#2A1650]/8 p-4 text-xs text-[#2A1650]">
+                            {parsed.summary && (
+                              <div>
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-[#7B57E0] mb-1">
+                                  Summary
+                                </div>
+                                <p className="leading-relaxed text-[#54486B]">{parsed.summary}</p>
+                              </div>
+                            )}
+                            {Array.isArray(parsed.skills) && parsed.skills.length > 0 && (
+                              <div>
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-[#7B57E0] mb-1.5">
+                                  Key Skills
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {parsed.skills.map((s: string, i: number) => (
+                                    <span
+                                      key={i}
+                                      className="rounded-full bg-white border border-[#2A1650]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#2A1650]"
+                                    >
+                                      {s}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {parsed.rawText && (
+                              <div>
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-[#7B57E0] mb-1">
+                                  Document Content
+                                </div>
+                                <pre className="whitespace-pre-wrap font-sans text-xs text-[#54486B] leading-relaxed max-h-[340px] overflow-y-auto">
+                                  {parsed.rawText}
+                                </pre>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+                      return (
+                        <pre className="whitespace-pre-wrap rounded-[12px] bg-[#F8F7FC] border border-[#2A1650]/8 p-4 text-xs text-[#54486B] leading-relaxed max-h-[360px] overflow-y-auto font-sans">
+                          {activeCvPreview.structuredJson}
+                        </pre>
+                      );
+                    })()}
+                  </CardContent>
+                </Card>
+              )}
             </div>
           )}
 
           {/* AI SIMULATION TAB */}
           {activeTab === "simulation" && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="border-white/12 bg-[#1B1035] text-white">
+              <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
                 <CardHeader>
-                  <CardTitle className="text-sm">Practice Studio</CardTitle>
-                  <CardDescription className="text-xs text-white/60">150 credits/min (75 cr per 30s tick)</CardDescription>
+                  <CardTitle className="text-sm font-bold text-[#2A1650]">Practice Studio</CardTitle>
+                  <CardDescription className="text-xs text-[#7B718F]">
+                    150 credits/min (75 cr per 30s tick)
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <select value={simMode} onChange={(e) => setSimMode(e.target.value as any)} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white">
+                  <select
+                    value={simMode}
+                    onChange={(e) => setSimMode(e.target.value as any)}
+                    className="w-full rounded-[8px] border border-[#2A1650]/12 bg-[#F6F3FC] px-3 py-2 text-xs text-[#2A1650]"
+                  >
                     <option value="mixed">Mixed (HR + Hiring Manager)</option>
                     <option value="behavioral">Behavioral (STAR)</option>
                     <option value="technical">Technical / Role-Specific</option>
                   </select>
-                  <select value={simDifficulty} onChange={(e) => setSimDifficulty(e.target.value as any)} className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white">
+                  <select
+                    value={simDifficulty}
+                    onChange={(e) => setSimDifficulty(e.target.value as any)}
+                    className="w-full rounded-[8px] border border-[#2A1650]/12 bg-[#F6F3FC] px-3 py-2 text-xs text-[#2A1650]"
+                  >
                     <option value="junior">Junior</option>
                     <option value="mid">Mid-Level</option>
                     <option value="senior">Senior / Lead</option>
                   </select>
                   <div className="flex gap-2">
                     {!simId ? (
-                      <Button onClick={startSimulation} disabled={simBusy} className="flex-1 bg-[#C9B5FF] text-[#1B1035] hover:bg-white font-bold text-xs cursor-pointer">
+                      <Button
+                        onClick={startSimulation}
+                        disabled={simBusy}
+                        className="flex-1 bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
+                      >
                         <Play className="h-3.5 w-3.5 mr-1.5" /> Start
                       </Button>
                     ) : (
-                      <Button onClick={() => endSimulation()} disabled={simBusy} className="flex-1 bg-red-500 text-white hover:bg-red-600 font-bold text-xs cursor-pointer">
+                      <Button
+                        onClick={() => endSimulation()}
+                        disabled={simBusy}
+                        className="flex-1 bg-red-600 text-white hover:bg-red-700 font-semibold text-xs cursor-pointer"
+                      >
                         <Square className="h-3.5 w-3.5 mr-1.5" /> End &amp; Score
                       </Button>
                     )}
-                    <Button variant="outline" onClick={toggleCamera} className="border-white/15 bg-white/5 text-white cursor-pointer">
+                    <Button
+                      variant="outline"
+                      onClick={toggleCamera}
+                      className="border-[#2A1650]/15 bg-[#F6F3FC] text-[#2A1650] hover:bg-[#EDE6FA] cursor-pointer"
+                    >
                       {camActive ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
                     </Button>
                   </div>
-                  {camActive && <video ref={videoRef} autoPlay muted playsInline className="w-full rounded-lg bg-black aspect-video object-cover" />}
-                  {simError && <p className="text-xs text-red-300">{simError}</p>}
+                  {camActive && (
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      muted
+                      playsInline
+                      className="w-full rounded-[10px] bg-black aspect-video object-cover"
+                    />
+                  )}
+                  {simError && <p className="text-xs text-red-600">{simError}</p>}
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-2 border-white/12 bg-[#1B1035] text-white flex flex-col">
+              <Card className="lg:col-span-2 rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col">
                 <CardHeader>
-                  <CardTitle className="text-sm">Live Voice &amp; Transcript</CardTitle>
+                  <CardTitle className="text-sm font-bold text-[#2A1650]">Live Voice &amp; Transcript</CardTitle>
                 </CardHeader>
                 <CardContent className="flex-1 flex flex-col gap-3">
                   <div className="flex-1 space-y-2.5 overflow-y-auto max-h-[320px]">
-                    {simTurns.map((t, i) => (
-                      <div key={i} className={`rounded-lg p-3 text-xs ${t.role === "assistant" ? "bg-[#2A1650] border border-[#C9B5FF]/25" : "bg-white/10 ml-8"}`}>
-                        <div className="text-[10px] uppercase text-[#C9B5FF] mb-1">{t.role === "assistant" ? "AI Interviewer" : "You"}</div>
-                        {t.content}
+                    {simTurns.length === 0 ? (
+                      <div className="py-14 text-center text-xs text-[#7B718F]">
+                        Click <strong className="text-[#2A1650]">Start</strong> to begin your mock interview session.
                       </div>
-                    ))}
+                    ) : (
+                      simTurns.map((t, i) => (
+                        <div
+                          key={i}
+                          className={`rounded-[12px] p-3 text-xs ${
+                            t.role === "assistant"
+                              ? "bg-[#F6F3FC] border border-[#2A1650]/10 text-[#2A1650]"
+                              : "bg-[#2A1650] text-white ml-8"
+                          }`}
+                        >
+                          <div
+                            className={`text-[10px] font-semibold uppercase mb-1 ${
+                              t.role === "assistant" ? "text-[#7B57E0]" : "text-[#C9B5FF]"
+                            }`}
+                          >
+                            {t.role === "assistant" ? "AI Interviewer" : "You"}
+                          </div>
+                          {t.content}
+                        </div>
+                      ))
+                    )}
                   </div>
                   {simId && (
-                    <form onSubmit={(e) => { e.preventDefault(); sendSimulationAnswer(simInput); }} className="flex gap-2">
-                      <Button type="button" onClick={toggleMic} className={micActive ? "bg-red-500 text-white" : "bg-white/10 text-white"}>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        sendSimulationAnswer(simInput);
+                      }}
+                      className="flex gap-2"
+                    >
+                      <Button
+                        type="button"
+                        onClick={toggleMic}
+                        className={
+                          micActive
+                            ? "bg-red-600 text-white hover:bg-red-700"
+                            : "bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/12 hover:bg-[#EDE6FA]"
+                        }
+                      >
                         {micActive ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                       </Button>
-                      <Input value={simInput} onChange={(e) => setSimInput(e.target.value)} placeholder="Speak or type your answer…" className="bg-black/30 border-white/15 text-white text-xs" />
-                      <Button type="submit" disabled={simBusy || !simInput.trim()} className="bg-white text-[#120A24] font-bold text-xs cursor-pointer">
+                      <Input
+                        value={simInput}
+                        onChange={(e) => setSimInput(e.target.value)}
+                        placeholder="Speak or type your answer…"
+                        className="bg-[#F6F3FC] border-[#2A1650]/12 text-[#2A1650] placeholder:text-[#7B718F] text-xs"
+                      />
+                      <Button
+                        type="submit"
+                        disabled={simBusy || !simInput.trim()}
+                        className="bg-[#2A1650] text-white hover:bg-[#3a206b] font-semibold text-xs cursor-pointer"
+                      >
                         <Send className="h-3.5 w-3.5" />
                       </Button>
                     </form>
                   )}
                   {simReport && (
-                    <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/10 p-4 space-y-2 text-xs">
-                      <div className="flex items-center justify-between font-bold text-emerald-200">
-                        <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" /> Scorecard</span>
-                        <span className="text-base text-white">{simReport.overallScore}/100</span>
+                    <div className="rounded-[12px] border border-emerald-200 bg-emerald-50 p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between font-bold text-emerald-800">
+                        <span className="flex items-center gap-1.5">
+                          <CheckCircle2 className="h-4 w-4" /> Scorecard
+                        </span>
+                        <span className="text-base text-[#2A1650]">{simReport.overallScore}/100</span>
                       </div>
-                      <p className="text-white/85">{simReport.summary}</p>
+                      <p className="text-[#54486B] leading-relaxed">{simReport.summary}</p>
                     </div>
                   )}
                 </CardContent>
@@ -1386,38 +2131,293 @@ export default function UserDashboardPage() {
             </div>
           )}
 
-          {/* USAGE LEDGER TAB */}
+          {/* USAGE HISTORY & ANALYTICS TAB */}
           {activeTab === "ledger" && (
-            <Card className="border-white/12 bg-[#1B1035] text-white">
-              <CardHeader>
-                <CardTitle className="text-sm">Immutable Credit Ledger</CardTitle>
-                <CardDescription className="text-xs text-white/60">Every top-up, tool run, and refund across all platforms</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow className="border-white/10">
-                      <TableHead className="text-white/60 text-xs">Feature</TableHead>
-                      <TableHead className="text-white/60 text-xs">Delta</TableHead>
-                      <TableHead className="text-white/60 text-xs">Balance After</TableHead>
-                      <TableHead className="text-white/60 text-xs">Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {transactions.map((tx) => (
-                      <TableRow key={tx.id} className="border-white/5">
-                        <TableCell className="text-xs font-medium">{formatFeatureLabel(tx.feature)}</TableCell>
-                        <TableCell className={`text-xs font-bold ${tx.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
-                          {tx.amount >= 0 ? `+${tx.amount}` : tx.amount}
-                        </TableCell>
-                        <TableCell className="text-xs">{tx.balanceAfter}</TableCell>
-                        <TableCell className="text-xs text-white/60">{new Date(tx.createdAtUtc).toLocaleString()}</TableCell>
-                      </TableRow>
+            <div className="space-y-5">
+              {/* ANALYTICS SUMMARY ROW */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/8 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">Total Spent</div>
+                  <div className="text-2xl font-extrabold text-[#2A1650] mt-1">
+                    {Math.round(lifetimeSpent).toLocaleString()} <span className="text-xs font-medium text-[#7B718F]">cr</span>
+                  </div>
+                </div>
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/8 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">Total Credits Added</div>
+                  <div className="text-2xl font-extrabold text-emerald-600 mt-1">
+                    +{Math.round(totalCreditsAdded).toLocaleString()} <span className="text-xs font-medium text-[#7B718F]">cr</span>
+                  </div>
+                </div>
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/8 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">Total Tool Runs</div>
+                  <div className="text-2xl font-extrabold text-[#2A1650] mt-1">
+                    {totalFeatureRuns.toLocaleString()}
+                  </div>
+                </div>
+                <div className="rounded-[14px] bg-white border border-[#2A1650]/8 p-4 shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <div className="text-[11px] font-medium text-[#7B718F]">Most Used Tool</div>
+                  <div className="text-base font-bold text-[#7B57E0] mt-2 truncate">
+                    {topToolEntry ? formatFeatureLabel(topToolEntry.feature) : "No runs yet"}
+                  </div>
+                </div>
+              </div>
+
+              {/* ANALYTICS CHARTS ROW */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-bold text-[#2A1650] flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4 text-[#7B57E0]" />
+                      Credit Distribution by Tool
+                    </CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Percentage of credits spent across each feature
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <UsagePieChart
+                      data={pieData}
+                      theme="light"
+                      emptyLabel="Run any tool to populate your usage analytics"
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-bold text-[#2A1650]">7-Day Spend vs. Top-Up</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Daily credit consumption compared with wallet top-ups
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <UsageBarGraph data={barData} theme="light" />
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* IMMUTABLE LEDGER TABLE WITH FILTERS & CSV EXPORT */}
+              <Card className="rounded-[14px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <CardTitle className="text-sm font-bold text-[#2A1650]">Transaction History</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Every top-up, tool run, and refund across all platforms
+                    </CardDescription>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(["all", "spent", "added"] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setLedgerFilter(f)}
+                        className={`rounded-full px-3 py-1 text-[11px] font-semibold capitalize transition-colors cursor-pointer ${
+                          ledgerFilter === f
+                            ? "bg-[#2A1650] text-white"
+                            : "bg-[#F6F3FC] text-[#54486B] hover:bg-[#EDE6FA]"
+                        }`}
+                      >
+                        {f}
+                      </button>
                     ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={exportLedgerCsv}
+                      disabled={ledgerTransactions.length === 0}
+                      className="border-[#2A1650]/15 bg-white text-[#2A1650] hover:bg-[#F6F3FC] text-[11px] font-semibold h-7 px-2.5 cursor-pointer"
+                    >
+                      <Download className="h-3 w-3 mr-1" /> Export CSV
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-[#2A1650]/10 hover:bg-transparent">
+                        <TableHead className="text-[#7B718F] text-xs font-semibold">Feature</TableHead>
+                        <TableHead className="text-[#7B718F] text-xs font-semibold">Delta</TableHead>
+                        <TableHead className="text-[#7B718F] text-xs font-semibold">Balance After</TableHead>
+                        <TableHead className="text-[#7B718F] text-xs font-semibold">Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {ledgerTransactions.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-xs text-[#7B718F] py-10">
+                            No matching transactions found.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        ledgerTransactions.map((tx) => (
+                          <TableRow key={tx.id} className="border-[#2A1650]/6 hover:bg-[#F6F3FC]/60">
+                            <TableCell className="text-xs font-semibold text-[#2A1650]">
+                              {formatFeatureLabel(tx.feature)}
+                            </TableCell>
+                            <TableCell
+                              className={`text-xs font-bold ${
+                                tx.amount >= 0 ? "text-emerald-600" : "text-rose-600"
+                              }`}
+                            >
+                              {tx.amount >= 0 ? `+${tx.amount}` : tx.amount}
+                            </TableCell>
+                            <TableCell className="text-xs text-[#54486B]">
+                              {Math.round(tx.balanceAfter).toLocaleString()}
+                            </TableCell>
+                            <TableCell className="text-xs text-[#7B718F]">
+                              {new Date(tx.createdAtUtc).toLocaleString()}
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* APPS TAB */}
+          {activeTab === "apps" && (
+            <div className="max-w-4xl mx-auto space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between">
+                  <CardHeader>
+                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#2A1650] flex items-center justify-center mb-2">
+                      <Laptop className="h-5 w-5" />
+                    </div>
+                    <CardTitle className="text-sm font-bold">Desktop Assistant</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Private floating companion for Windows (Mac coming soon).
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Link
+                      href="/download"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#2A1650] text-white py-2 text-xs font-semibold hover:bg-[#3a206b] transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Download App
+                    </Link>
+                  </CardContent>
+                </Card>
+
+                <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between">
+                  <CardHeader>
+                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#7B57E0] flex items-center justify-center mb-2">
+                      <Sparkles className="h-5 w-5" />
+                    </div>
+                    <CardTitle className="text-sm font-bold">Chrome Extension</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      Side-panel assistant for browser interviews &amp; assessments.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Link
+                      href="/apps/chrome"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/12 py-2 text-xs font-semibold hover:bg-[#EDE6FA] transition-colors"
+                    >
+                      Open Setup Guide <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </CardContent>
+                </Card>
+
+                <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)] flex flex-col justify-between">
+                  <CardHeader>
+                    <div className="h-11 w-11 rounded-[10px] bg-[#F6F3FC] text-[#2A1650] flex items-center justify-center mb-2">
+                      <Smartphone className="h-5 w-5" />
+                    </div>
+                    <CardTitle className="text-sm font-bold">Phone Remote</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">
+                      View answers and control sessions discreetly from your phone.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Link
+                      href="/apps/phone-remote"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#F6F3FC] text-[#2A1650] border border-[#2A1650]/12 py-2 text-xs font-semibold hover:bg-[#EDE6FA] transition-colors"
+                    >
+                      Learn How to Pair <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {/* PROFILE TAB */}
+          {activeTab === "profile" && (
+            <div className="max-w-2xl mx-auto">
+              <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <CardHeader className="flex flex-row items-center gap-4">
+                  <Avatar className="h-14 w-14 border border-[#2A1650]/12">
+                    <AvatarFallback className="bg-[#2A1650] text-white text-lg font-bold">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <CardTitle className="text-base font-bold text-[#2A1650]">{user.fullName}</CardTitle>
+                    <CardDescription className="text-xs text-[#7B718F]">{user.email}</CardDescription>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
+                      <div className="text-[11px] text-[#7B718F]">Credits</div>
+                      <div className="text-lg font-bold text-[#2A1650]">
+                        {Math.round(balance).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
+                      <div className="text-[11px] text-[#7B718F]">Saved CVs</div>
+                      <div className="text-lg font-bold text-[#2A1650]">{counts.cvCount}</div>
+                    </div>
+                    <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
+                      <div className="text-[11px] text-[#7B718F]">License Keys</div>
+                      <div className="text-lg font-bold text-[#2A1650]">{counts.licenseCount}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-[#2A1650]/8">
+                    <span className="text-xs text-[#7B718F]">Signed in with Google</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleLogout}
+                      className="border-[#2A1650]/15 text-[#2A1650] hover:bg-[#F6F3FC] text-xs font-semibold cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5 mr-1.5" /> Sign out
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* HELP TAB */}
+          {activeTab === "help" && (
+            <div className="max-w-3xl mx-auto space-y-5">
+              <Card className="rounded-[16px] border-[#2A1650]/8 bg-white text-[#2A1650] shadow-[0_1px_3px_rgba(42,22,80,0.04)]">
+                <CardHeader>
+                  <CardTitle className="text-base font-bold text-[#2A1650]">Quick Start Guide</CardTitle>
+                  <CardDescription className="text-xs text-[#7B718F]">
+                    Three simple steps to get ready for your interview.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 text-xs text-[#54486B]">
+                  <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
+                    <div className="font-bold text-[#2A1650] mb-0.5">1. Upload your CV</div>
+                    Go to <strong>CV Builder</strong> and drop your PDF or Word resume. It syncs automatically to your Desktop Assistant and Chrome Extension.
+                  </div>
+                  <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
+                    <div className="font-bold text-[#2A1650] mb-0.5">2. Copy your License Key</div>
+                    Open <strong>My Keys</strong>, copy your key, and paste it into the Desktop Assistant or Chrome Extension to link your credit wallet.
+                  </div>
+                  <div className="rounded-[12px] bg-[#F6F3FC] p-3.5">
+                    <div className="font-bold text-[#2A1650] mb-0.5">3. Practice or Go Live</div>
+                    Use <strong>Practice</strong> for timed mock interviews with instant scorecards, or launch the Desktop Assistant during live calls.
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
         </main>
       </div>

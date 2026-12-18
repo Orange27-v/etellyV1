@@ -2083,3 +2083,290 @@ button,
   width: 13px;
   height: 13px;
 }
+
+/* Strictly hide EVERY other panel while splash is active; zero bouncing border lines */
+.hud-root.splash-active > :not(#launch-splash) {
+  display: none !important;
+}
+.launch-splash::after,
+.launch-ring {
+  display: none !important;
+  animation: none !important;
+}
+.launch-logo {
+  animation: none !important;
+}
+
+/* Startup Loading Splash Animation (Pure Centered Floating Logo — No Cover, No Border, No Text) */
+.launch-splash {
+  position: relative;
+  margin: auto;
+  width: 100%;
+  max-width: 240px;
+  min-height: 160px;
+  padding: 16px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  animation: none !important;
+}
+.launch-splash.has-gate {
+  max-width: 440px;
+  padding: 20px !important;
+  background: var(--bg-hud-primary) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 8px;
+}
+.launch-stage-centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.launch-emblem-lg {
+  width: 72px !important;
+  height: 72px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+.launch-emblem-lg .launch-logo {
+  width: 64px !important;
+  height: 64px !important;
+  animation: splashLogoBreathe 2.2s ease-in-out infinite !important;
+}
+.splash-loader {
+  display: flex;
+  flex-direction: column;
+  width: 120px;
+  padding-top: 0;
+  border-top: none;
+}
+@keyframes splashLogoBreathe {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+.splash-loader-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: #d4d4d8;
+}
+.splash-loader-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #ffffff;
+  animation: updatePulseDot 1.2s ease-in-out infinite;
+}
+.splash-loader-text {
+  flex: 1;
+}
+.splash-loader-ver {
+  font-size: 10px;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  color: #a1a1aa;
+}
+.splash-progress-track {
+  position: relative;
+  height: 3px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.splash-progress-bar {
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #ffffff 50%, transparent);
+  animation: splashBarSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Version Available Notification Card */
+.update-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(32, 32, 32, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 11.5px;
+  color: #f3f3f3;
+  flex-shrink: 0;
+  animation: updateSlideIn 220ms var(--fluent-ease);
+}
+.update-banner.hidden { display: none !important; }
+.update-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.update-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #34d399;
+  flex-shrink: 0;
+  animation: updatePulseDot 1.4s ease-in-out infinite;
+}
+.update-version-pill {
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  flex-shrink: 0;
+}
+.update-banner-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e4e4e7;
+}
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.update-install-btn {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 2px;
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #09090b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.update-install-btn:hover { background: #e4e4e7; }
+
+/* Dedicated Updating Animation Overlay */
+.updating-overlay {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  animation: updateSlideIn 220ms var(--fluent-ease);
+}
+.updating-overlay.hidden { display: none !important; }
+.updating-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.updating-spinner-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.updating-spinner-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-top-color: #ffffff;
+  animation: updateSpin 0.85s linear infinite;
+}
+.updating-logo {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.updating-copy {
+  flex: 1;
+  min-width: 0;
+}
+.updating-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.updating-stage {
+  font-size: 11px;
+  color: #a1a1aa;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.updating-percent {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+.updating-progress-track {
+  position: relative;
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.updating-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: width 260ms var(--fluent-ease);
+}
+
+@keyframes splashBarSweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(350%); }
+}
+@keyframes updateSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes updatePulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+@keyframes updateSlideIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Prevent hidden animation elements from wasting GPU compositing frames */
+.hidden,
+.hidden * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-progress-bar,
+  .splash-loader-dot,
+  .update-pulse-dot,
+  .updating-spinner-ring,
+  .launch-ring {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

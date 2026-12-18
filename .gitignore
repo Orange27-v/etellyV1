@@ -492,4 +492,5 @@ website/node_modules/
 website/.next/
 website/out/
 website/public/downloads/
+release-out/
 *.tsbuildinfo

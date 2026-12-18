@@ -669,36 +669,12 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="rounded-[8px] border border-[#2A1650]/20 bg-[#1B1035] p-6 text-white space-y-4 shadow-2">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <div>
-                    <p className="text-xs font-bold text-[#C9B5FF] uppercase tracking-wider">Mock Interview Scorecard</p>
-                    <p className="text-sm font-semibold">Senior Product &amp; Engineering Round</p>
-                  </div>
-                  <span className="rounded-[6px] bg-emerald-500/20 border border-emerald-400/35 px-3 py-1 text-lg font-extrabold text-emerald-300">
-                    92/100
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
-                    <div className="text-white/60">Communication</div>
-                    <div className="mt-1 text-base font-bold text-white">94%</div>
-                  </div>
-                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
-                    <div className="text-white/60">Technical Depth</div>
-                    <div className="mt-1 text-base font-bold text-white">90%</div>
-                  </div>
-                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
-                    <div className="text-white/60">Confidence</div>
-                    <div className="mt-1 text-base font-bold text-white">91%</div>
-                  </div>
-                </div>
-                <div className="rounded-[6px] bg-[#2A1650]/70 border border-[#C9B5FF]/20 p-3.5 text-xs space-y-1.5">
-                  <div className="font-semibold text-[#C9B5FF]">Live Interviewer Follow-Up</div>
-                  <p className="text-white/85 leading-relaxed">
-                    &ldquo;You mentioned cutting API latency by 42%. What trade-off did you make on consistency, and how did you monitor regressions after launch?&rdquo;
-                  </p>
-                </div>
+              <div className="flex items-center justify-center">
+                <img
+                  src="/images/simulation-illustration.jpg"
+                  alt="Candidate practicing a voice mock interview with EtellyAI Simulation"
+                  className="w-full max-w-[480px] h-auto object-contain"
+                />
               </div>
             </div>
           </div>
@@ -712,32 +688,12 @@ export default function LandingPage() {
         >
           <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="grid gap-10 lg:grid-cols-2 items-center">
-              <div className="order-2 lg:order-1 rounded-[8px] border border-[#2A1650]/20 bg-[#1B1035] p-6 text-white space-y-4 shadow-2">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <div>
-                    <p className="text-xs font-bold text-[#C9B5FF] uppercase tracking-wider">CV Foundry · ATS Match</p>
-                    <p className="text-sm font-semibold">Tailored Resume Optimization</p>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <span className="text-white/50 line-through">64%</span>
-                    <span className="rounded-[6px] bg-[#C9B5FF] text-[#1B1035] px-2.5 py-1">94% ATS Fit</span>
-                  </div>
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div className="rounded-[6px] bg-black/30 border border-white/10 p-3">
-                    <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold mb-1">Quantified Impact Rewrite</div>
-                    <p className="text-white/85">
-                      Re-architected checkout pipeline for 120k monthly users, cutting p95 latency by 42% and lifting conversion by 11% without fabricating any roles.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {["Distributed Systems", "TypeScript", "API Design", "CI/CD", "Synced to Desktop Assistant"].map((tag) => (
-                      <span key={tag} className="rounded bg-white/10 border border-white/10 px-2 py-0.5 text-[11px] text-[#C9B5FF]">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+              <div className="order-2 lg:order-1 flex items-center justify-center">
+                <img
+                  src="/images/cv-foundry-illustration.svg"
+                  alt="Tailor your CV to every job description with CV Foundry"
+                  className="w-full max-w-[480px] h-auto object-contain"
+                />
               </div>
 
               <div className="order-1 lg:order-2 space-y-5">

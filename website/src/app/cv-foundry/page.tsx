@@ -129,57 +129,13 @@ export default function CvFoundryFeaturePage() {
                 </div>
               </div>
 
-              {/* Clean Product Preview Card */}
-              <div className="rounded-[8px] bg-surface-3 p-6 sm:p-7 text-white shadow-2 border border-white/10 space-y-5">
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-hl">
-                      ATS Match Diagnostic
-                    </p>
-                    <p className="text-base font-semibold text-white mt-0.5">
-                      Senior Product Engineer · Tailored v2
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-white/45 line-through">64%</span>
-                    <span className="rounded-[8px] bg-hl text-hl-ink px-3 py-1.5 text-sm font-bold">
-                      94% ATS Fit
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <div className="rounded-[8px] bg-white/5 border border-white/10 p-3.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-emerald-300 mb-1">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Quantified Impact Rewrite
-                    </div>
-                    <p className="text-white/85 leading-relaxed">
-                      Re-architected checkout services for 120k monthly users, cutting p95 latency by 42% and lifting conversion by 11% with zero downtime.
-                    </p>
-                  </div>
-
-                  <div className="rounded-[8px] bg-white/5 border border-white/10 p-3.5 space-y-2">
-                    <div className="font-semibold text-hl">Prioritized Role Keywords</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        "System Architecture",
-                        "TypeScript",
-                        "API Reliability",
-                        "Cross-Functional Leadership",
-                        "Performance Tuning",
-                        "Synced to Desktop Assistant",
-                      ].map((kw) => (
-                        <span
-                          key={kw}
-                          className="rounded-[6px] bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] text-white/90"
-                        >
-                          {kw}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+              {/* Custom Editorial Line-Art Illustration (No Card Wrapper) */}
+              <div className="flex items-center justify-center">
+                <img
+                  src="/images/cv-foundry-illustration.svg"
+                  alt="Tailored ATS resume optimization illustration for CV Foundry"
+                  className="w-full max-w-[500px] h-auto object-contain"
+                />
               </div>
             </div>
           </div>

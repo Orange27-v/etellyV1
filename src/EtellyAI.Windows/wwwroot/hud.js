@@ -591,12 +591,14 @@
 
   let remoteDismissed = false;
   function setMainHudVisible(visible) {
+    el.root?.classList.toggle("splash-active", !visible);
     el.cvBar?.classList.toggle("hidden", !visible);
     el.tier1?.classList.toggle("hidden", !visible);
     if (!visible) {
       el.tier2?.classList.add("hidden");
       el.tier3?.classList.add("hidden");
       el.overflowMenu?.classList.add("hidden");
+      el.modelsPanel?.classList.add("hidden");
       el.settingsMenu?.classList.add("hidden");
       el.shortcutsPanel?.classList.add("hidden");
       el.remotePanel?.classList.add("hidden");
@@ -744,9 +746,11 @@
     const isExpired = !!(lic?.expiresAtUtc && new Date(lic.expiresAtUtc) <= new Date());
     const hasValidLicense = !!(lic && lic.activeLicenseId && !lic.isRevoked && !isExpired);
 
+    const SPLASH_DURATION_MS = 10000;
     if (hasValidLicense) {
       el.licenseGate?.classList.add("hidden");
       if (immediate) {
+        stopBootLoader();
         el.launchSplash?.classList.add("hidden");
         setMainHudVisible(true);
       } else {
@@ -754,15 +758,18 @@
         setTimeout(() => {
           el.launchSplash?.classList.add("fade-out");
           setTimeout(() => {
+            stopBootLoader();
             el.launchSplash?.classList.add("hidden");
             setMainHudVisible(true);
-          }, 320);
-        }, 700);
+          }, 350);
+        }, SPLASH_DURATION_MS);
       }
     } else {
       setMainHudVisible(false);
       el.launchSplash?.classList.remove("hidden", "fade-out");
       const showGate = () => {
+        stopBootLoader();
+        el.launchSplash?.classList.add("has-gate");
         el.licenseGate?.classList.remove("hidden");
         if (lic?.isRevoked && el.gateLicenseMsg) {
           el.gateLicenseMsg.textContent = "Your previous license was revoked. Enter a new license key.";
@@ -776,7 +783,7 @@
         el.gateLicenseInput?.focus();
       };
       if (immediate) showGate();
-      else setTimeout(showGate, 650);
+      else setTimeout(showGate, SPLASH_DURATION_MS);
     }
   }
 
@@ -1051,6 +1058,71 @@
     };
   }
 
+  const splashLoader = document.getElementById("splash-loader");
+  const splashLoadingStatus = document.getElementById("splash-loading-status");
+  const splashLoaderVer = document.getElementById("splash-loader-ver");
+  let bootTimer = null;
+
+  function stopBootLoader() {
+    if (bootTimer) {
+      clearInterval(bootTimer);
+      bootTimer = null;
+    }
+    splashLoader?.classList.add("hidden");
+  }
+
+  if (splashLoadingStatus) {
+    const bootStages = [
+      "Starting EtellyAI…",
+      "Loading stealth workspace…",
+      "Syncing 16 AI models…",
+      "Preparing audio engine…",
+      "Almost ready…"
+    ];
+    let stageIdx = 0;
+    bootTimer = setInterval(() => {
+      if (!el.launchSplash || el.launchSplash.classList.contains("hidden") || splashLoader?.classList.contains("hidden")) {
+        clearInterval(bootTimer);
+        bootTimer = null;
+        return;
+      }
+      stageIdx = Math.min(stageIdx + 1, bootStages.length - 1);
+      splashLoadingStatus.textContent = bootStages[stageIdx];
+    }, 2000);
+  }
+
+  const updateBanner = document.getElementById("update-banner");
+  const updateVersionPill = document.getElementById("update-version-pill");
+  const updateBannerText = document.getElementById("update-banner-text");
+  const btnInstallUpdate = document.getElementById("btn-install-update");
+  const btnDismissUpdate = document.getElementById("btn-dismiss-update");
+  const updatingOverlay = document.getElementById("updating-overlay");
+  const updatingTitle = document.getElementById("updating-title");
+  const updatingStage = document.getElementById("updating-stage");
+  const updatingPercent = document.getElementById("updating-percent");
+  const updatingProgressFill = document.getElementById("updating-progress-fill");
+
+  function showUpdatingProgress(version, stageText, percent) {
+    updateBanner?.classList.add("hidden");
+    updatingOverlay?.classList.remove("hidden");
+    if (updatingTitle && version) updatingTitle.textContent = `Updating to EtellyAI v${version}…`;
+    if (updatingStage && stageText) updatingStage.textContent = stageText;
+    const pct = Math.max(5, Math.min(100, Math.round(percent || 15)));
+    if (updatingPercent) updatingPercent.textContent = `${pct}%`;
+    if (updatingProgressFill) updatingProgressFill.style.width = `${pct}%`;
+  }
+
+  if (btnInstallUpdate) {
+    btnInstallUpdate.onclick = () => {
+      btnInstallUpdate.disabled = true;
+      showUpdatingProgress(updateVersionPill?.dataset?.version || "", "Connecting to release server…", 12);
+      postToHost("INSTALL_UPDATE");
+    };
+  }
+  if (btnDismissUpdate) {
+    btnDismissUpdate.onclick = () => updateBanner?.classList.add("hidden");
+  }
+
   el.btnClearScreenshot.onclick = () => {
     el.screenshotBar.classList.add("hidden");
     postToHost("CLEAR_SCREENSHOT");
@@ -1178,6 +1250,9 @@
 
     switch (type) {
       case "INIT_STATE":
+        if (data.appVersion && splashLoaderVer) {
+          splashLoaderVer.textContent = `v${data.appVersion}`;
+        }
         state.profiles = data.profiles || [];
         state.activeProfileId = data.activeProfileId || state.activeProfileId;
         renderProfiles();
@@ -1389,6 +1464,40 @@
         break;
       case "COLLAPSE_STATE_CHANGED":
         setEdgeCollapsed(!!data?.collapsed);
+        break;
+      case "UPDATE_AVAILABLE":
+        if (updateBanner && updateBannerText) {
+          if (updateVersionPill) {
+            updateVersionPill.textContent = `v${data.currentVersion || "1.0.0"} → v${data.version}`;
+            updateVersionPill.dataset.version = data.version || "";
+          }
+          updateBannerText.textContent = data.releaseNotes || "New version ready to install";
+          if (btnInstallUpdate) {
+            btnInstallUpdate.disabled = false;
+            btnInstallUpdate.textContent = "Update Now";
+          }
+          updateBanner.classList.remove("hidden");
+        }
+        break;
+      case "UPDATE_PROGRESS":
+        showUpdatingProgress(data?.version || "", data?.stage || "Updating…", data?.percent ?? 50);
+        break;
+      case "UPDATE_STATUS":
+        if (data?.ok === false) {
+          updatingOverlay?.classList.add("hidden");
+          if (updateBanner && updateBannerText) {
+            updateBannerText.textContent = data.message || "Update failed.";
+            if (btnInstallUpdate) {
+              btnInstallUpdate.disabled = false;
+              btnInstallUpdate.textContent = "Retry";
+            }
+            updateBanner.classList.remove("hidden");
+          }
+        } else if (updatingStage && data?.message && updatingOverlay && !updatingOverlay.classList.contains("hidden")) {
+          updatingStage.textContent = data.message;
+          if (updatingPercent) updatingPercent.textContent = "100%";
+          if (updatingProgressFill) updatingProgressFill.style.width = "100%";
+        }
         break;
       case "CURSOR_LOCK_CHANGED": {
         el.root.classList.toggle("cursor-locked", !!data.locked);
