@@ -10,6 +10,7 @@ import {
   Bell,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   CreditCard,
   Download,
@@ -175,6 +176,26 @@ export default function UserDashboardPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [ledgerFilter, setLedgerFilter] = useState<"all" | "spent" | "added">("all");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [profileMenuOpen]);
 
   // Analytics + Licenses + Ledger
   const [licenses, setLicenses] = useState<UserLicense[]>([]);
@@ -1212,20 +1233,83 @@ export default function UserDashboardPage() {
               <Settings className="h-4 w-4" />
             </button>
 
-            <div className="flex items-center gap-2.5 pl-1">
-              <Avatar className="h-9 w-9 border border-[#2A1650]/12">
-                <AvatarFallback className="bg-[#2A1650] text-white text-xs font-bold">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="hidden sm:block leading-tight">
-                <div className="text-xs font-semibold text-[#2A1650] max-w-[130px] truncate">
-                  {user.fullName}
+            <div className="relative pl-1" ref={profileMenuRef}>
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((v) => !v)}
+                className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2.5 hover:bg-[#F6F3FC] transition-colors cursor-pointer"
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+              >
+                <Avatar className="h-9 w-9 border border-[#2A1650]/12">
+                  <AvatarFallback className="bg-[#2A1650] text-white text-xs font-bold">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="hidden sm:block text-left leading-tight">
+                  <div className="text-xs font-semibold text-[#2A1650] max-w-[130px] truncate">
+                    {user.fullName}
+                  </div>
+                  <div className="text-[10px] text-[#7B718F]">
+                    {Math.round(balance).toLocaleString()} cr · Member
+                  </div>
                 </div>
-                <div className="text-[10px] text-[#7B718F]">
-                  {Math.round(balance).toLocaleString()} cr · Member
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-[#7B718F] transition-transform ${
+                    profileMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {profileMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-56 rounded-[14px] border border-[#2A1650]/10 bg-white p-1.5 shadow-[0_12px_32px_rgba(42,22,80,0.12)] z-50"
+                >
+                  <div className="px-3 py-2 border-b border-[#2A1650]/8 mb-1">
+                    <div className="text-xs font-bold text-[#2A1650] truncate">{user.fullName}</div>
+                    <div className="text-[11px] text-[#7B718F] truncate">{user.email}</div>
+                  </div>
+                  {[
+                    { tab: "profile" as UserNavTab, label: "Account", icon: User },
+                    { tab: "keys" as UserNavTab, label: "License Keys", icon: KeyRound },
+                    { tab: "billing" as UserNavTab, label: "Credits & Billing", icon: CreditCard },
+                    { tab: "ledger" as UserNavTab, label: "Usage History", icon: History },
+                    { tab: "apps" as UserNavTab, label: "Downloads", icon: Laptop },
+                    { tab: "help" as UserNavTab, label: "Help Center", icon: HelpCircle },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.tab}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActiveTab(item.tab);
+                          setProfileMenuOpen(false);
+                        }}
+                        className="w-full flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-xs font-medium text-[#54486B] hover:bg-[#F6F3FC] hover:text-[#2A1650] transition-colors cursor-pointer text-left"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-[#7B718F]" />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                  <div className="my-1 border-t border-[#2A1650]/8" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="w-full flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Sign out</span>
+                  </button>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </header>
