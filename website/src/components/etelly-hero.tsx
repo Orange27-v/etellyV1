@@ -233,7 +233,7 @@ export function EtellyHero() {
             style={{ transform: `translateX(-${slideIdx * 100}%)` }}
           >
             {/* ================================================================
-                SLIDE 1: DEEP PLUM + DOTTED GRID + PORTRAIT + FLOATING HUD CARDS
+                SLIDE 1: DEEP PLUM + DOTTED GRID + PORTRAIT + floating Desktop Assistant CARDS
                ================================================================ */}
             <div
               className="relative isolate w-full shrink-0 min-h-[700px] lg:h-[730px] text-white overflow-hidden"
@@ -417,7 +417,7 @@ export function EtellyHero() {
                       <Sparkles className="h-4 w-4" />
                     </span>
                     <span className="leading-tight">
-                      <b className="block text-xs font-semibold text-white">Etelly &middot; Live HUD</b>
+                      <b className="block text-xs font-semibold text-white">Etelly &middot; Desktop Assistant</b>
                       <span className="inline-flex items-center gap-1.5 text-[11px] text-[#C9B5FF]">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#C9B5FF] animate-pulse" />
                         Listening &middot; Hidden
@@ -589,7 +589,7 @@ export function EtellyHero() {
                     </div>
 
                     <div className="relative z-10 grid grid-cols-3 gap-2 pt-1">
-                      {["Hidden HUD", "Phone Synced", "Credits Guarded"].map((item) => (
+                      {["Hidden Assistant", "Phone Synced", "Credits Guarded"].map((item) => (
                         <div
                           key={item}
                           className="flex items-center justify-center gap-1.5 rounded-[8px] border border-[#2A1650]/12 bg-white/95 px-2.5 py-2.5 text-[11.5px] font-semibold text-[#2A1650] shadow-1"
@@ -673,7 +673,7 @@ export function EtellyHero() {
                     </h2>
 
                     <p className="mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-white/80">
-                      Share your entire screen on Zoom, Google Meet, Microsoft Teams, or Webex with confidence—your HUD stays invisible while you control answers from your PC, phone, or Chrome.
+                      Share your entire screen on Zoom, Google Meet, Microsoft Teams, or Webex with confidence—your Desktop Assistant stays invisible while you control answers from your PC, phone, or Chrome.
                     </p>
 
                     <div className="mt-7 flex flex-wrap items-center gap-3">

@@ -65,7 +65,7 @@ const BENEFITS = [
   },
   {
     icon: FileText,
-    title: "Connected to CV Foundry & Live HUD",
+    title: "Connected to CV Foundry & Desktop Assistant",
     desc: "Your tailored CV and target job description flow straight from CV Foundry into Simulation and into your live Windows & Chrome tools.",
   },
 ];
@@ -108,7 +108,7 @@ export default function SimulationFeaturePage() {
             <div className="grid gap-10 lg:grid-cols-2 items-center">
               <div className="space-y-5">
                 <p className="text-eyebrow uppercase text-brand-ink">AI Interview Simulation</p>
-                <h1 className="text-display text-ink text-balance">
+                <h1 className="text-h2 text-ink text-balance">
                   Practice the exact interview before it counts.
                 </h1>
                 <p className="text-body text-ink-2 max-w-[54ch]">
@@ -279,7 +279,7 @@ export default function SimulationFeaturePage() {
                 Sign in to launch AI Interview Simulation inside your dashboard.
               </h2>
               <p className="mt-4 mx-auto max-w-[52ch] text-body text-white/75">
-                Use your unified EtellyAI credit wallet across AI Simulation, CV Foundry, Windows Desktop HUD, and the Chrome Extension.
+                Use your unified EtellyAI credit wallet across AI Simulation, CV Foundry, Desktop Assistant, and the Chrome Extension.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <Link href="/dashboard">

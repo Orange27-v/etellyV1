@@ -25,7 +25,7 @@ const DEFAULT_COLORS = [
 
 export function formatFeatureLabel(feature: string): string {
   const map: Record<string, string> = {
-    live_assistant: "Windows Live HUD",
+    live_assistant: "Windows Desktop Assistant",
     extension_assistant: "Chrome Extension",
     cv_foundry: "CV Foundry",
     simulation: "AI Simulation",

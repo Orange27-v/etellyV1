@@ -74,35 +74,47 @@ const STEPS = [
 const MODES = [
   {
     icon: FileText,
-    tag: "Behavioral & Resume",
-    title: "Resume Deep-Dive",
-    desc: "Speaks naturally in first person using your real projects, metrics, and work history from your uploaded CV—no robotic scripts or third-person phrasing."
+    tag: "CV Foundry",
+    title: "Tailoring Your CV for Every Role",
+    desc: "Applying to multiple roles? Paste each job description to rewrite your real impact bullets, spot missing ATS keywords, and export a recruiter-ready PDF in seconds."
+  },
+  {
+    icon: Headphones,
+    tag: "AI Simulation",
+    title: "Rehearsing Before the Real Call",
+    desc: "Practice Behavioral (STAR), Technical, or Hiring Manager rounds out loud with a realistic voice interviewer and get a 0–100 scorecard with stronger sample answers."
+  },
+  {
+    icon: EyeOff,
+    tag: "Desktop Assistant",
+    title: "Live Zoom, Meet & Teams Interviews",
+    desc: "When an interviewer asks a tough follow-up, the stealth Desktop Assistant listens only to their voice and surfaces natural, first-person talking points—invisible on screen share."
   },
   {
     icon: Code2,
-    tag: "Technical & DSA",
-    title: "Code Review & Debugging",
-    desc: "Press Ctrl+Shift+Enter to send coding screens to GPT-4o Vision, or use the Chrome Extension to read online code editors directly."
+    tag: "Desktop Assistant + Chrome Extension",
+    title: "Live Coding & Online Assessments",
+    desc: "Facing a timed coding test, SQL round, or debugging screen? Press Ctrl+Shift+Enter or highlight the prompt in Chrome's Side Panel for clean working code and complexity."
   },
   {
-    icon: ShieldCheck,
-    tag: "AI Evaluation",
-    title: "RLHF & Rubric Critique",
-    desc: "Breaks down prompt constraints, factual accuracy, edge cases, and rubric trade-offs into crisp, scannable spoken bullet points."
+    icon: Smartphone,
+    tag: "Phone Web Remote",
+    title: "Hands-Free Control While Presenting",
+    desc: "Sharing your laptop screen and want to keep your cursor still? Scan a QR code to trigger answers, scroll responses, and send follow-ups silently from your phone."
   },
   {
     icon: Cpu,
-    tag: "Architecture",
-    title: "Domain & System Design",
-    desc: "Automatically escalates to GPT-4o Deep Reasoning (or on-demand More Detail) for high-depth architecture, scaling, and reliability questions."
+    tag: "16 Frontier Models",
+    title: "System Design & Client Discovery Calls",
+    desc: "Switch between fast everyday models and flagship reasoning models in one click for architecture trade-offs, technical demos, and high-stakes stakeholder Q&A."
   }
 ];
 
 const FEATURES = [
   {
     icon: EyeOff,
-    title: "Undetectable Windows HUD",
-    desc: "Uses native Windows display protection so you see the HUD over any window while Zoom, Meet, and Teams capture nothing."
+    title: "Undetectable Desktop Assistant",
+    desc: "Uses native Windows display protection so you see the Desktop Assistant over any window while Zoom, Meet, and Teams capture nothing."
   },
   {
     icon: Headphones,
@@ -137,7 +149,7 @@ const SHORTCUTS = [
   { key: "A", desc: "Toggle Auto-Answer ON / OFF" },
   { key: "P", desc: "Pause or resume Auto-Answer" },
   { key: "C", desc: "Clear live transcript & current answer" },
-  { key: "Ctrl + Alt + E", desc: "Focus Mode (lock cursor inside HUD)" },
+  { key: "Ctrl + Alt + E", desc: "Focus Mode (lock cursor inside Assistant)" },
   { key: "Ctrl + Alt + T", desc: "Hover / Click-Through mode" }
 ];
 
@@ -183,7 +195,7 @@ const AI_MODELS = [
   {
     badge: "Fast Alternative",
     name: "Gemini 2.5 Flash",
-    desc: "Switch in one click on both the Windows HUD and standalone Chrome Side Panel for clean, concise answers."
+    desc: "Switch in one click on both the Desktop Assistant and standalone Chrome Side Panel for clean, concise answers."
   }
 ];
 
@@ -338,7 +350,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 3. INTERVIEW & ASSESSMENT MODES */}
+        {/* 3. REAL-WORLD USE CASES */}
         <section
           id="modes"
           className="relative overflow-hidden bg-surface"
@@ -347,14 +359,14 @@ export default function LandingPage() {
           <FloatingSectionIcons variant={1} />
           <div className="relative z-10 mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
             <div className="mx-auto max-w-[var(--container-measure)] text-center mb-9">
-              <p className="text-eyebrow uppercase text-brand-ink mb-3">Built-In Prompt Profiles</p>
-              <h2 className="text-h2 text-ink text-balance">Tailored to every round of the interview.</h2>
+              <p className="text-eyebrow uppercase text-brand-ink mb-3">Use Cases</p>
+              <h2 className="text-h2 text-ink text-balance">From first application to final offer.</h2>
               <p className="mt-4 text-body text-ink-2">
-                Switch modes in one click—from resume storytelling and live coding to RLHF rubrics and system design.
+                See how candidates use CV Foundry, AI Simulation, Desktop Assistant, Chrome Side Panel, and Phone Remote across every stage of hiring.
               </p>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {MODES.map((m) => {
                 const Icon = m.icon;
                 return (
@@ -390,10 +402,10 @@ export default function LandingPage() {
                   <span>Browser Web Remote</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight text-ink text-balance">
-                  Control your HUD silently from your phone.
+                  Control your Desktop Assistant silently from your phone.
                 </h2>
                 <p className="text-body text-ink-2 leading-relaxed">
-                  Scan the local Wi-Fi QR code from your Windows HUD to open the Etelly Web Remote right in Safari or Chrome—no app download required.
+                  Scan the local Wi-Fi QR code from your Desktop Assistant to open the Etelly Web Remote right in Safari or Chrome—no app download required.
                 </p>
                 <ul className="space-y-2.5 text-caption text-ink-2">
                   <li className="flex items-start gap-2.5">
@@ -558,7 +570,7 @@ export default function LandingPage() {
                   <thead>
                     <tr className="border-b border-line bg-surface-2">
                       <th className="px-5 py-3.5 text-eyebrow uppercase text-ink-3">Capability</th>
-                      <th className="px-5 py-3.5 text-eyebrow uppercase text-brand-ink">EtellyAI Windows HUD</th>
+                      <th className="px-5 py-3.5 text-eyebrow uppercase text-brand-ink">EtellyAI Desktop Assistant</th>
                       <th className="px-5 py-3.5 text-eyebrow uppercase text-ink-3">Typical Browser Tools</th>
                     </tr>
                   </thead>
@@ -719,7 +731,7 @@ export default function LandingPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {["Distributed Systems", "TypeScript", "API Design", "CI/CD", "Synced to Desktop HUD"].map((tag) => (
+                    {["Distributed Systems", "TypeScript", "API Design", "CI/CD", "Synced to Desktop Assistant"].map((tag) => (
                       <span key={tag} className="rounded bg-white/10 border border-white/10 px-2 py-0.5 text-[11px] text-[#C9B5FF]">
                         {tag}
                       </span>
@@ -745,7 +757,7 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="h-4 w-4 text-brand shrink-0 mt-0.5" />
-                    <span>Automatically syncs into AI Simulation, your Windows Desktop HUD, and Chrome Extension</span>
+                    <span>Automatically syncs into AI Simulation, your Desktop Assistant, and Chrome Extension</span>
                   </li>
                 </ul>
                 <div className="flex flex-wrap gap-3 pt-2">
@@ -889,7 +901,7 @@ export default function LandingPage() {
               <p className="text-eyebrow uppercase text-zinc-400 mb-3">EtellyAI</p>
               <h2 className="text-h2 text-white text-balance">Walk into your next interview prepared.</h2>
               <p className="mt-4 mx-auto max-w-[50ch] text-body text-zinc-300">
-                Stealth Windows HUD, speaker-only live transcription, Phone Web Remote, and standalone Chrome Side Panel.
+                Desktop Assistant, speaker-only live transcription, Phone Web Remote, and standalone Chrome Side Panel.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <a href="/downloads/EtellyAI.Windows.exe" download="EtellyAI.exe">
@@ -945,7 +957,7 @@ export default function LandingPage() {
 
           <div className="flex flex-col items-start justify-between gap-3 border-t border-line py-6 sm:flex-row sm:items-center text-caption text-ink-3">
             <p>&copy; {new Date().getFullYear()} EtellyAI. All rights reserved.</p>
-            <p>Windows Stealth HUD &bull; Phone Remote &bull; Chrome Extension</p>
+            <p>Desktop Assistant &bull; Phone Remote &bull; Chrome Extension</p>
           </div>
         </div>
       </footer>

@@ -65,7 +65,7 @@ const BENEFITS = [
   {
     icon: Layers,
     title: "Auto-Synced Across Every EtellyAI Tool",
-    desc: "Your tailored CV and target JD automatically power AI Interview Simulation, the Windows Desktop HUD, and the Chrome Extension.",
+    desc: "Your tailored CV and target JD automatically power AI Interview Simulation, the Desktop Assistant, and the Chrome Extension.",
   },
 ];
 
@@ -107,7 +107,7 @@ export default function CvFoundryFeaturePage() {
             <div className="grid gap-10 lg:grid-cols-2 items-center">
               <div className="space-y-5">
                 <p className="text-eyebrow uppercase text-brand-ink">CV Foundry · ATS Optimizer</p>
-                <h1 className="text-display text-ink text-balance">
+                <h1 className="text-h2 text-ink text-balance">
                   Tailor your CV to every job description in seconds.
                 </h1>
                 <p className="text-body text-ink-2 max-w-[54ch]">
@@ -168,7 +168,7 @@ export default function CvFoundryFeaturePage() {
                         "API Reliability",
                         "Cross-Functional Leadership",
                         "Performance Tuning",
-                        "Synced to Live HUD",
+                        "Synced to Desktop Assistant",
                       ].map((kw) => (
                         <span
                           key={kw}

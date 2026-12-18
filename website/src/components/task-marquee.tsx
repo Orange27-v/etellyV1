@@ -3,7 +3,7 @@
 import { Sparkles } from "lucide-react";
 
 const FRONT_ITEMS = [
-  "Stealth Windows HUD",
+  "Desktop Assistant",
   "Speaker-Only Audio",
   "GPT-4o Vision",
   "Browser Web Remote",

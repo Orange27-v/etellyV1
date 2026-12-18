@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Urbanist } from "next/font/google";
-import { InspectGuard } from "@/components/inspect-guard";
+// import { InspectGuard } from "@/components/inspect-guard";
 import "./globals.css";
 
 const urbanist = Urbanist({
@@ -20,7 +20,7 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "EtellyAI — Real-Time Stealth AI Interview & Assessment Copilot",
   description:
-    "Stealth Windows desktop HUD, Phone Web Remote, and standalone Chrome extension with instant offline-first licensing."
+    "Stealth Desktop Assistant, Phone Web Remote, and standalone Chrome extension with instant offline-first licensing."
 };
 
 export const viewport: Viewport = {
@@ -36,7 +36,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${urbanist.variable} ${instrumentSerif.variable}`}>
       <body className="min-h-screen bg-surface text-ink font-sans antialiased">
-        <InspectGuard />
+        {/* Uncomment to re-enable DevTools / inspection blocking: */}
+        {/* <InspectGuard /> */}
         {children}
       </body>
     </html>

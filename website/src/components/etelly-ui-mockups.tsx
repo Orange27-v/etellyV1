@@ -442,7 +442,7 @@ export function PhoneWebRemoteMockup({ compact = false }: { compact?: boolean })
       </div>
 
       {/* Floating 3D Titanium iPhone Overlay (z-30) — pops over card edges without stretching section height */}
-      <div className="relative z-30 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 flex w-full max-w-[330px] sm:max-w-[348px] transition-transform duration-500 ease-out [transform:perspective(1200px)_rotateY(-7deg)_rotateX(1.5deg)] hover:[transform:perspective(1200px)_rotateY(0deg)_rotateX(0deg)]">
+      <div className="relative z-30 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 flex w-[280px] sm:w-[336px] shrink-0 mx-auto transition-transform duration-500 ease-out sm:[transform:perspective(1200px)_rotateY(-7deg)_rotateX(1.5deg)] hover:[transform:perspective(1200px)_rotateY(0deg)_rotateX(0deg)]">
         {/* Left Titanium Hardware Buttons */}
         <span
           aria-hidden="true"

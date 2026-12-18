@@ -974,7 +974,7 @@ export default function UserDashboardPage() {
             </button>
             <div>
               <h1 className="text-sm font-bold">{navItems.find((n) => n.id === activeTab)?.label}</h1>
-              <p className="text-[11px] text-white/55">Web · Windows Desktop HUD · Chrome Extension</p>
+              <p className="text-[11px] text-white/55">Web · Desktop Assistant · Chrome Extension</p>
             </div>
           </div>
 
@@ -1035,7 +1035,7 @@ export default function UserDashboardPage() {
                       Credit Usage Breakdown (Pie Chart)
                     </CardTitle>
                     <CardDescription className="text-xs text-white/55">
-                      Share of credits spent across Windows HUD, Chrome Extension, CV Foundry &amp; Simulations
+                      Share of credits spent across Desktop Assistant, Chrome Extension, CV Foundry &amp; Simulations
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -1062,7 +1062,7 @@ export default function UserDashboardPage() {
                     <div>
                       <CardTitle className="text-sm">Your Active License Key (Visible &amp; Copyable Anytime)</CardTitle>
                       <CardDescription className="text-xs text-white/60">
-                        Paste this key into the Windows Desktop HUD and Chrome Extension to sync your wallet.
+                        Paste this key into the Desktop Assistant and Chrome Extension to sync your wallet.
                       </CardDescription>
                     </div>
                     <Button
@@ -1227,7 +1227,7 @@ export default function UserDashboardPage() {
                 <Card className="border-white/12 bg-[#1B1035] text-white">
                   <CardHeader>
                     <CardTitle className="text-sm">1. Base Master CV (Free)</CardTitle>
-                    <CardDescription className="text-xs text-white/60">Auto-syncs to Windows HUD &amp; Chrome Extension</CardDescription>
+                    <CardDescription className="text-xs text-white/60">Auto-syncs to Desktop Assistant &amp; Chrome Extension</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <form onSubmit={handleUploadBaseCv} className="space-y-3">
